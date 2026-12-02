@@ -13,6 +13,15 @@ Constructor de equipos PvP para Pokémon GO. Una sola página, sin backend, que 
 | `sw.js` | Service worker: permite abrir la app sin conexión. Lo genera el build. | **No** |
 | `manifest.json`, `icono.svg`, `icono-192.png`, `icono-512.png` | Hacen que se instale como app en el móvil. | No |
 
+## Cómo está organizada
+
+Abajo hay dos botones: **Combates GO** y **Team Rocket**.
+
+- **Combates GO** va en tres pasos: **1 Liga** (elige la liga de la semana), **2 Top 40** (marca ✓ los que tienes y ★ los que quieres) y **3 Equipo** (la ficha: orden de salida, ataques de cada uno, contra quién juega y de quién huye; la cobertura y la guía larga van plegadas debajo).
+- **Team Rocket**: alineaciones, frases y capturables.
+
+La app vuelve a abrirse en la última pantalla que usaste. Los enlaces antiguos (`#meta`, `#mis-pokemon`, `#guia`) siguen funcionando.
+
 ## Cuándo se actualiza
 
 - **Cada martes a las 22:30 UTC** (23:30 en la península en invierno, 00:30 en verano), después de la rotación de ligas.
@@ -38,7 +47,7 @@ Añade una línea en `LIGAS` con su nombre, límite de PC, color y la ruta de su
 
 ## Team GO Rocket
 
-La pestaña *Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, Sierra) y Giovanni, con qué frase se reconoce cada recluta, qué Pokémon se pueden capturar y cuáles de ellos (o de sus evoluciones) están en el top 40 de alguna de las ligas.
+La sección *Team Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, Sierra) y Giovanni, con qué frase se reconoce cada recluta, qué Pokémon se pueden capturar y cuáles de ellos (o de sus evoluciones) están en el top 40 de alguna de las ligas.
 
 - **Alineaciones:** [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), que publica en JSON lo que recoge [LeekDuck](https://leekduck.com/rocket-lineups/) (`rocketLineups.json` de la rama `data`). Se actualiza varias veces al día. Si no responde, se conservan las alineaciones anteriores.
 - **Frases:** textos oficiales del juego en castellano (extraídos por [PokeMiners](https://github.com/PokeMiners/pogo_assets)). Están en el bloque `FRASES` de `tools/plantilla.html`; solo cambian si Niantic añade un tipo de recluta nuevo.
@@ -53,7 +62,7 @@ npx serve .        # o: python -m http.server
 
 Hace falta Node 22 o superior. No hay dependencias.
 
-## Dónde se guardan «Mis Pokémon»
+## Dónde se guardan tus marcas y equipos
 
 En el navegador del móvil (`localStorage`). No se sincronizan entre dispositivos y se pierden si borras los datos del sitio en Chrome.
 

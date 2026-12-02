@@ -160,24 +160,17 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .cobn{text-align:right;flex:none}
 .cobn b{display:block;font:900 34px/.9 var(--f-tit);color:var(--liga-txt);font-variant-numeric:tabular-nums}
 .cobn small{font-size:11px;color:var(--tinta2);font-weight:600}
-.ficha-eq{display:flex;flex-direction:column;gap:8px}
-.mb{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:11px 12px 11px 16px;position:relative;overflow:hidden;box-shadow:var(--sombra)}
-.mb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--t1)}
-.mb.sobre{outline:3px solid var(--liga)}
-.mb-cab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding-right:40px}
-.mb-cab h3{font-size:24px;font-weight:800;line-height:1;letter-spacing:.02em}
-.mb .papel{font:800 13px/1 var(--f-tit);text-transform:uppercase;letter-spacing:.08em;color:var(--liga-tinta);background:var(--liga);border-radius:5px;padding:5px 7px 3px;transform:skewX(-8deg)}
-.mb .x{position:absolute;top:6px;right:6px;width:40px;height:40px;border-radius:20px;border:0;background:transparent;color:var(--tinta2);font-size:24px;line-height:1}
-.ats{display:flex;flex-direction:column;margin-top:8px;border-top:1px dashed var(--linea)}
-.at{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--linea);font-size:14.5px;line-height:1.25}
-.at small{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tinta2)}
-.at b{font-weight:700}
-.at .tp{height:18px;font-size:11.5px;padding:1px 6px 0}
-.at .n{font:800 14.5px/1 var(--f-tit);letter-spacing:.03em;color:var(--tinta2);white-space:nowrap;min-width:62px;text-align:right}
-.vs{display:grid;grid-template-columns:64px 1fr;gap:6px;margin:7px 0 0;font-size:14px;line-height:1.35}
-.vs b{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding-top:2px}
-.vs.ok b{color:var(--bien)} .vs.ko b{color:var(--mal)}
-.vs i{font-style:normal;color:var(--tinta2);white-space:nowrap}
+.ficha-eq{display:flex;flex-direction:column;gap:6px}
+.pk.mb{align-items:start;padding-top:11px;padding-bottom:11px}
+.mb .rk{color:var(--liga-txt);padding-top:2px}
+.mb .papel{font:800 12px/1 var(--f-tit);text-transform:uppercase;letter-spacing:.08em;color:var(--liga-tinta);background:var(--liga);border-radius:5px;padding:4px 6px 3px;transform:skewX(-8deg)}
+.mb .nw{white-space:nowrap}
+.mb .cn{display:inline-block;min-width:18px;padding:1px 4px 0;border-radius:5px;background:var(--sup2);border:1px solid var(--linea);font:800 12.5px/1.2 var(--f-tit);text-align:center;color:var(--tinta2)}
+.mb .vs{margin-top:4px;font-size:13px;color:var(--tinta)}
+.mb .vs b{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;margin-right:3px}
+.mb .vs i{font-style:normal;color:var(--tinta2);white-space:nowrap}
+.mb .x{width:40px;height:40px;margin:-6px -2px 0 0;border-radius:20px;border:0;background:transparent;color:var(--tinta2);font-size:24px;line-height:1;padding:0}
+.mb.sobre,.hueco-mb.sobre{outline:3px solid var(--liga)}
 .hueco-mb{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:2px dashed var(--linea);background:var(--sup2);box-shadow:none;color:var(--tinta2);font-size:14px;min-height:84px}
 .hueco-mb::before{display:none}
 .cambiar{margin-top:14px}
@@ -848,23 +841,25 @@ function cobertura(team){
 /* Una tarjeta por miembro: papel, ataques y contra quién sale o de quién huye.
    «Contra» = rivales del top para los que este es la mejor respuesta del equipo. */
 function miembro(p, i, ev, rivales){
-  const f = MV(p.f), cs = p.c.map(id => ({id, m:MV(id), n:cuenta(p,id)})).sort((a,b) => a.m.e-b.m.e);
+  const cs = p.c.map(id => ({id, m:MV(id), n:cuenta(p,id)})).sort((a,b) => a.m.e-b.m.e);
   let vs = '';
   if(ev){
     const M = matriz(), team = ev.orden;
     const contra = rivales.filter(r => ev.resp[r.id].p === p && ev.resp[r.id].v > 0.05).slice(0,6);
     const malos = rivales.filter(r => M[p.id][r.id] < -0.25).slice(0,3);
     const rel = r => team.filter(x => x !== p).sort((a,b) => M[b.id][r.id]-M[a.id][r.id])[0];
-    vs = `<p class="vs ok"><b>Contra</b><span>${contra.length ? esc(lista(contra.map(r => r.n))) : 'ninguno en concreto; es tu comodín'}</span></p>`
-      + (malos.length ? `<p class="vs ko"><b>Huye de</b><span>${malos.map(r => `${esc(r.n)} <i>→ ${esc(rel(r).n)}</i>`).join(', ')}</span></p>` : '');
+    vs = `<div class="nt vs"><b class="ok-t">Contra</b> ${contra.length ? esc(lista(contra.map(r => r.n))) : 'ninguno en concreto; es tu comodín'}</div>`
+      + (malos.length ? `<div class="nt vs"><b class="ko-t">Huye de</b> ${malos.map(r => `${esc(r.n)} <i>→ ${esc(rel(r).n)}</i>`).join(', ')}</div>` : '');
   }
-  return `<article class="mb" data-slot="${i}" style="--t1:${TIPOS[p.t[0]].c}">
-    <div class="mb-cab"><span class="papel">${ev ? (i+1) + ' · ' + ['Lead','Switch','Closer'][i] : 'Elegido'}</span><h3>${esc(p.n)}</h3>${chips(p.t)}
-      <button class="x" type="button" data-act="quitar" data-id="${p.id}" aria-label="Quitar a ${esc(p.n)} del equipo">×</button></div>
-    <div class="ats">
-      <div class="at"><small>Rápido</small><b>${nMov(p,p.f)}</b>${chip(f.t)}<span class="n">+${f.g} E</span></div>
-      ${cs.map(c => `<div class="at"><small>Cargado</small><b>${nMov(p,c.id)}</b>${chip(c.m.t)}<span class="n">${c.n} rápidos</span></div>`).join('')}
-    </div>${vs}
+  const t2 = p.t[1] || p.t[0];
+  return `<article class="pk mb" data-slot="${i}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
+    <div class="rk">${i+1}</div>
+    <div class="cu">
+      <div class="cabp">${ev ? `<span class="papel">${['Lead','Switch','Closer'][i]}</span>` : ''}<h3>${esc(p.n)}</h3>${chips(p.t)}</div>
+      <div class="mov"><b>${nMov(p,p.f)}</b> · ${cs.map(c => `<span class="nw">${nMov(p,c.id)} <span class="cn">${c.n}</span></span>`).join(' / ')}</div>
+      ${vs}
+    </div>
+    <button class="x" type="button" data-act="quitar" data-id="${p.id}" aria-label="Quitar a ${esc(p.n)} del equipo">×</button>
   </article>`;
 }
 const plegable = (k, tit, cuerpo) => `<details class="caja pleg" data-k="${k}"${abiertos[k] ? ' open' : ''}><summary><h3>${tit}</h3></summary>${cuerpo}</details>`;
@@ -882,7 +877,7 @@ function vistaEquipo(){
   <div class="ficha-eq" id="slots">${[0,1,2].map(i => ord[i] ? miembro(ord[i], i, ev, rivales)
     : `<div class="mb hueco-mb" data-slot="${i}"><span class="papel">Hueco ${i+1}</span><span>Toca uno de tus Pokémon de abajo</span></div>`).join('')}</div>`;
   if(ev && ev.sin.length) h += `<p class="ley"><span class="ko-t">Sin respuesta clara:</span> ${esc(lista(ev.sin.slice(0,5).map(p => p.n)))}.</p>`;
-  if(ev) h += `<p class="ley">«Contra»: rivales del top 20 a los que mejor responde. «Huye de»: rivales que le ganan, y a quién cambiar (→).</p>`;
+  if(ev) h += `<p class="ley">Ataques: rápido · cargados; el número es cuántos rápidos necesita cada cargado. «Contra»: rivales del top 20 a los que mejor responde. «Huye de»: rivales que le ganan, y a quién cambiar (→).</p>`;
 
   const band = P.filter(p => tengo(p.id) || quiero(p.id));
   h += `<div class="caja cambiar"><h3>Cambiar el equipo</h3>

@@ -7,7 +7,7 @@ Constructor de equipos PvP para Pokémon GO. Una sola página, sin backend, que 
 | Archivo | Para qué sirve | ¿Se edita a mano? |
 |---|---|---|
 | `tools/plantilla.html` | La app completa (HTML, CSS y JavaScript) sin datos. | Sí: aquí está el `CALENDARIO`. |
-| `tools/build.js` | Descarga el meta de PvPoke y genera `index.html` y `sw.js`. | No |
+| `tools/build.js` | Descarga el meta de PvPoke y las alineaciones del Team GO Rocket, y genera `index.html` y `sw.js`. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada. La genera el build. | **No** (se sobrescribe) |
 | `sw.js` | Service worker: permite abrir la app sin conexión. Lo genera el build. | **No** |
@@ -16,6 +16,7 @@ Constructor de equipos PvP para Pokémon GO. Una sola página, sin backend, que 
 ## Cuándo se actualiza
 
 - **Cada martes a las 22:30 UTC** (23:30 en la península en invierno, 00:30 en verano), después de la rotación de ligas.
+- **Cada día a las 11:15 UTC**, para recoger los cambios de alineaciones del Team GO Rocket, que llegan sin fecha fija. Solo se guarda un commit si algo ha cambiado.
 - **Cada vez que guardas un cambio** en la rama `main`.
 - **A mano:** pestaña *Actions* → *Actualizar y publicar Team GO* → *Run workflow*.
 
@@ -34,6 +35,14 @@ Los nombres de `ligas` son los `id` del bloque `LIGAS`, justo encima. Las rotaci
 ### Añadir una copa nueva
 
 Añade una línea en `LIGAS` con su nombre, límite de PC, color y la ruta de su ranking en PvPoke, por ejemplo `pvpoke:'fantasy/overall/rankings-1500'`. Si la ruta no existe, el build omite esa liga sin fallar.
+
+## Team GO Rocket
+
+La pestaña *Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, Sierra) y Giovanni, con qué frase se reconoce cada recluta, qué Pokémon se pueden capturar y cuáles de ellos (o de sus evoluciones) están en el top 40 de alguna de las ligas.
+
+- **Alineaciones:** [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), que publica en JSON lo que recoge [LeekDuck](https://leekduck.com/rocket-lineups/) (`rocketLineups.json` de la rama `data`). Se actualiza varias veces al día. Si no responde, se conservan las alineaciones anteriores.
+- **Frases:** textos oficiales del juego en castellano (extraídos por [PokeMiners](https://github.com/PokeMiners/pogo_assets)). Están en el bloque `FRASES` de `tools/plantilla.html`; solo cambian si Niantic añade un tipo de recluta nuevo.
+- **Top 40:** se cruza con los rankings de PvPoke que ya usa la app. Cuenta la versión oscura y, si no está, la normal (purificado, marcado con ⓟ).
 
 ## Probar en local
 

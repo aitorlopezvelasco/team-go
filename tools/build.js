@@ -9,6 +9,7 @@ const BASE = 'https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/';
 const i = process.argv.indexOf('--local');
 const LOCAL = i > -1 ? process.argv[i + 1] : null;
 const TOP = 40;
+const ROCKET = 'https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/rocketLineups.json';
 
 async function leer(ruta, obligatorio) {
   try {
@@ -29,7 +30,7 @@ async function leer(ruta, obligatorio) {
   // El convertidor y la lista de ligas viven en la plantilla: una sola fuente de verdad.
   const conv = plantilla.split('//<CONVERTIDOR>')[1].split('//</CONVERTIDOR>')[0];
   const ligasSrc = plantilla.match(/const LIGAS = (\[[\s\S]*?\n\]);/)[1];
-  const { indiceGM, convertirLiga } = new Function(conv + '; return {indiceGM, convertirLiga};')();
+  const { indiceGM, convertirLiga, convertirRocket } = new Function(conv + '; return {indiceGM, convertirLiga, convertirRocket};')();
   const LIGAS = new Function('return ' + ligasSrc)();
 
   console.log('GameMaster…');
@@ -42,6 +43,27 @@ async function leer(ruta, obligatorio) {
     console.log('  ' + L.n + ': ' + datos.ligas[L.id].length + ' Pokémon');
   }
   if (!Object.keys(datos.ligas).length) throw new Error('No se ha podido descargar ninguna liga.');
+
+  // Team GO Rocket: alineaciones de LeekDuck que publica ScrapedDuck. Si falla, se conservan las anteriores.
+  // «fecha» es el día en que cambiaron por última vez, para que no haya un commit diario sin cambios.
+  let previo = null;
+  try {
+    const m = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').match(/const DATOS_INCLUIDOS = (\{.*\});\n/);
+    previo = m && JSON.parse(m[1]).rocket;
+  } catch (e) {}
+  console.log('Team GO Rocket…');
+  let rk = null;
+  try {
+    if (LOCAL) rk = JSON.parse(fs.readFileSync(path.join(LOCAL, 'rocketLineups.json'), 'utf8'));
+    else { const r = await fetch(ROCKET); if (!r.ok) throw new Error('HTTP ' + r.status); rk = await r.json(); }
+  } catch (e) { console.warn('  · omitido: ' + e.message); }
+  const c = rk && convertirRocket(rk, ix);
+  if (c && c.lideres.length) {
+    if (c.faltan.length) console.warn('  · sin equivalente en PvPoke: ' + c.faltan.join(', '));
+    const igual = previo && JSON.stringify(previo.lideres) === JSON.stringify(c.lideres);
+    datos.rocket = { fecha: igual && previo.fecha ? previo.fecha : new Date().toISOString().slice(0, 10), lideres: c.lideres };
+    console.log('  ' + c.lideres.length + ' alineaciones' + (igual ? ' (sin cambios)' : ' (nuevas)'));
+  } else if (previo) datos.rocket = previo;
 
   const json = JSON.stringify(datos).replace(/</g, '\\u003c');
   fs.writeFileSync(path.join(RAIZ, 'index.html'), plantilla.replace('/*__DATOS__*/null', () => json));

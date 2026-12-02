@@ -80,14 +80,14 @@ h1,h2,h3,h4{font-family:var(--f-tit);margin:0;text-wrap:balance;letter-spacing:.
 .aviso{background:color-mix(in srgb,var(--aviso) 14%,var(--sup));border:1px solid color-mix(in srgb,var(--aviso) 55%,var(--sup));border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0 0}
 
 /* Pestañas: una sola barra flotante */
-.tabs{position:sticky;bottom:10px;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:5px;margin-top:22px;border-radius:22px;
+.tabs{position:sticky;bottom:10px;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:5px;margin-top:22px;border-radius:22px;
   background:linear-gradient(170deg,var(--arena),var(--arena2));box-shadow:0 10px 26px -8px rgba(9,11,26,.55),0 0 0 1px rgba(255,255,255,.08) inset}
 .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:52px;border-radius:17px;text-align:center;padding:0 2px;
   font:800 17px/1 var(--f-tit);letter-spacing:.04em;text-decoration:none;color:rgba(255,255,255,.82);text-transform:uppercase;transition:background .2s}
 .tabs a small{font:500 11px/1.2 var(--f-txt);letter-spacing:0;color:rgba(255,255,255,.55);text-transform:none;margin-top:3px}
 .tabs a[aria-current="page"]{background:var(--liga);color:var(--liga-tinta)}
 .tabs a[aria-current="page"] small{color:inherit;opacity:.8}
-@media (max-width:480px){.tabs a{font-size:15px}.liga b{font-size:19px}}
+@media (max-width:480px){.tabs a{font-size:14px;letter-spacing:.02em}.tabs a small{font-size:10px}.liga b{font-size:19px}}
 
 .vista>h2{font-size:34px;font-weight:900;line-height:1;text-transform:uppercase;margin:26px 0 6px}
 .vista>h2::after{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--liga);margin-top:8px;transform:skewX(-20deg);transition:background .3s}
@@ -190,6 +190,30 @@ h1,h2,h3,h4{font-family:var(--f-tit);margin:0;text-wrap:balance;letter-spacing:.
 .ok-t{color:var(--bien);font-weight:700} .ko-t{color:var(--mal);font-weight:700}
 .ejemplo{font-size:13.5px;font-weight:700;color:var(--aviso)}
 
+/* Team GO Rocket */
+.rk-res{display:flex;flex-direction:column;margin:0;padding:0}
+.rk-res li{list-style:none;display:flex;flex-direction:column;gap:5px;padding:9px 0;border-top:1px dashed var(--linea);font-size:15px;line-height:1.3}
+.rk-res li:first-child{border-top:0;padding-top:0}
+.rk-res .de{font-size:12.5px;color:var(--tinta2)}
+.rks{display:flex;flex-wrap:wrap;gap:4px}
+.rkl{background:var(--sup);border:1px solid var(--linea);border-radius:var(--r);padding:14px;box-shadow:var(--sombra);position:relative;overflow:hidden}
+.rkl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--t1)}
+.rkl .cabr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding-left:6px}
+.rkl h3{font-size:23px;font-weight:800;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.rkl .frase{margin:8px 0 0 6px;font-size:15.5px;font-weight:700;line-height:1.35}
+.rkl .frase small{display:block;font-weight:500;font-size:12.5px;color:var(--tinta2)}
+.rkl .sl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0 6px}
+.rkl .sl>div{display:flex;flex-direction:column;gap:6px;min-width:0}
+.rkl .sl h4{font:800 13px/1 var(--f-tit);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta2)}
+.rkp{border-radius:10px;border:1px solid var(--linea);background:var(--sup2);padding:6px 8px;font-size:13.5px;font-weight:600;line-height:1.25;display:flex;flex-direction:column;gap:4px;align-items:flex-start;overflow-wrap:anywhere}
+.rkp.cap{border:1.5px solid var(--bien);background:color-mix(in srgb,var(--bien) 10%,var(--sup))}
+.rkp.top{border:2px solid var(--liga);background:color-mix(in srgb,var(--liga) 13%,var(--sup))}
+.rkp .tag{font:800 11.5px/1 var(--f-tit);letter-spacing:.08em;text-transform:uppercase;color:var(--bien)}
+.rkp .tp{height:18px;font-size:11.5px;padding:1px 6px 0}
+.rkb{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:var(--lc);color:var(--lt);font:700 11.5px/1 var(--f-txt);white-space:nowrap}
+.rkb.off{opacity:.55}
+@media (max-width:520px){.rkl .sl{grid-template-columns:1fr}.rkl .sl>div{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.rkl .sl h4{flex-basis:100%}.rkp{flex:1 1 130px}}
+
 /* Diálogo */
 dialog{border:1px solid var(--linea);border-radius:22px;background:var(--sup);color:var(--tinta);padding:20px;width:min(560px,calc(100% - 24px));max-height:88vh}
 dialog::backdrop{background:rgba(9,11,26,.66)}
@@ -232,6 +256,7 @@ dialog .est-d{font-size:14px;min-height:20px;margin:8px 0;font-weight:600}
     <a href="#mis-pokemon" data-v="mis-pokemon">Mis Pokémon<small id="cMis">0</small></a>
     <a href="#equipo" data-v="equipo">Equipo<small>constructor</small></a>
     <a href="#guia" data-v="guia">Guía<small>cómo jugarlo</small></a>
+    <a href="#rocket" data-v="rocket">Rocket<small>capturas</small></a>
   </nav>
 </div>
 
@@ -239,7 +264,7 @@ dialog .est-d{font-size:14px;min-height:20px;margin:8px 0;font-weight:600}
   <h2>Actualizar datos del meta</h2>
   <p id="dlgFecha" style="margin:0 0 8px;font-size:14px;color:var(--tinta2)"></p>
   <ol>
-    <li><b>Automático.</b> Pulsa «Descargar de PvPoke». La app baja los rankings y el GameMaster del repositorio público de PvPoke en GitHub y los guarda en este navegador. Necesita conexión. La página ya se actualiza sola cada martes por la noche; esto es solo por si quieres el meta del momento.</li>
+    <li><b>Automático.</b> Pulsa «Descargar de PvPoke». La app baja los rankings y el GameMaster del repositorio público de PvPoke en GitHub y las alineaciones del Team GO Rocket de ScrapedDuck (LeekDuck), y lo guarda todo en este navegador. Necesita conexión. La página ya se actualiza sola cada día; esto es solo por si quieres lo último al momento.</li>
     <li><b>Con archivos.</b> Descarga <code>gamemaster.json</code> y el <code>rankings-1500.json</code> (o 2500 / 10000) de <code>github.com/pvpoke/pvpoke → src/data</code> y cárgalos aquí. Se aplican a la liga seleccionada.</li>
     <li><b>Calendario.</b> En el repositorio de GitHub, edita <code>tools/plantilla.html</code> y busca <code>CALENDARIO</code>. Al guardar, la página se regenera sola.</li>
   </ol>
@@ -396,6 +421,53 @@ function convertirLiga(ranking, ix, cp, cuantos, movs){
       w:(x.matchups||[]).map(ref), l:(x.counters||[]).map(ref), fl, ev});
   }
   return out;
+}
+/* Alineaciones del Team GO Rocket (ScrapedDuck → LeekDuck). Formato de salida:
+   {lideres:[{k, n (nombre), g (m/f), tipo, s:[[{id, n, t, cap, br, fam}]]}]}
+   k: boss | leader | grunt | decoy · cap: se puede capturar · br: puede salir variocolor
+   fam: ids de PvPoke de la especie y de sus evoluciones (para buscarlas en el top 40). */
+function rocketId(nombre, ix){
+  if(!ix.porNombre){
+    ix.porNombre = {};
+    for(const id in ix.P){ const p = ix.P[id]; if(/_shadow$|_mega|_primal/.test(id)) continue; const k = p.speciesName.toLowerCase(); if(!ix.porNombre[k]) ix.porNombre[k] = id; }
+  }
+  let n = nombre.trim(); const m = n.match(/^(Alolan|Galarian|Hisuian|Paldean) (.+)$/);
+  if(m) n = m[2] + ' (' + m[1] + ')';
+  const k = n.toLowerCase();
+  if(ix.porNombre[k]) return ix.porNombre[k];
+  const id = k.replace(/[^a-z0-9 ]/g,'').replace(/ \((\w+)\)$/,'_$1').replace(/ /g,'_');
+  if(ix.P[id]) return id;
+  // Formas: «Darmanitan» es «Darmanitan (Standard)» en PvPoke. Se evitan las regionales y las alternativas.
+  const pref = Object.keys(ix.porNombre).filter(s => s.startsWith(k + ' (') && !/galarian|alolan|hisuian|paldean|zen/.test(s))
+    .sort((a,b) => (/\((standard|normal|altered|incarnate|ordinary|average)\)/.test(b)) - (/\((standard|normal|altered|incarnate|ordinary|average)\)/.test(a)))[0];
+  return pref ? ix.porNombre[pref] : null;
+}
+function rocketFamilia(id, ix){
+  const out = [id], reg = (id.match(/_(alolan|galarian|hisuian|paldean)/)||[])[1];
+  const sig = x => ((ix.P[x] && ix.P[x].family && ix.P[x].family.evolutions) || []);
+  for(let i = 0; i < out.length && i < 12; i++) for(const e of sig(out[i])){
+    const r = (e.match(/_(alolan|galarian|hisuian|paldean)/)||[])[1];
+    if(r && r !== reg) continue;          // Cubone → Marowak de Alola solo en eventos: no cuenta
+    if(ix.P[e] && !out.includes(e)) out.push(e);
+  }
+  return out;
+}
+function convertirRocket(lineups, ix){
+  if(!Array.isArray(lineups)) return null;
+  const faltan = [];
+  const lideres = lineups.map(L => {
+    const t = (L.title||'').toLowerCase(), nom = L.name||'';
+    const k = /boss/.test(t) ? 'boss' : /leader/.test(t) ? 'leader' : /decoy/i.test(nom) ? 'decoy' : 'grunt';
+    const g = /female/i.test(nom) ? 'f' : (k === 'grunt' || k === 'decoy') && /male/i.test(nom) ? 'm' : '';
+    const s = ['firstPokemon','secondPokemon','thirdPokemon'].map(c => (L[c]||[]).map(x => {
+      const id = rocketId(x.name, ix); if(!id) faltan.push(x.name);
+      const p = id && ix.P[id];
+      return {id, n: p ? esNombre(p.speciesName) : x.name, t: p ? p.types.filter(t => t && t !== 'none') : (x.types||[]),
+        cap: x.isEncounter ? 1 : 0, br: x.canBeShiny ? 1 : 0, fam: id ? rocketFamilia(id, ix) : []};
+    }));
+    return {k, n: k === 'boss' || k === 'leader' ? nom : '', g, tipo: (L.type||'').toLowerCase(), s};
+  });
+  return {lideres, faltan};
 }
 //</CONVERTIDOR>
 
@@ -843,8 +915,112 @@ function vistaGuia(){
   return h + '</div>';
 }
 
+/* ───────── Render: Team GO Rocket ───────── */
+/* Frases oficiales en castellano (textos del juego, extraídos por PokeMiners). Cambian muy rara vez:
+   si Niantic añade un tipo nuevo, basta con añadir aquí su línea. */
+const FRASES = {
+  normal:['Normal no significa débil.','Normal does not mean weak.'],
+  fire:['¿Sabes lo caliente que puede llegar a ser el aliento de fuego de los Pokémon?','Do you know how hot Pokémon fire breath can get?'],
+  water:['¡Estas aguas son traicioneras!','These waters are treacherous!'],
+  electric:['¡Prepárate para alucinar!','Get ready to be shocked!'],
+  grass:['¡No nos vaciles!','Don’t tangle with us!'],
+  ice:['El frío puede paralizarte, ¿no lo sabes?','You’re gonna be frozen in your tracks.'],
+  fighting:['Estos músculos no son solo para impresionar.','This buff physique isn’t just for show!'],
+  poison:['¡En posición y listo para atacar!','Coiled and ready to strike!'],
+  ground:['¡Haré que te comas el polvo!','You’ll be defeated into the ground!'],
+  flying:['¡Mis Pokémon pájaro quieren combatir contigo!','Battle against my Flying-type Pokémon!'],
+  psychic:['¿Te asustan los psíquicos que usan un poder invisible?','Are you scared of psychics that use unseen power?'],
+  bug:['¡Vamos, mi poderoso Pokémon de tipo Bicho!','Go, my super bug Pokémon!'],
+  rock:['¡Soy fuerte como una roca!','Let’s rock and roll!'],
+  ghost:['Ja, ja, ja...','Ke...ke...ke...ke...ke...ke!'],
+  dragon:['¡GRRR! ¿Qué te pareció eso?','ROAR! ...How’d that sound?'],
+  dark:['Ya sé que es una frase manida, pero... Donde quiera que hay luz, también hay sombras...','Wherever there is light, there is also shadow.'],
+  steel:['¡No eres rival para mi voluntad de hierro!','You’re no match for my iron will!'],
+  fairy:['¡Mira a mi Pokémon tan mono!','Check out my cute Pokémon!'],
+  grunt:['Dice una al azar: «Ganar es para los ganadores», «No te molestes, ya he ganado» o «¡Prepárate para la derrota!»','Sin tipo: la frase no te dice qué equipo lleva.'],
+  decoy:['Se delata con frases como «¡No me puedo creer que hayas caído en la trampa!» o «¡Nunca llegarás hasta él!»','Sale en lugar de Giovanni cuando usas el Radar Rocket.'],
+};
+const ORDEN_K = {boss:0, leader:1, grunt:2, decoy:3};
+let filR = {q:'', top:false};
+const rocketDatos = () => DATOS.rocket || (DATOS_INCLUIDOS && DATOS_INCLUIDOS.rocket) || null;
+/* Para un Pokémon capturable, dónde aparece él o su evolución en el top 40 de cada liga.
+   Se mira primero la versión oscura (la que capturas) y, si no, la normal (purificándolo). */
+function rocketTop(p){
+  const out = [];
+  if(!p.cap) return out;
+  const ahora = Date.now(), alguna = LIGAS.some(L => DATOS.ligas[L.id] && estadoLiga(L.id, ahora).k === 'on');
+  for(const L of LIGAS){
+    const P = DATOS.ligas[L.id]; if(!P) continue;
+    let mejor = null;
+    for(const f of p.fam) for(const [id, osc] of [[f + '_shadow', 1], [f, 0]]){
+      const i = P.findIndex(x => x.id === id);
+      if(i > -1 && (!mejor || osc > mejor.osc || (osc === mejor.osc && i < mejor.i))) mejor = {i, osc, n:P[i].n, id};
+    }
+    if(mejor) out.push(Object.assign(mejor, {L, on:!alguna || estadoLiga(L.id, ahora).k === 'on'}));
+  }
+  return out;
+}
+const rkb = h => `<span class="rkb${h.on?'':' off'}" style="--lc:${h.L.c};--lt:${h.L.ct}" title="${esc(h.L.n)}: puesto ${h.i+1} con ${esc(h.n)}${h.osc?'':' (purificado)'}">${esc(h.L.n.replace(' League','').replace(':',''))} #${h.i+1}${h.osc?'':' ⓟ'}</span>`;
+function rocketTitulo(l){
+  if(l.k === 'boss' || l.k === 'leader') return l.n;
+  if(l.k === 'decoy') return 'Recluta señuelo';
+  return 'Recluta' + (l.tipo ? ' ' + TIPOS[l.tipo].n : ' sin tipo');
+}
+function vistaRocket(){
+  const R = rocketDatos();
+  if(!R || !R.lideres || !R.lideres.length) return `<h2>Team GO Rocket</h2><div class="vacio">No hay datos de alineaciones. Pulsa «Actualizar datos de la liga» → «Descargar de PvPoke» para bajarlas.</div>`;
+  const ls = R.lideres.slice().sort((a,b) => ORDEN_K[a.k]-ORDEN_K[b.k]);
+  /* Resumen: capturables que llegan al top 40 de alguna liga. */
+  const vistos = {}, res = [];
+  for(const l of ls) for(const s of l.s) for(const p of s) if(p.cap){
+    const h = rocketTop(p); if(!h.length) continue;
+    const k = p.id || p.n;
+    if(!vistos[k]){ vistos[k] = {p, h, de:[]}; res.push(vistos[k]); }
+    const d = rocketTitulo(l) + (l.g ? (l.g === 'f' ? ' ♀' : ' ♂') : '');
+    if(!vistos[k].de.includes(d)) vistos[k].de.push(d);
+  }
+  const hayActiva = LIGAS.some(L => DATOS.ligas[L.id] && estadoLiga(L.id, Date.now()).k === 'on');
+  const act = hayActiva ? res.filter(r => r.h.some(h => h.on)).length : 0;
+  res.sort((a,b) => (b.h.some(h=>h.on) - a.h.some(h=>h.on)) || Math.min(...a.h.map(h=>h.i)) - Math.min(...b.h.map(h=>h.i)));
+  const resumen = res.length ? `<div class="caja"><h3>Capturables en el top 40 <small>${res.length}${act ? ', ' + act + ' en ligas activas' : ''}</small></h3>
+    <ul class="rk-res">${res.map(r => {
+      const evo = [...new Set(r.h.map(h => h.n.replace(' (Oscuro)','')))].filter(n => n !== r.p.n);
+      return `<li><span><b>${esc(r.p.n)} oscuro</b>${evo.length ? ' → ' + esc(lista(evo)) : ''}${r.p.br ? ' <span title="Puede salir variocolor">✨</span>' : ''}</span>
+        <span class="rks">${r.h.map(rkb).join('')}</span>
+        <span class="de">Lo da: ${esc(lista(r.de))}</span></li>`;
+    }).join('')}</ul>
+    <p class="ley">Puesto en el top 40 de PvPoke de cada liga, con la versión oscura o, si lleva ⓟ, solo purificado. Las ligas atenuadas no están activas esta semana. Cuenta también su evolución (Feebas → Milotic).</p></div>` : '';
+  const q = filR.q.trim().toLowerCase();
+  const filtrar = l => {
+    if(filR.top && !l.s.some(s => s.some(p => rocketTop(p).length))) return false;
+    if(!q) return true;
+    const fr = (FRASES[l.k === 'decoy' ? 'decoy' : l.tipo || (l.k === 'grunt' ? 'grunt' : '')] || []).join(' ');
+    return (rocketTitulo(l) + ' ' + fr + ' ' + l.s.flat().map(p => p.n).join(' ')).toLowerCase().includes(q);
+  };
+  const tarjetas = ls.filter(filtrar).map(l => {
+    const fr = l.k === 'decoy' ? FRASES.decoy : l.k === 'grunt' ? FRASES[l.tipo] || FRASES.grunt : null;
+    const color = l.tipo ? TIPOS[l.tipo].c : l.k === 'boss' ? '#c8322b' : 'var(--arena)';
+    return `<article class="rkl" style="--t1:${color}">
+      <div class="cabr"><h3>${esc(rocketTitulo(l))}</h3>${l.tipo ? chip(l.tipo) : ''}${l.g ? `<span class="pil">${l.g === 'f' ? '♀ Mujer' : '♂ Hombre'}</span>` : ''}${l.k === 'leader' ? '<span class="pil">Líder · Radar Rocket</span>' : l.k === 'boss' ? '<span class="pil">Jefe · Súper Radar Rocket</span>' : ''}</div>
+      ${fr ? `<p class="frase">${l.tipo ? '«' + esc(fr[0]) + '»' : esc(fr[0])}<small>${esc(fr[1])}</small></p>` : ''}
+      <div class="sl">${l.s.map((s, i) => `<div><h4>${['1.º','2.º','3.º'][i]} Pokémon</h4>${s.map(p => {
+        const h = rocketTop(p);
+        return `<div class="rkp${p.cap ? ' cap' : ''}${h.length ? ' top' : ''}">${p.cap ? `<span class="tag">Capturable${p.br ? ' ✨' : ''}</span>` : ''}<span>${esc(p.n)}</span>${chips(p.t.filter(t => TIPOS[t]))}${h.length ? (() => { const evo = [...new Set(h.map(x => x.n.replace(' (Oscuro)','')))].filter(n => n !== p.n); return (evo.length ? `<small style="color:var(--tinta2);font-weight:500">Evoluciona a ${esc(lista(evo))}</small>` : '') + `<span class="rks">${h.map(rkb).join('')}</span>`; })() : ''}</div>`;
+      }).join('')}</div>`).join('')}</div>
+    </article>`;
+  }).join('');
+  return `<h2>Team GO Rocket</h2>
+  <p class="sub">Qué saca cada recluta, líder y Giovanni, cómo reconocerlos por la frase y qué puedes capturar. Al ganar, capturas uno de los Pokémon marcados como <b>Capturable</b>, en versión oscura. Alineaciones de LeekDuck${R.fecha ? ', último cambio detectado el ' + esc(R.fecha.split('-').reverse().join('/')) : ''}.</p>
+  ${resumen}
+  <div class="filtros">
+    <input type="search" id="fRq" placeholder="Buscar frase, tipo o Pokémon" value="${esc(filR.q)}" aria-label="Buscar frase, tipo o Pokémon">
+    <label class="conm" style="grid-column:1/-1"><input type="checkbox" id="fRtop"${filR.top?' checked':''}> Solo los que dan un Pokémon del top 40</label>
+  </div>
+  <div class="lista" id="listaR">${tarjetas || '<div class="vacio">Ninguna alineación coincide con la búsqueda.</div>'}</div>`;
+}
+
 /* ───────── Navegación y eventos ───────── */
-const VISTAS = {'meta':vistaMeta, 'mis-pokemon':vistaMis, 'equipo':vistaEquipo, 'guia':vistaGuia};
+const VISTAS = {'meta':vistaMeta, 'mis-pokemon':vistaMis, 'equipo':vistaEquipo, 'guia':vistaGuia, 'rocket':vistaRocket};
 function vistaActual(){ const v = location.hash.slice(1); return VISTAS[v] ? v : 'meta'; }
 function pintar(){
   pintarLigas();
@@ -895,6 +1071,11 @@ document.addEventListener('input', ev => {
   else if(t.id === 'fTipo'){ fil.tipo = t.value; $('#lista').innerHTML = listaHTML(); }
   else if(t.id === 'fTengo'){ fil.tengo = t.checked; $('#lista').innerHTML = listaHTML(); }
   else if(t.id === 'fQuiero'){ fil.quiero = t.checked; $('#lista').innerHTML = listaHTML(); }
+  else if(t.id === 'fRq' || t.id === 'fRtop'){
+    if(t.id === 'fRq') filR.q = t.value; else filR.top = t.checked;
+    const tmp = document.createElement('div'); tmp.innerHTML = vistaRocket();
+    $('#listaR').innerHTML = tmp.querySelector('#listaR').innerHTML;
+  }
   else if(t.id === 'cQuiero'){ st.inclQuiero = t.checked; guardar(); pintar(); }
 });
 /* Arrastrar y soltar (escritorio). En móvil basta con tocar. */
@@ -939,11 +1120,22 @@ $('#bDescargar').addEventListener('click', async () => {
       if(r.ok) d.ligas[L.id] = convertirLiga(await r.json(), ix, L.cp, 40, d.moves);
       else if(DATOS.ligas[L.id]){ d.ligas[L.id] = DATOS.ligas[L.id]; for(const p of d.ligas[L.id]) for(const id of [p.f].concat(p.c)) d.moves[id] = d.moves[id] || DATOS.moves[id]; }
     }
+    dEst('Descargando alineaciones del Team GO Rocket…');
+    try{
+      const r = await fetch(ROCKET_URL);
+      const c = r.ok ? convertirRocket(await r.json(), ix) : null;
+      const prev = rocketDatos();
+      if(c && c.lideres.length){
+        const igual = prev && JSON.stringify(prev.lideres) === JSON.stringify(c.lideres);
+        d.rocket = {fecha: igual && prev.fecha ? prev.fecha : new Date().toISOString().slice(0,10), lideres:c.lideres};
+      } else d.rocket = prev;
+    }catch(e){ d.rocket = rocketDatos(); }
     aplicarDatos(d); dEst('Listo. Meta actualizado a ' + d.fecha.split('-').reverse().join('/') + '.');
   }catch(e){
     dEst('No se ha podido descargar. Comprueba la conexión o usa «Cargar archivos JSON».');
   }
 });
+const ROCKET_URL = 'https://raw.githubusercontent.com/bigfoott/ScrapedDuck/data/rocketLineups.json';
 $('#fArch').addEventListener('change', async ev => {
   try{
     let gm = null, rk = null;

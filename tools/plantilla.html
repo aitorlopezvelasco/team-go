@@ -272,26 +272,52 @@ dialog .est-d{font-size:14px;min-height:20px;margin:8px 0;font-weight:600}
 
 /* (3) LIGAS: id interno, nombre, límite de PC y ruta del ranking en PvPoke. */
 const LIGAS = [
-  {id:'great',     n:'Great League',        es:'Liga Super Ball',  cp:1500,  c:'#2f6fe4', ct:'#fff',    pvpoke:'all/overall/rankings-1500',
-   reglas:'Hasta 1500 PC. Sin restricciones de tipo.'},
+  {id:'megagreat', n:'Great League: Mega',  es:'Liga Super Ball, edición Mega', cp:1500, c:'#2f6fe4', ct:'#fff', pvpoke:'mega/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Megaevoluciones permitidas (una por equipo).'},
   {id:'megaultra', n:'Ultra League: Mega',  es:'Liga Ultra Ball, edición Mega', cp:2500, c:'#d9a300', ct:'#1b1500', pvpoke:'mega/overall/rankings-2500',
    reglas:'Hasta 2500 PC. Megaevoluciones permitidas (una por equipo).'},
-  {id:'laic',      n:'Copa LAIC',           es:'Great League · Championship Series', cp:1500, c:'#0f9a86', ct:'#fff', pvpoke:'laic2027gbl/overall/rankings-1500',
-   reglas:'Hasta 1500 PC. Prohibidos los tipos Fuego, Siniestro, Acero y Hada, los legendarios, míticos y ultraentes, las megas y además: Altaria, Annihilape, Araquanid, Chansey, Clodsire, Corsola de Galar, Dusclops, Furret, Jellicent, Kingdra, Medicham, Oranguru, Snorlax y Wobbuffet.'},
-  {id:'ultra',     n:'Ultra League',        es:'Liga Ultra Ball',  cp:2500,  c:'#d9a300', ct:'#1b1500', pvpoke:'all/overall/rankings-2500',
-   reglas:'Hasta 2500 PC. Sin restricciones de tipo.'},
   {id:'megamaster',n:'Master League: Mega', es:'Liga Master Ball, edición Mega', cp:10000, c:'#8b45d6', ct:'#fff', pvpoke:'mega/overall/rankings-10000',
    reglas:'Sin límite de PC. Megaevoluciones y regresiones primigenias permitidas (una por equipo).'},
   {id:'master',    n:'Master League',       es:'Liga Master Ball', cp:10000, c:'#8b45d6', ct:'#fff',    pvpoke:'all/overall/rankings-10000',
    reglas:'Sin límite de PC.'},
+  {id:'mountain',  n:'Copa Montaña',        es:'Mountain Cup · Great League', cp:1500, c:'#8a6d3b', ct:'#fff', pvpoke:'mountain/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Solo Pokémon de tipo Roca, Tierra, Hielo y Acero.'},
+  {id:'holiday',   n:'Copa Festiva',        es:'Holiday Cup · Great League', cp:1500, c:'#c62f3a', ct:'#fff', pvpoke:'holiday/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Solo Pokémon de tipo Normal, Planta, Eléctrico, Volador, Hielo y Fantasma.'},
+  {id:'fighting',  n:'Copa Lucha',          es:'Fighting Cup · Great League', cp:1500, c:'#e06a00', ct:'#fff', pvpoke:'fighting/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Solo Pokémon de tipo Lucha; no se admiten los que además sean Volador, Psíquico o Fantasma.'},
+  {id:'jungle',    n:'Copa Jungla',         es:'Jungle Cup · Great League', cp:1500, c:'#2e8b3e', ct:'#fff', pvpoke:'jungle/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Solo Pokémon de tipo Normal, Planta, Eléctrico, Bicho, Volador, Veneno, Tierra y Siniestro.'},
+  {id:'love',      n:'Copa Amor',           es:'Love Cup · Great League', cp:1500, c:'#e0559a', ct:'#fff', pvpoke:'love/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Solo Pokémon de color rojo o rosa.'},
+  {id:'euic',      n:'Copa EUIC 2027',      es:'Great League · Championship Series', cp:1500, c:'#0f9a86', ct:'#fff', pvpoke:'euic2027gbl/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Megas permitidas. Solo tipos Eléctrico, Roca, Veneno, Hielo y Siniestro; no se admiten los que además sean Planta, Tierra, Lucha, Acero o Hada. Prohibidos: Nidorina, Grimer, Lanturn, Magcargo, Sableye (y Mega), Pachirisu, Drapion, Crustle, Malamar (y Mega), Dragalge, Charjabug, Minior, Carkol y Coalossal.'},
+  {id:'megacatch', n:'Copa Captura Mega',   es:'Mega Catch Cup · Great League', cp:1500, c:'#1f8fb3', ct:'#fff', pvpoke:'catch/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Megas permitidas. Solo Pokémon capturados durante esta temporada (desde el 1 de diciembre de 2026); no se admiten singulares. El ranking es el de la Catch Cup de PvPoke: tómalo como orientación.'},
+  {id:'great',     n:'Great League',        es:'Liga Super Ball',  cp:1500,  c:'#2f6fe4', ct:'#fff',    pvpoke:'all/overall/rankings-1500',
+   reglas:'Hasta 1500 PC. Sin restricciones de tipo.'},
+  {id:'ultra',     n:'Ultra League',        es:'Liga Ultra Ball',  cp:2500,  c:'#d9a300', ct:'#1b1500', pvpoke:'all/overall/rankings-2500',
+   reglas:'Hasta 2500 PC. Sin restricciones de tipo.'},
 ];
 
 /* (1) CALENDARIO: una entrada por semana. Fechas en UTC. «otras» son formatos
-   sin ranking propio (se muestran como aviso, no se pueden seleccionar). */
+   sin ranking propio (se muestran como aviso, no se pueden seleccionar).
+   Temporada «Daydream Destinations» (1 dic 2026 – 2 mar 2027): todas las rotaciones
+   son los martes a las 13:00 PST = 21:00 UTC (22:00 en la península). */
 const CALENDARIO = [
-  {ini:'2026-11-10T21:00:00Z', fin:'2026-11-17T21:00:00Z', ligas:['great','megaultra','laic']},
-  {ini:'2026-11-17T21:00:00Z', fin:'2026-11-24T21:00:00Z', ligas:['ultra','megamaster','laic']},
-  {ini:'2026-11-24T21:00:00Z', fin:'2026-12-01T21:00:00Z', ligas:['master'], otras:['Copa Captura Mega (Great League)']},
+  {ini:'2026-12-01T21:00:00Z', fin:'2026-12-08T21:00:00Z', ligas:['megagreat','megaultra','megamaster']},
+  {ini:'2026-12-08T21:00:00Z', fin:'2026-12-15T21:00:00Z', ligas:['megagreat','mountain']},
+  {ini:'2026-12-15T21:00:00Z', fin:'2026-12-22T21:00:00Z', ligas:['megaultra','holiday']},
+  {ini:'2026-12-22T21:00:00Z', fin:'2026-12-29T21:00:00Z', ligas:['megamaster','holiday']},
+  {ini:'2026-12-29T21:00:00Z', fin:'2027-01-05T21:00:00Z', ligas:['megagreat','megaultra','megamaster']},
+  {ini:'2027-01-05T21:00:00Z', fin:'2027-01-12T21:00:00Z', ligas:['megagreat','fighting']},
+  {ini:'2027-01-12T21:00:00Z', fin:'2027-01-19T21:00:00Z', ligas:['megaultra','jungle']},
+  {ini:'2027-01-19T21:00:00Z', fin:'2027-01-26T21:00:00Z', ligas:['megamaster','master']},
+  {ini:'2027-01-26T21:00:00Z', fin:'2027-02-02T21:00:00Z', ligas:['megagreat','megaultra','megamaster']},
+  {ini:'2027-02-02T21:00:00Z', fin:'2027-02-09T21:00:00Z', ligas:['megagreat','master']},
+  {ini:'2027-02-09T21:00:00Z', fin:'2027-02-16T21:00:00Z', ligas:['megaultra','love','euic']},
+  {ini:'2027-02-16T21:00:00Z', fin:'2027-02-23T21:00:00Z', ligas:['megamaster','megacatch','euic']},
+  {ini:'2027-02-23T21:00:00Z', fin:'2027-03-02T21:00:00Z', ligas:['megagreat','megaultra','megamaster','megacatch']},
 ];
 
 /* (2) DATOS_INCLUIDOS: generado a partir de PvPoke. Formato por Pokémon:
@@ -405,7 +431,21 @@ let st = {liga:null, tema:null, mis:{}, eq:{}, inclQuiero:false};
 let fil = {q:'', tipo:'', tengo:false, quiero:false};
 let DATOS = DATOS_INCLUIDOS, datosPropios = false;
 try{ Object.assign(st, JSON.parse(localStorage.getItem(LS)) || {}); }catch(e){}
-try{ const d = JSON.parse(localStorage.getItem(LSD)); if(d && d.ligas){ DATOS = d; datosPropios = true; } }catch(e){}
+/* Los datos descargados a mano solo se usan si son más nuevos que los incluidos y traen todas sus ligas
+   (si no, al cambiar de temporada el móvil seguiría con las ligas viejas). */
+try{ const d = JSON.parse(localStorage.getItem(LSD));
+  const completos = d && d.ligas && (!DATOS_INCLUIDOS || Object.keys(DATOS_INCLUIDOS.ligas).every(id => d.ligas[id]));
+  if(completos && !(DATOS_INCLUIDOS && DATOS_INCLUIDOS.fecha > d.fecha)){ DATOS = d; datosPropios = true; } }catch(e){}
+/* Las ediciones Mega usan el mismo límite de PC que su liga normal: si aún no hay nada marcado en ellas,
+   se copian los «Tengo/Quiero» y el equipo de la liga normal para no empezar de cero. */
+function heredarMarcas(){
+  for(const [mega, base] of [['megagreat','great'], ['megaultra','ultra'], ['megamaster','master']]){
+    const m = st.mis[mega], b = st.mis[base];
+    if(b && (!m || (!Object.keys(m.t||{}).length && !Object.keys(m.q||{}).length))) st.mis[mega] = JSON.parse(JSON.stringify(b));
+    if(st.eq[base] && st.eq[base].length && !(st.eq[mega] && st.eq[mega].length)) st.eq[mega] = st.eq[base].slice();
+  }
+}
+heredarMarcas();
 function guardar(){ st.ts = Date.now(); try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} subir(); }
 
 /* Copia en tu cuenta de Claude. Solo existe en la versión publicada: ahí «Mis Pokémon» y el
@@ -437,7 +477,7 @@ async function conectarNube(){
     if(snap.exists){
       const d = JSON.parse(JSON.stringify(snap.data()));
       if((d.ts || 0) >= (st.ts || 0)){
-        st.mis = d.mis || {}; st.eq = d.eq || {}; st.inclQuiero = !!d.inclQuiero; st.ts = d.ts || 0;
+        st.mis = d.mis || {}; st.eq = d.eq || {}; st.inclQuiero = !!d.inclQuiero; st.ts = d.ts || 0; heredarMarcas();
         if(d.liga && DATOS.ligas[d.liga]) st.liga = d.liga;
         if(d.tema){ st.tema = d.tema; document.documentElement.dataset.theme = d.tema; }
         try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){}
@@ -620,7 +660,10 @@ function pintarLigas(){
   const sem = CALENDARIO.find(s => +new Date(s.ini) <= ahora && ahora < +new Date(s.fin));
   let av = '';
   if(ahora > fin) av = `<div class="aviso">El calendario incluido terminó el ${fFecha(fin)}. Actualiza el bloque CALENDARIO del código para ver las ligas de esta semana.</div>`;
-  else if(sem && sem.otras) av = `<div class="aviso">Esta semana también está activa: ${esc(sem.otras.join(', '))}. No tiene ranking propio; usa Great League como referencia.</div>`;
+  else if(sem){
+    const sin = sem.ligas.filter(id => !DATOS.ligas[id]).map(id => (LIGAS.find(l => l.id === id) || {n:id}).n).concat(sem.otras || []);
+    if(sin.length) av = `<div class="aviso">Esta semana también está activa: ${esc(lista(sin))}. PvPoke aún no tiene su ranking; usa Great League: Mega como referencia o pulsa «Descargar» más adelante.</div>`;
+  }
   $('#avisoCal').innerHTML = av;
   const L = liga();
   $('#reglas').innerHTML = `<b style="color:var(--tinta)">${esc(L.n)}.</b> ${esc(L.reglas)} Meta de PvPoke del ${esc(DATOS.fecha.split('-').reverse().join('/'))}${datosPropios ? ' (actualizado por ti)' : ''}. <span id="estGuard"></span>`;

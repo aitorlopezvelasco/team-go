@@ -26,7 +26,7 @@ Si PvPoke no responde, la tarea falla y la página anterior sigue publicada.
 PvPoke publica los rankings, pero no qué ligas están activas cada semana. Eso está en `tools/plantilla.html`, en el bloque `CALENDARIO` (busca esa palabra). Una línea por semana, fechas en UTC:
 
 ```js
-{ini:'2026-12-01T21:00:00Z', fin:'2026-12-08T21:00:00Z', ligas:['great','ultra']},
+{ini:'2026-12-08T21:00:00Z', fin:'2026-12-15T21:00:00Z', ligas:['megagreat','mountain']},
 ```
 
 Los nombres de `ligas` son los `id` del bloque `LIGAS`, justo encima. Las rotaciones son los martes a las 21:00 UTC. Hay que revisarlo cuando Pokémon GO anuncia una temporada nueva (cada tres meses, aproximadamente). Si el calendario caduca, la app sigue funcionando y muestra un aviso.

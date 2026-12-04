@@ -1,5 +1,5 @@
 /* Generado por tools/build.js. No editar a mano. */
-const CACHE = 'team-go-2026-12-03-43cb3949';
+const CACHE = 'team-go-2026-12-03-bd2d6e6c';
 const CACHE_DATOS = 'team-go-datos';      // datos/*.json: sobrevive a los cambios de versión
 const BASICOS = ['./', 'index.html', 'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICOS)).then(() => self.skipWaiting())); });

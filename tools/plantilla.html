@@ -281,7 +281,9 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .sug button:first-child,.sug button:hover,.sug button:focus-visible{background:var(--sup2)}
 .sug button .rkn{margin-left:auto;font:800 15px var(--f-tit);color:var(--tinta2);white-space:nowrap}
 .sug small{color:var(--tinta2);font-weight:500}
-.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slots{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px}
+.slots button.nuevo{background:var(--sup);border-style:dashed;align-items:center;text-align:center;padding:4px 8px}
+.slots button.nuevo:disabled{opacity:.45}
 .slots button{min-height:46px;border-radius:12px;border:1px solid var(--linea);background:var(--sup2);font-weight:700;font-size:14px;text-align:left;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
 .slots button small{font-weight:500;font-size:11.5px;color:var(--tinta2)}
 .slots button[aria-pressed="true"]{border:2px solid var(--liga);background:var(--sup)}
@@ -1954,7 +1956,7 @@ function cabCombateHTML(){
   return `<div class="slots" role="group" aria-label="Rivales de este combate">${[0,1,2].map(i => {
       const r = cb.r[i], e = r && espDe(r.id);
       return `<button type="button" data-cb="slot" data-i="${i}" aria-pressed="${cb.slot === i}"><span>${e ? esc(e.n) : 'Rival ' + (i+1)}</span><small>F${i+1}${r ? ' · ' + r.rap + ' rápidos contados' : ' · vacío'}</small></button>`;
-    }).join('')}</div>
+    }).join('')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}><span>↺ Nuevo</span><small>combate · N</small></button></div>
     ${rec.length ? `<div class="recientes"><span>Recientes:</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}</div>` : ''}`;
 }
 function movBoton(e, id, k, sel, visto, num, uso){

@@ -4,6 +4,7 @@ on:
   schedule:
     - cron: '30 22 * * 2'   # martes 22:30 UTC (23:30 en la península en invierno), tras la rotación de ligas
     - cron: '15 11 * * *'   # cada día a las 11:15 UTC: alineaciones del Team GO Rocket (cambian sin aviso)
+    - cron: '15 17 * * *'   # cada día a las 17:15 UTC: radar (incursiones y eventos cambian a media semana)
   workflow_dispatch:         # botón «Run workflow» para lanzarla a mano
   push:
     branches: [main]
@@ -30,17 +31,24 @@ jobs:
           node-version: 22
       - name: Generar la página con el meta de PvPoke
         run: node tools/build.js
-      - name: Guardar index.html y sw.js en el repositorio
+      - name: Guardar index.html, sw.js y datos/ en el repositorio
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html sw.js
-          git diff --cached --quiet || git commit -m "Meta actualizado ($(date -u +%F))"
-          git push || echo "No se pudo guardar el commit; se publica igualmente."
+          git add index.html sw.js datos
+          # datos/version.json lleva la hora de la última comprobación: solo se guarda si cambia algo más.
+          if git diff --cached --quiet -- . ':(exclude)datos/version.json'; then
+            git reset -q
+            echo "Sin cambios en los datos."
+          else
+            git commit -m "Datos actualizados ($(date -u +%F))"
+            git push || echo "No se pudo guardar el commit; se publica igualmente."
+          fi
       - name: Preparar los archivos del sitio
         run: |
           mkdir _site
           cp index.html sw.js manifest.json icono.svg icono-192.png icono-512.png _site/
+          cp -r datos _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

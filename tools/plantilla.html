@@ -374,6 +374,8 @@ const CALENDARIO = [
    r [lead, closer, switch], f (ataque rápido), c (ataques cargados),
    w (a quién gana), l (quién le gana), fl (oscuro, mega, legendario, XL, MT Élite). */
 const DATOS_INCLUIDOS = /*__DATOS__*/null;
+/* Versión del build (la escribe tools/build.js). Se compara con datos/version.json para avisar de datos nuevos. */
+const VERSION_APP = /*__VERSION__*/'';
 
 /* ═════════ A partir de aquí no hace falta tocar nada cada semana ═════════ */
 
@@ -518,6 +520,111 @@ function convertirRocket(lineups, ix){
     return {k, n: k === 'boss' || k === 'leader' ? nom : '', g, tipo: (L.type||'').toLowerCase(), s};
   });
   return {lideres, faltan};
+}
+/* ── Archivos de datos/ para escritorio y modo combate (los genera tools/build.js) ── */
+/* Movimiento al formato de la app (el mismo que DATOS.moves). */
+function convertirMov(m){
+  const o = {n:esMovimiento(m.name), en:m.name, t:m.type, p:m.power||0, e:m.energy||0, g:m.energyGain||0, tu:m.turns || Math.round((m.cooldown||500)/500)};
+  if(m.buffs){ o.b = m.buffs; o.bt = m.buffTarget; o.bc = +m.buffApplyChance; if(m.buffsSelf) o.bs = m.buffsSelf; if(m.buffsOpponent) o.bo = m.buffsOpponent; }
+  return o;
+}
+function convertirMovs(ix){
+  const m = {};
+  for(const id of Object.keys(ix.M).sort()) if(id !== 'TRANSFORM') m[id] = convertirMov(ix.M[id]);
+  return {v:1, fecha:ix.fecha, m};
+}
+/* Pokédex compacta: una fila por especie publicada (incluidas oscuras y megas).
+   Campos en «k»; «iv» son los IVs por defecto de PvPoke para 1500 y 2500 PC: [nivel, ataque, defensa, PS]. */
+const DEX_K = ['id','n','en','d','t','s','f','c','el','pa','ev','tg','iv'];
+function convertirPokedex(ix){
+  const TG = ['shadow','mega','legendary','mythical','ultrabeast','alolan','galarian','hisuian','paldean'];
+  const p = [];
+  for(const id of Object.keys(ix.P)){
+    const x = ix.P[id]; if(x.released === false) continue;
+    const n = esNombre(x.speciesName), iv = x.defaultIVs || {};
+    p.push([id, n, n === x.speciesName ? 0 : x.speciesName, x.dex, x.types.filter(t => t && t !== 'none'),
+      [x.baseStats.atk, x.baseStats.def, x.baseStats.hp], x.fastMoves || [], (x.chargedMoves || []).concat(x.extraChargedMoves || []).filter((v,i,a) => a.indexOf(v) === i),
+      x.eliteMoves || [], (x.family && x.family.parent) || 0, (x.family && x.family.evolutions) || [],
+      (x.tags || []).filter(t => TG.includes(t)), [iv.cp1500 || 0, iv.cp2500 || 0]]);
+  }
+  return {v:1, fecha:ix.fecha, k:DEX_K, p};
+}
+/* Ranking completo de una liga: [id, puntuación, scores, moveset, uso de rápidos, uso de cargados, gana a, pierde con].
+   El uso va en % del total de simulaciones de PvPoke. Se recorta a «tope» si el archivo saldría demasiado grande. */
+function convertirLigaCompleta(ranking, ix, L, tope){
+  const pct = arr => { const tot = (arr||[]).reduce((s,x) => s + (x.uses||0), 0) || 1; return (arr||[]).map(x => [x.moveId, Math.round(1000*(x.uses||0)/tot)/10]).filter(x => x[1] > 0); };
+  const p = [];
+  for(const x of ranking.slice(0, tope || ranking.length)){
+    if(!ix.P[x.speciesId]) continue;
+    p.push([x.speciesId, x.score, (x.scores||[]).map(v => Math.round(v*10)/10), x.moveset || [],
+      pct(x.moves && x.moves.fastMoves), pct(x.moves && x.moves.chargedMoves),
+      (x.matchups||[]).map(o => [o.opponent, o.rating]), (x.counters||[]).map(o => [o.opponent, o.rating])]);
+  }
+  return {v:1, id:L.id, fecha:ix.fecha, cp:L.cp, total:ranking.length, p};
+}
+/* Radar (ScrapedDuck → LeekDuck): incursiones, huevos, investigación y eventos con ids de PvPoke. */
+function radarId(nombre, ix){
+  let n = String(nombre||'').replace(/\s+/g,' ').trim(); if(!n) return null;
+  let suf = '';
+  let m = n.match(/^Mega (.+?)(?: ([XY]))?$/); if(m){ n = m[1]; suf = '_mega' + (m[2] ? '_' + m[2].toLowerCase() : ''); }
+  else if((m = n.match(/^Primal (.+)$/))){ n = m[1]; suf = '_primal'; }
+  else if((m = n.match(/^Shadow (.+)$/))){ n = m[1]; suf = '_shadow'; }
+  n = n.replace(/^(Shiny|Dynamax|Gigantamax) /,'').replace(/ \((Male|Female|♂|♀)\)$/,'');
+  const id = rocketId(n, ix);
+  if(!id) return null;
+  if(suf) return ix.P[id + suf] ? id + suf : id;
+  return id;
+}
+const TAREA_ES = [
+  [/^Catch (\d+) (\w+)-type Pokémon$/i, (m) => `Captura ${m[1]} Pokémon de tipo ${TIPO_ES[m[2].toLowerCase()]||m[2]}`],
+  [/^Catch (\d+) Pokémon$/i, m => `Captura ${m[1]} Pokémon`],
+  [/^Catch a Pokémon$/i, () => 'Captura un Pokémon'],
+  [/^Catch (\d+) Pokémon with Weather Boost$/i, m => `Captura ${m[1]} Pokémon potenciados por el clima`],
+  [/^Make (\d+) (Nice|Great|Excellent) Throws?( in a row)?$/i, m => `Haz ${m[1]} lanzamiento${m[1]>1?'s':''} ${({nice:'bueno',great:'genial',excellent:'excelente'})[m[2].toLowerCase()]}${m[1]>1?'s':''}${m[3]?' seguidos':''}`],
+  [/^Make (\d+) (Nice|Great|Excellent) Curveball Throws?( in a row)?$/i, m => `Haz ${m[1]} bola${m[1]>1?'s':''} curva ${({nice:'buena',great:'genial',excellent:'excelente'})[m[2].toLowerCase()]}${m[1]>1?'s':''}${m[3]?' seguidas':''}`],
+  [/^Make (\d+) Curveball Throws?( in a row)?$/i, m => `Haz ${m[1]} bola${m[1]>1?'s':''} curva${m[2]?' seguidas':''}`],
+  [/^Spin (\d+) PokéStops or Gyms$/i, m => `Gira ${m[1]} Poképaradas o gimnasios`],
+  [/^Hatch (an|\d+) Eggs?$/i, m => `Eclosiona ${m[1]==='an'?'un huevo':m[1]+' huevos'}`],
+  [/^Win (a|\d+) raids?$/i, m => `Gana ${m[1]==='a'?'una incursión':m[1]+' incursiones'}`],
+  [/^Win a level (\d+) or higher raid$/i, m => `Gana una incursión de nivel ${m[1]} o superior`],
+  [/^Battle in a raid$/i, () => 'Combate en una incursión'],
+  [/^Defeat (\d+) Team GO Rocket Grunts?$/i, m => `Derrota a ${m[1]} recluta${m[1]>1?'s':''} del Team GO Rocket`],
+  [/^Battle another Trainer$/i, () => 'Combate contra otro Entrenador'],
+  [/^Win (\d+) GO Battle League battles?$/i, m => `Gana ${m[1]} combate${m[1]>1?'s':''} de Liga de Combates GO`],
+  [/^Power up Pokémon (\d+) times$/i, m => `Mejora Pokémon ${m[1]} veces`],
+  [/^Evolve (a|\d+) Pokémon$/i, m => `Evoluciona ${m[1]==='a'?'un':m[1]} Pokémon`],
+  [/^Send (\d+) Gifts? to friends$/i, m => `Envía ${m[1]} regalo${m[1]>1?'s':''} a amigos`],
+  [/^Trade a Pokémon$/i, () => 'Intercambia un Pokémon'],
+  [/^Earn (\d+) Candies walking with your buddy$/i, m => `Consigue ${m[1]} caramelos caminando con tu compañero`],
+  [/^Take a snapshot of (.+)$/i, m => `Haz una instantánea de ${m[1]}`],
+  [/^Use (\d+) berries to help catch Pokémon$/i, m => `Usa ${m[1]} bayas para atrapar Pokémon`],
+  [/^Transfer (\d+) Pokémon$/i, m => `Transfiere ${m[1]} Pokémon`],
+  [/^Mega Evolve a Pokémon$/i, () => 'Megaevoluciona un Pokémon'],
+];
+function tareaES(t){ t = String(t||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); for(const [re, f] of TAREA_ES){ const m = t.match(re); if(m) return f(m); } return ''; }
+function convertirRadar(src, ix){
+  const fid = n => radarId(n, ix);
+  const nivel = s => { s = String(s||''); const m = s.match(/(\d)-Star/); return m ? m[1] : /Mega/i.test(s) ? 'M' : /Shadow/i.test(s) ? 'O' : /Elite/i.test(s) ? 'E' : s.replace(/ Raids?/,''); };
+  const out = {v:1, raids:[], huevos:[], tareas:[], eventos:[]}, faltan = [];
+  const ok = (n) => { const id = fid(n); if(!id) faltan.push(n); return id; };
+  for(const r of src.raids || []) out.raids.push([nivel(r.tier), ok(r.name), r.name, r.canBeShiny ? 1 : 0, /shadow/i.test(r.tier||'') ? 1 : 0]);
+  for(const h of src.eggs || []) out.huevos.push([parseInt(h.eggType) || 0, ok(h.name), h.name, h.isAdventureSync ? 1 : 0, h.isGiftExchange ? 1 : 0]);
+  for(const t of src.research || []){
+    const en = String(t.text||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    const ids = (t.rewards || []).filter(r => r.name && !/Stardust|Candy|Ball|Potion|Revive|Berry|Mega Energy|XL|Incense|Lure/i.test(r.name)).map(r => ok(r.name)).filter(Boolean);
+    if(ids.length) out.tareas.push([tareaES(en), en, ids]);
+  }
+  for(const e of src.events || []){
+    const x = e.extraData || {}, ids = [];
+    const add = l => (l || []).forEach(o => { const id = o && o.name && fid(o.name); if(id && !ids.includes(id)) ids.push(id); });
+    if(x.spotlight) add(x.spotlight.list || [x.spotlight]);
+    if(x.communityday) add(x.communityday.spawns);
+    if(x.raidbattles) add(x.raidbattles.bosses);
+    if(x.breakthrough) add(x.breakthrough.list || []);
+    out.eventos.push({n:e.name, tipo:e.eventType, cab:e.heading, ini:e.start, fin:e.end, url:e.link, ids,
+      b:(x.spotlight && x.spotlight.bonus) || ''});
+  }
+  return {radar:out, faltan:[...new Set(faltan)]};
 }
 //</CONVERTIDOR>
 

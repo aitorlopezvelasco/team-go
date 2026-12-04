@@ -628,6 +628,120 @@ function convertirRadar(src, ix){
 }
 //</CONVERTIDOR>
 
+//<SIM>
+/* Mini-simulador de combate 1 contra 1. JavaScript puro, sin DOM: también se ejecuta con Node
+   (tools/test-sim.js lo extrae de aquí, igual que build.js hace con el convertidor).
+   Valores comprobados con el código de PvPoke (src/js/pokemon/Pokemon.js y battle/DamageCalculator.js):
+   - CPM por nivel: índice (nivel − 1) × 2, del 1 al 51 (coincide con el GameMaster de PokeMiners: nivel 40 = 0,7903; 50 = 0,8403).
+   - Daño = floor(0,5 × potencia × STAB 1,2 × (Ataque/Defensa) × eficacia × 1,3) + 1. El ×1,3 es el bonus fijo de PvP.
+   - Oscuro: ×1,2 al ataque y ×0,83333331 a la defensa.
+   - Mejoras: fase n > 0 → (4 + n) / 4; fase n < 0 → 4 / (4 − n); de −4 a +4. */
+const CPM = [0.093999997,0.135137431,0.16639787,0.192650914,0.21573247,0.236572655,0.255720049,0.273530381,0.290249884,0.306057381,0.321087599,0.335445032,0.349212676,0.362457749,0.375235587,0.387592411,0.399567276,0.41119355,0.422500014,0.432926413,0.443107545,0.453059954,0.462798387,0.472336078,0.481684953,0.49085581,0.499858439,0.508701757,0.517393947,0.525942509,0.534354329,0.542635762,0.550792694,0.558830599,0.56675452,0.574569148,0.582278907,0.589887912,0.59740001,0.604823658,0.612157285,0.619404111,0.626567125,0.633649182,0.640652955,0.647580963,0.654435635,0.661219264,0.667934,0.674581899,0.68116492,0.687684906,0.694143653,0.700542893,0.706884205,0.713169102,0.719399095,0.725575617,0.731700003,0.734741011,0.737769485,0.740785575,0.743789434,0.746781209,0.749761045,0.752729105,0.755685508,0.758630367,0.761563838,0.764486065,0.767397165,0.770297274,0.773186505,0.776064946,0.77893275,0.781790065,0.784636974,0.787473584,0.790300012,0.792803951,0.795300007,0.797803921,0.800300002,0.802803892,0.805299997,0.807803863,0.810299993,0.812803835,0.815299988,0.817803807,0.820299983,0.822803779,0.825299978,0.827803751,0.830299973,0.832803753,0.835300028,0.837803756,0.840300024,0.842803729,0.845300019];
+const SIM = {BONUS:1.2999999523162842, STAB:1.2, OSC_ATK:1.2, OSC_DEF:0.83333331, ENERGIA_MAX:100, ESCUDO_PCT:0.3, MAX_TURNOS:600};
+const cpmNivel = lv => CPM[Math.round((Math.max(1, Math.min(51, lv)) - 1) * 2)];
+function calcCP(s, iv, cpm){ return Math.max(10, Math.floor((s[0]+iv[0]) * Math.sqrt(s[1]+iv[1]) * Math.sqrt(s[2]+iv[2]) * cpm * cpm / 10)); }
+/* Nivel más alto (≤ tope) con el que unos IVs caben en el límite de PC. Búsqueda binaria en los 101 medios niveles. */
+function nivelMax(s, iv, cp, tope){
+  let lo = 0, hi = Math.round(((tope || 50) - 1) * 2);
+  if(calcCP(s, iv, CPM[lo]) > cp) return null;
+  while(lo < hi){ const m = (lo + hi + 1) >> 1; if(calcCP(s, iv, CPM[m]) <= cp) lo = m; else hi = m - 1; }
+  return {lv: lo/2 + 1, cpm: CPM[lo], cp: calcCP(s, iv, CPM[lo])};
+}
+/* Estadísticas de combate con los IVs por defecto de PvPoke para el límite de PC.
+   esp: fila de la pokédex en forma de objeto {id, s:[atk,def,ps], tg, iv:[iv1500, iv2500]}. */
+function statsPvP(esp, cp){
+  let d = cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null;
+  if(!d || !d[0]){
+    if(cp >= 10000) d = [50, 15, 15, 15];
+    else { const n = nivelMax(esp.s, [15,15,15], cp, 50) || {lv:1}; d = [n.lv, 15, 15, 15]; }
+  }
+  const cpm = cpmNivel(d[0]);
+  return {lv:d[0], ivs:[d[1], d[2], d[3]], cpm, atk:cpm*(esp.s[0]+d[1]), def:cpm*(esp.s[1]+d[2]), hp:Math.max(10, Math.floor(cpm*(esp.s[2]+d[3]))),
+    cp:calcCP(esp.s, [d[1], d[2], d[3]], cpm), osc:(esp.tg || []).includes('shadow') || /_shadow$/.test(esp.id)};
+}
+/* Luchador listo para simular: {n, t, atk, def, hp, osc, f (rápido), c (cargados)}; los movimientos en el formato de la app. */
+function luchador(esp, cp, f, cs, MOVS, oscForzado){
+  const st = statsPvP(esp, cp);
+  const osc = oscForzado == null ? st.osc : !!oscForzado;
+  return {id:esp.id, n:esp.n, t:esp.t, atk:st.atk, def:st.def, hp:st.hp, lv:st.lv, cp:st.cp, osc,
+    f:Object.assign({id:f}, MOVS[f]), c:cs.filter(id => MOVS[id]).map(id => Object.assign({id}, MOVS[id]))};
+}
+const multBuff = n => n > 0 ? (4 + n) / 4 : 4 / (4 - n);
+function danoGolpe(A, D, m, bA, bD){
+  const atk = A.atk * (A.osc ? SIM.OSC_ATK : 1) * multBuff(bA || 0);
+  const def = D.def * (D.osc ? SIM.OSC_DEF : 1) * multBuff(bD || 0);
+  return Math.floor(0.5 * m.p * (A.t.includes(m.t) ? SIM.STAB : 1) * (atk / def) * mult(m.t, D.t) * SIM.BONUS) + 1;
+}
+/* Rápidos que necesita un cargado partiendo de cierta energía. */
+const rapidosPara = (gan, coste, ini) => Math.max(0, Math.ceil((coste - (ini || 0)) / Math.max(gan, 1)));
+/* Simula A contra B con escA y escB escudos. Política simple:
+   - Cargado: si alguno disponible deja KO y el rival no tiene escudos, ese. Si el rival tiene escudos, el cebo (el más barato).
+     Si no, espera al que más daño hace, salvo que vaya a caer antes de llegar.
+   - Escudo: el primer cargado que haría más del 30 % de la vida máxima o que dejaría KO.
+   - Mejoras solo si son seguras (100 %); las aleatorias no se aplican.
+   Devuelve la puntuación tipo PvPoke de A (0–1000; 500 = empate) y el detalle. */
+function simular(A, B, escA, escB, opc){
+  opc = opc || {};
+  const lado = (P, esc, en) => ({P, hp:P.hp, en:en || 0, esc, cd:0, b:[0,0]});
+  const X = [lado(A, escA, opc.enA), lado(B, escB, opc.enB)];
+  const pct = opc.escudoPct == null ? SIM.ESCUDO_PCT : opc.escudoPct;
+  const dmg = (i, m) => danoGolpe(X[i].P, X[1-i].P, m, X[i].b[0], X[1-i].b[1]);
+  function elegir(i){
+    const yo = X[i], el = X[1-i], cs = yo.P.c; if(!cs.length) return null;
+    const asequibles = cs.filter(m => yo.en >= m.e);
+    if(!asequibles.length) return null;
+    if(el.esc === 0){ const ko = asequibles.filter(m => dmg(i, m) >= el.hp).sort((a,b) => a.e - b.e)[0]; if(ko) return ko; }
+    const cebo = cs.slice().sort((a,b) => a.e - b.e || dmg(i,b) - dmg(i,a))[0];
+    if(el.esc > 0) return yo.en >= cebo.e ? cebo : null;
+    const fuerte = cs.slice().sort((a,b) => dmg(i,b) - dmg(i,a) || a.e - b.e)[0];
+    if(yo.en >= fuerte.e) return fuerte;
+    /* ¿Voy a caer antes de llegar al fuerte? Entonces tiro lo que tenga. */
+    const faltan = rapidosPara(yo.P.f.g, fuerte.e, yo.en) * yo.P.f.tu;
+    const suRapido = dmg(1-i, el.P.f) / Math.max(1, el.P.f.tu);
+    const suCargado = el.P.c.filter(m => el.en >= m.e).map(m => dmg(1-i, m));
+    if(yo.hp <= suRapido * (faltan + 1) || (suCargado.length && Math.max(...suCargado) >= yo.hp && yo.esc === 0))
+      return asequibles.sort((a,b) => dmg(i,b) - dmg(i,a))[0];
+    return null;
+  }
+  function buffs(i, m){
+    if(!m.b || (m.bc || 0) < 1) return;
+    const aplica = (lad, v) => { for(let k = 0; k < 2; k++) lad.b[k] = Math.max(-4, Math.min(4, lad.b[k] + (v[k] || 0))); };
+    if(m.bt === 'self') aplica(X[i], m.b);
+    else if(m.bt === 'opponent') aplica(X[1-i], m.b);
+    else if(m.bt === 'both'){ aplica(X[i], m.bs || [0,0]); aplica(X[1-i], m.bo || [0,0]); }
+  }
+  const log = [];
+  let t = 0;
+  for(; t < SIM.MAX_TURNOS && X[0].hp > 0 && X[1].hp > 0; t++){
+    /* 1. Decisiones de quien está libre. */
+    const carg = [];
+    for(const i of [0,1]) if(X[i].cd === 0){ const m = elegir(i); if(m) carg.push([i, m]); else { X[i].cd = X[i].P.f.tu; X[i].rap = true; } }
+    /* 2. Cargados, por orden de ataque (CMP). */
+    carg.sort((a,b) => X[b[0]].P.atk - X[a[0]].P.atk);
+    for(const [i, m] of carg){
+      if(X[i].hp <= 0 || X[1-i].hp <= 0) continue;
+      const d = dmg(i, m), el = X[1-i];
+      X[i].en -= m.e;
+      const escuda = el.esc > 0 && (d >= el.hp || d >= pct * el.P.hp);
+      if(escuda){ el.esc--; el.hp -= 1; } else el.hp -= d;
+      buffs(i, m);
+      log.push({t, i, m:m.id, d:escuda ? 1 : d, esc:escuda});
+    }
+    /* 3. Rápidos en curso: el daño y la energía llegan al acabar. */
+    for(const i of [0,1]) if(X[i].rap){
+      X[i].cd--;
+      if(X[i].cd <= 0){ X[i].cd = 0; X[i].rap = false; if(X[i].hp > 0){ X[1-i].hp -= dmg(i, X[i].P.f); X[i].en = Math.min(SIM.ENERGIA_MAX, X[i].en + X[i].P.f.g); } }
+    }
+  }
+  const hpA = Math.max(0, X[0].hp), hpB = Math.max(0, X[1].hp);
+  const r = Math.round(500 * (B.hp - hpB) / B.hp + 500 * hpA / A.hp);
+  return {r, hpA, hpB, turnos:t, log, enA:X[0].en, enB:X[1].en};
+}
+/* Puntuaciones de A contra B con 0, 1 y 2 escudos (los mismos en los dos lados). */
+function puntuaciones(A, B){ return [0,1,2].map(e => simular(A, B, e, e).r); }
+const veredicto = r => r >= 550 ? 'gana' : r > 450 ? 'igual' : 'pierde';
+//</SIM>
+
 /* ───────── Estado y almacenamiento ───────── */
 const LS = 'teamgo.v1', LSD = 'teamgo.datos';
 let st = {liga:null, tema:null, mis:{}, eq:{}, inclQuiero:false};

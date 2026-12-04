@@ -1,35 +1,142 @@
 # Team GO
 
-Constructor de equipos PvP para Pokémon GO. Una sola página, sin backend, que se publica en GitHub Pages y se actualiza sola cada martes con el meta de [PvPoke](https://github.com/pvpoke/pvpoke).
+Constructor de equipos PvP para Pokémon GO. Una sola página, sin backend, que se publica en GitHub Pages y se actualiza sola con el meta de [PvPoke](https://github.com/pvpoke/pvpoke), las alineaciones del Team GO Rocket y el radar de incursiones, huevos, tareas y eventos de [LeekDuck](https://leekduck.com) (vía [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck)).
+
+Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como siempre y en el portátil (a partir de 900 px de ancho) se convierte en un panel de escritorio pensado para tenerlo abierto mientras juegas en el móvil.
 
 ## Qué hace cada archivo
 
 | Archivo | Para qué sirve | ¿Se edita a mano? |
 |---|---|---|
-| `tools/plantilla.html` | La app completa (HTML, CSS y JavaScript) sin datos. | Sí: aquí está el `CALENDARIO`. |
-| `tools/build.js` | Descarga el meta de PvPoke y las alineaciones del Team GO Rocket, y genera `index.html` y `sw.js`. | No |
+| `tools/plantilla.html` | La app completa (HTML, CSS y JavaScript) sin datos. | Sí: aquí están `LIGAS` y el `CALENDARIO`. |
+| `tools/build.js` | Descarga el meta de PvPoke, el Team GO Rocket y el radar, y genera `index.html`, `sw.js` y `datos/`. | No |
+| `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
-| `index.html` | La página publicada. La genera el build. | **No** (se sobrescribe) |
+| `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
+| `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
 | `sw.js` | Service worker: permite abrir la app sin conexión. Lo genera el build. | **No** |
-| `manifest.json`, `icono.svg`, `icono-192.png`, `icono-512.png` | Hacen que se instale como app en el móvil. | No |
+| `manifest.json`, `icono.svg`, `icono-192.png`, `icono-512.png` | Hacen que se instale como app. | No |
 
-## Cómo está organizada
+### Archivos de `datos/`
 
-Abajo hay dos botones: **Combates GO** y **Team Rocket**.
+`index.html` lleva incrustado lo justo para que el móvil abra al instante y sin conexión (top 40 de cada liga y alineaciones Rocket). Lo demás va en archivos aparte que solo se descargan al abrir el diseño de escritorio, el modo combate o «Qué buscar»:
 
-- **Combates GO** va en tres pasos: **1 Liga** (elige la liga de la semana), **2 Top 40** (marca ✓ los que tienes y ★ los que quieres) y **3 Equipo** (la ficha: orden de salida, ataques de cada uno, contra quién juega y de quién huye; la cobertura y la guía larga van plegadas debajo).
-- **Team Rocket**: alineaciones, frases y capturables.
+| Archivo | Contenido |
+|---|---|
+| `datos/version.json` | Fechas y huellas de cada archivo. La app lo consulta para saber si hay datos nuevos. |
+| `datos/pokedex.json` | Todas las especies publicadas en PvPoke (incluidas oscuras y megas): nombre en castellano e inglés, tipos, estadísticas base, movimientos posibles y de MT Élite, familia, etiquetas e IVs por defecto para 1500 y 2500 PC. |
+| `datos/movimientos.json` | Todos los movimientos: nombre en castellano e inglés, tipo, potencia, energía, turnos y mejoras. |
+| `datos/liga-<id>.json` | El ranking completo de cada liga: puesto, puntuación, moveset recomendado, % de uso de cada movimiento, a quién gana y quién le gana. Si un archivo pasara de 600 KB se recorta a los 400 primeros. |
+| `datos/radar.json` | Incursiones, huevos, tareas de investigación y eventos, con ids de PvPoke. |
 
-La app vuelve a abrirse en la última pantalla que usaste. Los enlaces antiguos (`#meta`, `#mis-pokemon`, `#guia`) siguen funcionando.
+Si una fuente falla, el build conserva la versión anterior de ese archivo y sigue adelante.
 
 ## Cuándo se actualiza
 
-- **Cada martes a las 22:30 UTC** (23:30 en la península en invierno, 00:30 en verano), después de la rotación de ligas.
-- **Cada día a las 11:15 UTC**, para recoger los cambios de alineaciones del Team GO Rocket, que llegan sin fecha fija. Solo se guarda un commit si algo ha cambiado.
+- **Cada martes a las 22:30 UTC**, después de la rotación de ligas.
+- **Cada día a las 11:15 UTC** (alineaciones del Team GO Rocket) y **a las 17:15 UTC** (incursiones y eventos, que cambian a media semana).
 - **Cada vez que guardas un cambio** en la rama `main`.
 - **A mano:** pestaña *Actions* → *Actualizar y publicar Team GO* → *Run workflow*.
 
-Si PvPoke no responde, la tarea falla y la página anterior sigue publicada.
+Solo se guarda un commit si cambia algún dato. Si PvPoke no responde, la tarea falla y la página anterior sigue publicada.
+
+**En los dos dispositivos:** al abrir la app, al volver a la pestaña y cada 30 minutos, la app mira `datos/version.json`. Si hay meta, Rocket o radar nuevos, aparece arriba la barra «Hay datos nuevos (meta del 09/12) · Actualizar» (atajo <kbd>R</kbd>), que recarga sin perder marcas, equipos ni el combate en curso. El botón «Actualizar datos» → «Descargar de PvPoke» sigue ahí para quien quiera lo último al momento.
+
+## En el móvil
+
+Abajo hay dos botones: **Combates GO** y **Team Rocket**.
+
+- **Combates GO** va en tres pasos: **1 Liga**, **2 Top 40** (marca ✓ los que tienes y ★ los que quieres) y **3 Equipo** (orden de salida, ataques, contra quién juega y de quién huye; la cobertura y la guía larga van plegadas).
+- **Team Rocket**: alineaciones, frases y capturables.
+
+La app vuelve a abrirse en la última pantalla que usaste. Los enlaces antiguos (`#meta`, `#mis-pokemon`, `#guia`) siguen funcionando. Las pantallas nuevas también se pueden abrir en el móvil, en una columna: `#combate`, `#buscar` y `#calendario`.
+
+## En el portátil (diseño de escritorio)
+
+A partir de **1100 px**, tres columnas fijas:
+
+- **Izquierda, «Mi liga y mi equipo»:** las ligas activas (con «Activa hasta…»), la ficha compacta del equipo (Lead / Switch / Closer, ataques con nº de rápidos, «Contra» y «Huye de → relevo») y tus ✓ de esa liga como fichas para cambiar el equipo con un clic o arrastrando.
+- **Centro, pestañas:** `1 Combate`, `2 Qué buscar`, `3 Top 40`, `4 Team Rocket` y `5 Calendario`.
+- **Derecha, la ficha** del Pokémon que pulses en cualquier panel: tipos, debilidades y resistencias, ataques con energía, turnos y nº de rápidos, mejoras, puesto en cada liga, a quién gana y quién le gana según PvPoke, y botones ✓ / ★.
+
+Entre **900 y 1099 px** (media pantalla, junto a otra ventana) se ven dos columnas y «Mi liga y mi equipo» pasa a un cajón que se abre con <kbd>E</kbd> o con ☰. Por debajo de 900 px, la app es la del móvil, sin cambios.
+
+En la cabecera se ve siempre la fecha del meta, de las alineaciones Rocket y del radar, con un punto verde, ámbar o rojo según su antigüedad.
+
+### Modo combate
+
+Escribe el rival en cuanto lo veas en el móvil y pulsa <kbd>Enter</kbd> (búsqueda por prefijos, sin tildes, en castellano o inglés: «medi», «galv», «stun g»). Al momento ves:
+
+1. **Gana / Igualado / Pierde** para cada uno de tus tres, con 0, 1 y 2 escudos, y el resultado de PvPoke cuando lo publica (que manda en el veredicto).
+2. **La recomendación**: «Quédate con X» o «Cambia a Y (lo resiste / le pega súper eficaz)».
+3. **Su energía**: cuántos rápidos le faltan para cada cargado. Cuenta sus rápidos con <kbd>Espacio</kbd> y la app avisa «Su Rayo Hielo puede llegar YA». Ajusta con «± E» si entró con energía.
+4. **Escudos**: si escudar el cargado que viene (súper eficaz, cebo barato o el fuerte, si te deja KO).
+5. **Qué cargado tirar** tú y si te conviene el cebo o el fuerte.
+6. **De tus ✓**, los tres que mejor le ganan (plegado).
+7. **Temporizador de cambio** (45 s por defecto, configurable: compruébalo en el juego).
+
+Los movimientos del rival salen preseleccionados según el % de uso de PvPoke; pulsa el que veas para confirmarlo. Los de MT Élite llevan `*`.
+
+El cálculo usa un **mini-simulador** 1 contra 1 (bloque `//<SIM>` de la plantilla) con las estadísticas por defecto de PvPoke para el límite de PC, la tabla de CPM, el bonus de PvP (×1,3), STAB, eficacias de GO y el ×1,2 / ×0,833 de los oscuros. Se prueba con:
+
+```
+node tools/build.js
+node tools/test-sim.js
+```
+
+### Qué buscar
+
+- **Lista de caza**: los del top 40 de las ligas activas que no tienes, primero los ★, y dónde conseguirlos ahora (incursiones, huevos, tareas, Team GO Rocket, eventos y salvajes con el clima que los potencia), con avisos de Caramelos XL, MT Élite, megaevolución o legendario.
+- **Comprobador de IVs**: rango del producto de estadísticas (1–4096), nivel y PC en Great y Ultra League. Por defecto dice «guárdalo» si está en el rango 500 o mejor en alguna liga (configurable).
+- **Eventos de la semana**, en hora peninsular, con los Pokémon del top 40 que salen en cada uno.
+
+### Atajos de teclado
+
+| Tecla | Qué hace |
+|---|---|
+| <kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd> | Buscar Pokémon, movimientos o reclutas (en Combate, <kbd>/</kbd> va al campo del rival) |
+| <kbd>1</kbd>–<kbd>5</kbd> | Combate, Qué buscar, Top 40, Team Rocket, Calendario |
+| <kbd>N</kbd> | Nuevo combate |
+| <kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd> | Rival 1, 2 o 3 |
+| <kbd>S</kbd> | Rival oscuro / normal |
+| <kbd>Espacio</kbd> | Contar un ataque rápido del rival |
+| <kbd>Z</kbd> | Deshacer |
+| <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> | Escudos que le quedan al rival: 0, 1 o 2 |
+| <kbd>Mayús</kbd> + número | Confirmar el movimiento del rival con ese número |
+| <kbd>E</kbd> | Cajón «Mi liga y mi equipo» entre 900 y 1099 px (en Combate, <kbd>Mayús</kbd>+<kbd>E</kbd>) |
+| <kbd>R</kbd> | Cargar los datos nuevos cuando aparece el aviso |
+| <kbd>?</kbd> | Ayuda |
+| <kbd>Esc</kbd> | Cerrar |
+
+Los atajos de una letra no funcionan mientras escribes en un campo. Todo se puede hacer también con el ratón.
+
+### Instalarla en Windows
+
+Abre la página de GitHub Pages en Chrome o Edge y, en la barra de direcciones, pulsa el icono de instalar (o menú ⋮ → *Enviar, guardar y compartir* → *Instalar página como aplicación* en Chrome; menú … → *Aplicaciones* → *Instalar Team GO* en Edge). Se abre en su propia ventana, con icono en el menú Inicio, y funciona sin conexión con lo último que descargó.
+
+## Sincronizar marcas y equipos entre el móvil y el PC
+
+Tus ✓, ★ y equipos se guardan en cada navegador (`localStorage`). Para pasarlos de un dispositivo a otro, sin cuentas ni contraseñas:
+
+- **Del PC al móvil:** en el PC pulsa **Sincronizar**. Sale un **código QR**: escanéalo con la cámara del móvil y abre el enlace.
+- **Del móvil al PC:** en el móvil, paso *Liga* → **Sincronizar** → **Enviar al PC** (WhatsApp, Telegram, correo a ti mismo…) y abre el enlace en el PC.
+
+Al abrir el enlace, la app enseña un resumen («Trae 23 marcas y 4 equipos; tus datos actuales son de hace 2 días») y deja elegir **Combinar** (junta los ✓ y ★; en cada liga se queda el equipo cambiado más recientemente), **Sustituir** o **Cancelar**. El enlace solo lleva marcas comprimidas: se comprueba que las ligas y los Pokémon existan, los equipos tienen 3 como mucho y nada de lo que trae se ejecuta.
+
+También puedes **exportar** un archivo `team-go-<fecha>.json` e **importarlo** en el otro dispositivo.
+
+### Opción avanzada: sincronización automática con un Gist (desactivada por defecto)
+
+Si prefieres que se sincronice solo, la app puede guardar tus marcas en un **Gist secreto** de tu cuenta de GitHub. Se descargan al abrir la app o volver a ella y se suben 2 segundos después de cada cambio; gana lo más reciente. Es opcional.
+
+1. En GitHub: *Settings* → *Developer settings* → *Personal access tokens* → **Fine-grained tokens** → *Generate new token*.
+2. Ponle un nombre («Team GO»), una caducidad y, en **Account permissions**, da a **Gists** el acceso **Read and write**. No hace falta ningún otro permiso ni acceso a repositorios.
+3. Copia el token. En la app: **Sincronizar** → **Avanzado** → pega el token, deja vacío el id del Gist en el primer dispositivo (se crea uno secreto) y marca **Activar**.
+4. En el segundo dispositivo, pega el mismo token y el **id del Gist** que verás en el primero.
+
+El token se guarda solo en el navegador de cada dispositivo (`localStorage`) y solo se envía a `api.github.com`. Nunca va al repositorio. Para quitarlo, **Olvidar el token**; y en GitHub puedes revocarlo cuando quieras.
+
+La copia en la cuenta de Claude (`window.claude`) sigue funcionando igual, pero solo dentro de un Artifact de Claude, no en GitHub Pages.
 
 ## Lo único que hay que tocar: el calendario
 
@@ -47,24 +154,25 @@ Añade una línea en `LIGAS` con su nombre, límite de PC, color y la ruta de su
 
 ## Team GO Rocket
 
-La sección *Team Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, Sierra) y Giovanni, con qué frase se reconoce cada recluta, qué Pokémon se pueden capturar y cuáles de ellos (o de sus evoluciones) están en el top 40 de alguna de las ligas.
+La sección *Team Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, Sierra) y Giovanni, con qué frase se reconoce cada recluta, qué Pokémon se pueden capturar y cuáles de ellos (o de sus evoluciones) están en el top 40 de alguna liga. En el portátil se ve en rejilla y cada tarjeta tiene «Cómo ganarle con lo mío»: cuál de tus ✓ (de cualquier liga) le pega súper eficaz y lo resiste.
 
-- **Alineaciones:** [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), que publica en JSON lo que recoge [LeekDuck](https://leekduck.com/rocket-lineups/) (`rocketLineups.json` de la rama `data`). Se actualiza varias veces al día. Si no responde, se conservan las alineaciones anteriores.
-- **Frases:** textos oficiales del juego en castellano (extraídos por [PokeMiners](https://github.com/PokeMiners/pogo_assets)). Están en el bloque `FRASES` de `tools/plantilla.html`; solo cambian si Niantic añade un tipo de recluta nuevo.
-- **Top 40:** se cruza con los rankings de PvPoke que ya usa la app. Cuenta la versión oscura y, si no está, la normal (purificado, marcado con ⓟ).
+- **Alineaciones:** [ScrapedDuck](https://github.com/bigfoott/ScrapedDuck), que publica en JSON lo que recoge [LeekDuck](https://leekduck.com/rocket-lineups/). Si no responde, se conservan las anteriores.
+- **Frases:** textos oficiales del juego en castellano (extraídos por [PokeMiners](https://github.com/PokeMiners/pogo_assets)), en el bloque `FRASES` de la plantilla.
+- **Top 40:** cuenta la versión oscura y, si no está, la normal (purificado, marcado con ⓟ).
 
 ## Probar en local
 
 ```
 node tools/build.js
+node tools/test-sim.js
 npx serve .        # o: python -m http.server
 ```
 
-Hace falta Node 22 o superior. No hay dependencias.
+Hace falta Node 22 o superior. No hay dependencias. El diseño de escritorio y el modo combate necesitan servir la carpeta (no abrir `index.html` con doble clic), porque piden los archivos de `datos/`.
 
 ## Dónde se guardan tus marcas y equipos
 
-En el navegador del móvil (`localStorage`). No se sincronizan entre dispositivos y se pierden si borras los datos del sitio en Chrome.
+En el navegador de cada dispositivo (`localStorage`: `teamgo.v1` para marcas y equipos, `teamgo.vista` para la última pantalla del móvil y `teamgo.esc` para las preferencias de escritorio). Se pierden si borras los datos del sitio: usa **Sincronizar** → **Exportar archivo** para tener una copia.
 
 ## Aviso
 

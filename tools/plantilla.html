@@ -260,6 +260,166 @@ dialog .est-d{font-size:14px;min-height:20px;margin:8px 0;font-weight:600}
 #toast.v{opacity:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media (min-width:640px){.filtros{grid-template-columns:2fr 1fr}.filtros input[type=search]{grid-column:auto}.arena{border-radius:0 0 30px 30px}}
+
+/* ═══════════ Piezas comunes nuevas (escritorio y vistas #combate/#buscar/#calendario) ═══════════ */
+#esc{display:none}
+.barra-nueva{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--tinta);color:var(--fondo);font-weight:600;font-size:14.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);max-width:calc(100% - 24px)}
+.barra-nueva button{min-height:38px;border:0;border-radius:12px;padding:0 14px;background:var(--liga);color:var(--liga-tinta);font-weight:800}
+.barra-nueva .x{background:transparent;color:inherit;font-size:20px;padding:0 8px}
+kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border:1px solid var(--linea);border-bottom-width:2px;background:var(--sup2);font:700 12px/1.4 var(--f-txt);text-align:center;color:var(--tinta)}
+.cargando{padding:18px;color:var(--tinta2);font-size:14.5px}
+.ver{display:inline-flex;align-items:center;justify-content:center;min-width:72px;height:26px;padding:0 8px;border-radius:7px;font:800 15px/1 var(--f-tit);letter-spacing:.06em;text-transform:uppercase}
+.ver.gana{background:color-mix(in srgb,var(--bien) 22%,var(--sup));color:var(--bien)}
+.ver.igual{background:color-mix(in srgb,var(--aviso) 22%,var(--sup));color:var(--aviso)}
+.ver.pierde{background:color-mix(in srgb,var(--mal) 20%,var(--sup));color:var(--mal)}
+.cmb{display:flex;flex-direction:column;gap:10px}
+.cmb-ent{position:relative;display:flex;flex-direction:column;gap:8px}
+.cmb-ent input{width:100%;height:52px;border-radius:14px;border:2px solid var(--liga);background:var(--sup);padding:0 14px;font-size:18px;font-weight:600}
+.sug{display:flex;flex-direction:column;gap:2px;position:absolute;left:0;right:0;top:56px;z-index:8;background:var(--sup);border:1px solid var(--linea);border-radius:14px;padding:4px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
+.sug:empty{display:none}
+.sug button{display:flex;align-items:center;gap:8px;min-height:40px;border:0;border-radius:10px;background:transparent;text-align:left;padding:4px 10px;font-size:15px;font-weight:600}
+.sug button:first-child,.sug button:hover,.sug button:focus-visible{background:var(--sup2)}
+.sug button .rkn{margin-left:auto;font:800 15px var(--f-tit);color:var(--tinta2);white-space:nowrap}
+.sug small{color:var(--tinta2);font-weight:500}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.slots button{min-height:46px;border-radius:12px;border:1px solid var(--linea);background:var(--sup2);font-weight:700;font-size:14px;text-align:left;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.slots button small{font-weight:500;font-size:11.5px;color:var(--tinta2)}
+.slots button[aria-pressed="true"]{border:2px solid var(--liga);background:var(--sup)}
+.recientes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:12.5px;color:var(--tinta2)}
+.recientes button{min-height:30px;border-radius:15px;border:1px solid var(--linea);background:var(--sup);padding:0 10px;font-size:13px;font-weight:600}
+.riv{display:flex;flex-direction:column;gap:8px}
+.riv .cabp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.riv h3{font-size:28px;font-weight:900;line-height:1;text-transform:uppercase}
+.movs{display:flex;flex-wrap:wrap;gap:5px}
+.movs button{display:inline-flex;align-items:center;gap:6px;min-height:34px;border-radius:10px;border:1px solid var(--linea);background:var(--sup);padding:0 9px;font-size:13.5px;font-weight:600;color:var(--tinta2)}
+.movs button[aria-pressed="true"]{color:var(--tinta);border:2px solid var(--tinta2);background:var(--sup2)}
+.movs button.visto{border-color:var(--bien)}
+.movs button kbd{font-size:10.5px;min-width:16px;padding:0 3px}
+.movs .pc{font-size:11.5px;color:var(--tinta2);font-weight:500}
+.vers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vcar{border-radius:14px;border:1px solid var(--linea);background:var(--sup);padding:10px;display:flex;flex-direction:column;gap:6px;cursor:pointer;text-align:left;position:relative;overflow:hidden}
+.vcar::before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:linear-gradient(90deg,var(--t1) 0 50%,var(--t2) 50%)}
+.vcar[aria-pressed="true"]{border:2px solid var(--liga);box-shadow:0 8px 20px -12px var(--liga)}
+.vcar h4{font-size:20px;font-weight:800;line-height:1.05;margin-top:2px}
+.vcar .grande{font:900 30px/1 var(--f-tit);text-transform:uppercase;letter-spacing:.03em}
+.vcar .grande.gana{color:var(--bien)} .vcar .grande.igual{color:var(--aviso)} .vcar .grande.pierde{color:var(--mal)}
+.vcar .esc3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;font-size:11px;color:var(--tinta2);text-align:center}
+.vcar .esc3 div{display:flex;flex-direction:column;gap:2px}
+.vcar .esc3 span{border-radius:6px;padding:3px 0;font:800 14px/1.1 var(--f-tit)}
+.vcar .esc3 .gana{background:color-mix(in srgb,var(--bien) 20%,var(--sup));color:var(--bien)}
+.vcar .esc3 .igual{background:color-mix(in srgb,var(--aviso) 20%,var(--sup));color:var(--aviso)}
+.vcar .esc3 .pierde{background:color-mix(in srgb,var(--mal) 18%,var(--sup));color:var(--mal)}
+.vcar .pv{font-size:11.5px;color:var(--tinta2)}
+.vcar .enj{position:absolute;right:8px;top:10px;font:800 11px/1 var(--f-tit);letter-spacing:.08em;text-transform:uppercase;background:var(--liga);color:var(--liga-tinta);border-radius:5px;padding:4px 5px 3px}
+.rec{margin:0;padding:12px 14px;border-radius:14px;font-size:17px;font-weight:700;line-height:1.35;background:color-mix(in srgb,var(--liga) 14%,var(--sup));border:1px solid color-mix(in srgb,var(--liga) 50%,var(--sup))}
+.rec.mal{background:color-mix(in srgb,var(--mal) 12%,var(--sup));border-color:color-mix(in srgb,var(--mal) 45%,var(--sup))}
+.rec small{display:block;font-weight:500;font-size:13.5px;color:var(--tinta2)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.cgrid .caja{margin:0;padding:12px 14px}
+.cgrid .caja>h3{font-size:18px;margin-bottom:6px}
+.en-fila{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:5px 0;border-top:1px dashed var(--linea);font-size:14px}
+.en-fila:first-of-type{border-top:0}
+.en-fila .n{font:900 22px/1 var(--f-tit);font-variant-numeric:tabular-nums}
+.en-fila.ya{color:var(--mal)} .en-fila.ya .n{color:var(--mal)}
+.alerta{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:var(--mal);color:#fff;font-weight:800;font-size:15px}
+.mini{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mini button{min-height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--linea);background:var(--sup2);font-size:13px;font-weight:700}
+.mini button[aria-pressed="true"]{background:var(--liga);color:var(--liga-tinta);border-color:var(--liga)}
+.reloj{font:900 40px/1 var(--f-tit);font-variant-numeric:tabular-nums}
+.reloj.ok{color:var(--bien)}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}
+.tabla th,.tabla td{text-align:left;padding:7px 8px;border-top:1px solid var(--linea);vertical-align:top}
+.tabla th{font:800 13px var(--f-tit);letter-spacing:.08em;text-transform:uppercase;color:var(--tinta2);border-top:0}
+.tabla tr.hoy td{background:color-mix(in srgb,var(--liga) 13%,var(--sup));font-weight:700}
+.lchip{display:inline-flex;align-items:center;height:24px;padding:0 9px;margin:2px 4px 2px 0;border-radius:6px;background:var(--lc);color:var(--lt);font:800 13px/1 var(--f-tit);letter-spacing:.04em;text-transform:uppercase}
+.caza{display:flex;flex-direction:column;gap:6px}
+.caza article{border:1px solid var(--linea);border-left:6px solid var(--t1);border-radius:12px;background:var(--sup);padding:9px 12px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.caza .cabp{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.caza h4{font-size:20px;font-weight:800;line-height:1}
+.caza .donde{display:flex;flex-wrap:wrap;gap:4px}
+.caza .donde span{border-radius:6px;padding:2px 7px;background:var(--sup2);border:1px solid var(--linea);font-size:12.5px;font-weight:600}
+.caza .donde span.ya{border-color:var(--bien);background:color-mix(in srgb,var(--bien) 12%,var(--sup))}
+.ivs{display:grid;grid-template-columns:2fr repeat(3,1fr);gap:8px;align-items:end}
+.ivs label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:700;color:var(--tinta2)}
+.ivs input{height:44px;border-radius:12px;border:1px solid var(--linea);background:var(--sup);padding:0 10px;font-size:16px;color:var(--tinta)}
+.res-iv{margin-top:10px}
+.det h2{font-size:30px}
+.det .bloque{margin-top:12px}
+.det .bloque>h4{font:800 13px var(--f-tit);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta2);margin-bottom:5px}
+.det .mv{font-size:13.5px}
+.det .x2{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.det .x2 b{font-size:12px;color:var(--tinta2);margin-left:2px}
+.det .puestos{display:flex;flex-wrap:wrap;gap:4px}
+.det ul{margin:0;padding-left:18px;font-size:13.5px}
+.dlg-ancho{width:min(720px,calc(100% - 24px))}
+.qr{display:flex;justify-content:center;padding:10px;background:#fff;border-radius:14px}
+.qr svg{width:min(340px,70vw);height:auto}
+.enl-sync{width:100%;font-size:12.5px;border-radius:10px;border:1px solid var(--linea);background:var(--sup2);padding:8px;color:var(--tinta);resize:none}
+.res-bus{display:flex;flex-direction:column;gap:2px;max-height:60vh;overflow:auto;margin-top:8px}
+.res-bus h4{font:800 12.5px var(--f-tit);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta2);margin:8px 0 2px}
+.res-bus button{display:flex;align-items:center;gap:8px;min-height:40px;border:0;border-radius:10px;background:transparent;text-align:left;padding:4px 10px;font-size:15px;font-weight:600}
+.res-bus button:focus-visible,.res-bus button.sel{background:var(--sup2)}
+.res-bus small{color:var(--tinta2);font-weight:500}
+.ayuda dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px;margin:0}
+.ayuda dt{white-space:nowrap}
+.ayuda dd{margin:0}
+
+/* ═══════════ Escritorio: tres columnas a partir de 1100 px; dos (con cajón) entre 900 y 1099 px ═══════════ */
+@media (min-width:900px){
+  .app{display:none}
+  body{overflow:hidden}
+  #esc{display:grid;height:100vh;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"cab cab" "cen der"}
+  .e-cab{grid-area:cab;position:relative;display:flex;align-items:center;gap:10px;padding:10px 18px;color:#fff;overflow:hidden;
+    background:radial-gradient(80% 160% at 100% 0,color-mix(in srgb,var(--liga) 50%,transparent),transparent 60%),linear-gradient(170deg,var(--arena),var(--arena2))}
+  .e-cab :focus-visible{outline-color:#fff}
+  .e-cab .logo{font-size:30px}
+  .e-cab .hueco{flex:1}
+  .e-cab .e-bt{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid rgba(255,255,255,.28);background:rgba(10,12,34,.45);color:#fff;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+  .e-cab .e-bt kbd{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3);color:#fff}
+  .e-cab .b-ico{width:40px;height:40px}
+  .fres{display:flex;gap:12px;font-size:12.5px;color:rgba(255,255,255,.8);white-space:nowrap}
+  .fres span{display:inline-flex;align-items:center;gap:6px}
+  .fres i{width:9px;height:9px;border-radius:50%;background:#9aa1c6;display:inline-block}
+  .fres i.v{background:#45d483} .fres i.a{background:#ffc24d} .fres i.r{background:#ff6b5e}
+  .e-cajon{display:inline-flex}
+  .e-izq,.e-cen,.e-der{overflow:auto;min-height:0}
+  .e-izq{grid-area:izq;padding:14px;background:var(--sup2);border-right:1px solid var(--linea)}
+  .e-cen{grid-area:cen;padding:0 20px 30px}
+  .e-der{grid-area:der;padding:16px;background:var(--sup);border-left:1px solid var(--linea)}
+  /* Cajón entre 900 y 1099 px */
+  .e-izq{position:fixed;z-index:12;left:0;top:0;bottom:0;width:320px;transform:translateX(-102%);transition:transform .2s;box-shadow:10px 0 30px -10px rgba(0,0,0,.4)}
+  .e-izq.abierto{transform:none}
+  .e-tabs{position:sticky;top:0;z-index:4;display:flex;gap:4px;padding:12px 0 10px;background:var(--fondo)}
+  .e-tabs a{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:21px;border:1px solid var(--linea);background:var(--sup);color:var(--tinta);text-decoration:none;font:800 17px/1 var(--f-tit);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+  .e-tabs a kbd{font-size:11px}
+  .e-tabs a[aria-current="page"]{background:var(--liga);color:var(--liga-tinta);border-color:var(--liga)}
+  .e-cen .vista h2,.e-cen>h2{margin-top:6px}
+  .e-cen .lista#listaR{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+  .e-izq h3.ti{font:800 13px var(--f-tit);letter-spacing:.12em;text-transform:uppercase;color:var(--tinta2);margin:14px 0 6px}
+  .e-izq h3.ti:first-child{margin-top:0}
+  .e-izq .ligas{margin:0;grid-template-columns:1fr;gap:5px}
+  .e-izq .liga{color:var(--tinta);background:var(--sup);border-color:var(--linea);padding:7px 10px 7px 18px}
+  .e-izq .liga b{font-size:18px}
+  .e-izq .liga small{color:var(--tinta2)}
+  .e-izq .liga .est{margin-top:2px}
+  .e-izq .liga .est.on{color:var(--bien)} .e-izq .liga .est.prox{color:var(--aviso)} .e-izq .liga .est.off{color:var(--tinta2)}
+  .e-izq .liga[aria-pressed="true"]{color:var(--ct);background:var(--c);border-color:var(--c)}
+  .e-izq .liga[aria-pressed="true"] small,.e-izq .liga[aria-pressed="true"] .est{color:inherit}
+  .e-izq .pk h3{font-size:18px}
+  .e-izq .pk .mov{font-size:12.5px}
+  .e-izq .mb .vs{font-size:12px}
+  .e-izq .ficha{min-height:34px;font-size:13px;padding:0 10px 0 8px}
+  .e-izq .bp,.e-izq .bs{min-height:40px;font-size:14px}
+  .e-izq .ligas-mas summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--tinta2);padding:6px 0}
+  [data-ficha]{cursor:pointer}
+  .velo{position:fixed;inset:0;z-index:11;background:rgba(9,11,26,.45)}
+}
+@media (min-width:1100px){
+  #esc{grid-template-columns:300px minmax(0,1fr) 360px;grid-template-areas:"cab cab cab" "izq cen der"}
+  .e-izq{position:static;transform:none;width:auto;box-shadow:none;z-index:auto}
+  .e-cajon,.velo{display:none!important}
+}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){.e-izq{transition:none}}
 </style>
 </head>
 <body>
@@ -283,6 +443,44 @@ dialog .est-d{font-size:14px;min-height:20px;margin:8px 0;font-weight:600}
     <a href="#rocket" data-s="rocket">Team Rocket<small>reclutas y capturas</small></a>
   </nav>
 </div>
+
+<!-- Escritorio (≥ 900 px). Se rellena desde JavaScript; en el móvil no se muestra. -->
+<div id="esc">
+  <header class="e-cab">
+    <button class="b-ico e-cajon" id="eCajon" type="button" data-e="cajon" aria-label="Mostrar u ocultar mi liga y mi equipo (E)">☰</button>
+    <a class="logo" href="#combate" aria-label="Team GO: modo combate">Team <span>GO</span></a>
+    <div class="fres" id="eFres" aria-label="Antigüedad de los datos"></div>
+    <div class="hueco"></div>
+    <button class="e-bt" type="button" data-e="buscar">Buscar <kbd>/</kbd></button>
+    <button class="e-bt" type="button" data-e="sync">Sincronizar</button>
+    <button class="e-bt" type="button" data-act="dlg">Actualizar datos</button>
+    <button class="b-ico" type="button" data-e="tema" id="eTema" aria-label="Cambiar entre modo claro y oscuro">☾</button>
+    <button class="b-ico" type="button" data-e="ayuda" aria-label="Atajos de teclado (?)">?</button>
+  </header>
+  <aside class="e-izq" id="eIzq" aria-label="Mi liga y mi equipo"></aside>
+  <main class="e-cen vista" id="eCen"></main>
+  <aside class="e-der" id="eDer" aria-label="Ficha del Pokémon"></aside>
+</div>
+<div id="barraNueva" role="status"></div>
+
+<dialog id="dlgSync" class="dlg-ancho" aria-labelledby="tSync">
+  <h2 id="tSync">Sincronizar</h2>
+  <div id="syncCuerpo"></div>
+</dialog>
+<dialog id="dlgImp" aria-labelledby="tImp">
+  <h2 id="tImp">Traer marcas y equipos</h2>
+  <div id="impCuerpo"></div>
+</dialog>
+<dialog id="dlgBus" class="dlg-ancho" aria-labelledby="tBus">
+  <h2 id="tBus">Buscar</h2>
+  <input type="search" id="gBus" class="enl-sync" style="height:48px;font-size:17px" placeholder="Pokémon, movimiento, frase o tipo de recluta" aria-label="Buscar Pokémon, movimientos o reclutas" autocomplete="off">
+  <div class="res-bus" id="gRes"></div>
+</dialog>
+<dialog id="dlgAyuda" class="dlg-ancho ayuda" aria-labelledby="tAyuda">
+  <h2 id="tAyuda">Atajos de teclado</h2>
+  <div id="ayudaCuerpo"></div>
+  <div class="fila"><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>
+</dialog>
 
 <dialog id="dlg">
   <h2>Actualizar datos del meta</h2>
@@ -374,6 +572,8 @@ const CALENDARIO = [
    r [lead, closer, switch], f (ataque rápido), c (ataques cargados),
    w (a quién gana), l (quién le gana), fl (oscuro, mega, legendario, XL, MT Élite). */
 const DATOS_INCLUIDOS = /*__DATOS__*/null;
+/* Versión del build (la escribe tools/build.js). Se compara con datos/version.json para avisar de datos nuevos. */
+const VERSION_APP = /*__VERSION__*/'';
 
 /* ═════════ A partir de aquí no hace falta tocar nada cada semana ═════════ */
 
@@ -519,7 +719,326 @@ function convertirRocket(lineups, ix){
   });
   return {lideres, faltan};
 }
+/* ── Archivos de datos/ para escritorio y modo combate (los genera tools/build.js) ── */
+/* Movimiento al formato de la app (el mismo que DATOS.moves). */
+function convertirMov(m){
+  const o = {n:esMovimiento(m.name), en:m.name, t:m.type, p:m.power||0, e:m.energy||0, g:m.energyGain||0, tu:m.turns || Math.round((m.cooldown||500)/500)};
+  if(m.buffs){ o.b = m.buffs; o.bt = m.buffTarget; o.bc = +m.buffApplyChance; if(m.buffsSelf) o.bs = m.buffsSelf; if(m.buffsOpponent) o.bo = m.buffsOpponent; }
+  return o;
+}
+function convertirMovs(ix){
+  const m = {};
+  for(const id of Object.keys(ix.M).sort()) if(id !== 'TRANSFORM') m[id] = convertirMov(ix.M[id]);
+  return {v:1, fecha:ix.fecha, m};
+}
+/* Pokédex compacta: una fila por especie publicada (incluidas oscuras y megas).
+   Campos en «k»; «iv» son los IVs por defecto de PvPoke para 1500 y 2500 PC: [nivel, ataque, defensa, PS]. */
+const DEX_K = ['id','n','en','d','t','s','f','c','el','pa','ev','tg','iv'];
+function convertirPokedex(ix){
+  const TG = ['shadow','mega','legendary','mythical','ultrabeast','alolan','galarian','hisuian','paldean'];
+  const p = [];
+  for(const id of Object.keys(ix.P)){
+    const x = ix.P[id]; if(x.released === false) continue;
+    const n = esNombre(x.speciesName), iv = x.defaultIVs || {};
+    p.push([id, n, n === x.speciesName ? 0 : x.speciesName, x.dex, x.types.filter(t => t && t !== 'none'),
+      [x.baseStats.atk, x.baseStats.def, x.baseStats.hp], x.fastMoves || [], (x.chargedMoves || []).concat(x.extraChargedMoves || []).filter((v,i,a) => a.indexOf(v) === i),
+      x.eliteMoves || [], (x.family && x.family.parent) || 0, (x.family && x.family.evolutions) || [],
+      (x.tags || []).filter(t => TG.includes(t)), [iv.cp1500 || 0, iv.cp2500 || 0]]);
+  }
+  return {v:1, fecha:ix.fecha, k:DEX_K, p};
+}
+/* Ranking completo de una liga: [id, puntuación, scores, moveset, uso de rápidos, uso de cargados, gana a, pierde con].
+   El uso va en % del total de simulaciones de PvPoke. Se recorta a «tope» si el archivo saldría demasiado grande. */
+function convertirLigaCompleta(ranking, ix, L, tope){
+  const pct = arr => { const tot = (arr||[]).reduce((s,x) => s + (x.uses||0), 0) || 1; return (arr||[]).map(x => [x.moveId, Math.round(1000*(x.uses||0)/tot)/10]).filter(x => x[1] > 0); };
+  const p = [];
+  for(const x of ranking.slice(0, tope || ranking.length)){
+    if(!ix.P[x.speciesId]) continue;
+    p.push([x.speciesId, x.score, (x.scores||[]).map(v => Math.round(v*10)/10), x.moveset || [],
+      pct(x.moves && x.moves.fastMoves), pct(x.moves && x.moves.chargedMoves),
+      (x.matchups||[]).map(o => [o.opponent, o.rating]), (x.counters||[]).map(o => [o.opponent, o.rating])]);
+  }
+  return {v:1, id:L.id, fecha:ix.fecha, cp:L.cp, total:ranking.length, p};
+}
+/* Radar (ScrapedDuck → LeekDuck): incursiones, huevos, investigación y eventos con ids de PvPoke. */
+function radarId(nombre, ix){
+  let n = String(nombre||'').replace(/\s+/g,' ').trim(); if(!n) return null;
+  let suf = '';
+  let m = n.match(/^Mega (.+?)(?: ([XY]))?$/); if(m){ n = m[1]; suf = '_mega' + (m[2] ? '_' + m[2].toLowerCase() : ''); }
+  else if((m = n.match(/^Primal (.+)$/))){ n = m[1]; suf = '_primal'; }
+  else if((m = n.match(/^Shadow (.+)$/))){ n = m[1]; suf = '_shadow'; }
+  n = n.replace(/^(Shiny|Dynamax|Gigantamax) /,'').replace(/ \((Male|Female|♂|♀)\)$/,'');
+  const id = rocketId(n, ix);
+  if(!id) return null;
+  if(suf) return ix.P[id + suf] ? id + suf : id;
+  return id;
+}
+const TAREA_ES = [
+  [/^Catch (\d+) (\w+)-type Pokémon$/i, (m) => `Captura ${m[1]} Pokémon de tipo ${TIPO_ES[m[2].toLowerCase()]||m[2]}`],
+  [/^Catch (\d+) Pokémon$/i, m => `Captura ${m[1]} Pokémon`],
+  [/^Catch a Pokémon$/i, () => 'Captura un Pokémon'],
+  [/^Catch (\d+) Pokémon with Weather Boost$/i, m => `Captura ${m[1]} Pokémon potenciados por el clima`],
+  [/^Make (\d+) (Nice|Great|Excellent) Throws?( in a row)?$/i, m => `Haz ${m[1]} lanzamiento${m[1]>1?'s':''} ${({nice:'bueno',great:'genial',excellent:'excelente'})[m[2].toLowerCase()]}${m[1]>1?'s':''}${m[3]?' seguidos':''}`],
+  [/^Make (\d+) (Nice|Great|Excellent) Curveball Throws?( in a row)?$/i, m => `Haz ${m[1]} bola${m[1]>1?'s':''} curva ${({nice:'buena',great:'genial',excellent:'excelente'})[m[2].toLowerCase()]}${m[1]>1?'s':''}${m[3]?' seguidas':''}`],
+  [/^Make (\d+) Curveball Throws?( in a row)?$/i, m => `Haz ${m[1]} bola${m[1]>1?'s':''} curva${m[2]?' seguidas':''}`],
+  [/^Spin (\d+) PokéStops or Gyms$/i, m => `Gira ${m[1]} Poképaradas o gimnasios`],
+  [/^Hatch (an|\d+) Eggs?$/i, m => `Eclosiona ${m[1]==='an'?'un huevo':m[1]+' huevos'}`],
+  [/^Win (a|\d+) raids?$/i, m => `Gana ${m[1]==='a'?'una incursión':m[1]+' incursiones'}`],
+  [/^Win a level (\d+) or higher raid$/i, m => `Gana una incursión de nivel ${m[1]} o superior`],
+  [/^Battle in a raid$/i, () => 'Combate en una incursión'],
+  [/^Defeat (\d+) Team GO Rocket Grunts?$/i, m => `Derrota a ${m[1]} recluta${m[1]>1?'s':''} del Team GO Rocket`],
+  [/^Battle another Trainer$/i, () => 'Combate contra otro Entrenador'],
+  [/^Win (\d+) GO Battle League battles?$/i, m => `Gana ${m[1]} combate${m[1]>1?'s':''} de Liga de Combates GO`],
+  [/^Power up Pokémon (\d+) times$/i, m => `Mejora Pokémon ${m[1]} veces`],
+  [/^Evolve (a|\d+) Pokémon$/i, m => `Evoluciona ${m[1]==='a'?'un':m[1]} Pokémon`],
+  [/^Send (\d+) Gifts? to friends$/i, m => `Envía ${m[1]} regalo${m[1]>1?'s':''} a amigos`],
+  [/^Trade a Pokémon$/i, () => 'Intercambia un Pokémon'],
+  [/^Earn (\d+) Candies walking with your buddy$/i, m => `Consigue ${m[1]} caramelos caminando con tu compañero`],
+  [/^Take a snapshot of (.+)$/i, m => `Haz una instantánea de ${m[1]}`],
+  [/^Use (\d+) berries to help catch Pokémon$/i, m => `Usa ${m[1]} bayas para atrapar Pokémon`],
+  [/^Transfer (\d+) Pokémon$/i, m => `Transfiere ${m[1]} Pokémon`],
+  [/^Mega Evolve a Pokémon$/i, () => 'Megaevoluciona un Pokémon'],
+];
+function tareaES(t){ t = String(t||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(); for(const [re, f] of TAREA_ES){ const m = t.match(re); if(m) return f(m); } return ''; }
+function convertirRadar(src, ix){
+  const fid = n => radarId(n, ix);
+  const nivel = s => { s = String(s||''); const m = s.match(/(\d)-Star/); return m ? m[1] : /Mega/i.test(s) ? 'M' : /Shadow/i.test(s) ? 'O' : /Elite/i.test(s) ? 'E' : s.replace(/ Raids?/,''); };
+  const out = {v:1, raids:[], huevos:[], tareas:[], eventos:[]}, faltan = [];
+  const ok = (n) => { const id = fid(n); if(!id) faltan.push(n); return id; };
+  for(const r of src.raids || []) out.raids.push([nivel(r.tier), ok(r.name), r.name, r.canBeShiny ? 1 : 0, /shadow/i.test(r.tier||'') ? 1 : 0]);
+  for(const h of src.eggs || []) out.huevos.push([parseInt(h.eggType) || 0, ok(h.name), h.name, h.isAdventureSync ? 1 : 0, h.isGiftExchange ? 1 : 0]);
+  for(const t of src.research || []){
+    const en = String(t.text||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    const ids = (t.rewards || []).filter(r => r.name && !/Stardust|Candy|Ball|Potion|Revive|Berry|Mega Energy|XL|Incense|Lure/i.test(r.name)).map(r => ok(r.name)).filter(Boolean);
+    if(ids.length) out.tareas.push([tareaES(en), en, ids]);
+  }
+  for(const e of src.events || []){
+    const x = e.extraData || {}, ids = [];
+    const add = l => (l || []).forEach(o => { const id = o && o.name && fid(o.name); if(id && !ids.includes(id)) ids.push(id); });
+    if(x.spotlight) add(x.spotlight.list || [x.spotlight]);
+    if(x.communityday) add(x.communityday.spawns);
+    if(x.raidbattles) add(x.raidbattles.bosses);
+    if(x.breakthrough) add(x.breakthrough.list || []);
+    out.eventos.push({n:e.name, tipo:e.eventType, cab:e.heading, ini:e.start, fin:e.end, url:e.link, ids,
+      b:(x.spotlight && x.spotlight.bonus) || ''});
+  }
+  return {radar:out, faltan:[...new Set(faltan)]};
+}
 //</CONVERTIDOR>
+
+//<SIM>
+/* Mini-simulador de combate 1 contra 1. JavaScript puro, sin DOM: también se ejecuta con Node
+   (tools/test-sim.js lo extrae de aquí, igual que build.js hace con el convertidor).
+   Valores comprobados con el código de PvPoke (src/js/pokemon/Pokemon.js y battle/DamageCalculator.js):
+   - CPM por nivel: índice (nivel − 1) × 2, del 1 al 51 (coincide con el GameMaster de PokeMiners: nivel 40 = 0,7903; 50 = 0,8403).
+   - Daño = floor(0,5 × potencia × STAB 1,2 × (Ataque/Defensa) × eficacia × 1,3) + 1. El ×1,3 es el bonus fijo de PvP.
+   - Oscuro: ×1,2 al ataque y ×0,83333331 a la defensa.
+   - Mejoras: fase n > 0 → (4 + n) / 4; fase n < 0 → 4 / (4 − n); de −4 a +4. */
+const CPM = [0.093999997,0.135137431,0.16639787,0.192650914,0.21573247,0.236572655,0.255720049,0.273530381,0.290249884,0.306057381,0.321087599,0.335445032,0.349212676,0.362457749,0.375235587,0.387592411,0.399567276,0.41119355,0.422500014,0.432926413,0.443107545,0.453059954,0.462798387,0.472336078,0.481684953,0.49085581,0.499858439,0.508701757,0.517393947,0.525942509,0.534354329,0.542635762,0.550792694,0.558830599,0.56675452,0.574569148,0.582278907,0.589887912,0.59740001,0.604823658,0.612157285,0.619404111,0.626567125,0.633649182,0.640652955,0.647580963,0.654435635,0.661219264,0.667934,0.674581899,0.68116492,0.687684906,0.694143653,0.700542893,0.706884205,0.713169102,0.719399095,0.725575617,0.731700003,0.734741011,0.737769485,0.740785575,0.743789434,0.746781209,0.749761045,0.752729105,0.755685508,0.758630367,0.761563838,0.764486065,0.767397165,0.770297274,0.773186505,0.776064946,0.77893275,0.781790065,0.784636974,0.787473584,0.790300012,0.792803951,0.795300007,0.797803921,0.800300002,0.802803892,0.805299997,0.807803863,0.810299993,0.812803835,0.815299988,0.817803807,0.820299983,0.822803779,0.825299978,0.827803751,0.830299973,0.832803753,0.835300028,0.837803756,0.840300024,0.842803729,0.845300019];
+const SIM = {BONUS:1.2999999523162842, STAB:1.2, OSC_ATK:1.2, OSC_DEF:0.83333331, ENERGIA_MAX:100, ESCUDO_PCT:0.3, MAX_TURNOS:600};
+const cpmNivel = lv => CPM[Math.round((Math.max(1, Math.min(51, lv)) - 1) * 2)];
+function calcCP(s, iv, cpm){ return Math.max(10, Math.floor((s[0]+iv[0]) * Math.sqrt(s[1]+iv[1]) * Math.sqrt(s[2]+iv[2]) * cpm * cpm / 10)); }
+/* Nivel más alto (≤ tope) con el que unos IVs caben en el límite de PC. Búsqueda binaria en los 101 medios niveles. */
+function nivelMax(s, iv, cp, tope){
+  let lo = 0, hi = Math.round(((tope || 50) - 1) * 2);
+  if(calcCP(s, iv, CPM[lo]) > cp) return null;
+  while(lo < hi){ const m = (lo + hi + 1) >> 1; if(calcCP(s, iv, CPM[m]) <= cp) lo = m; else hi = m - 1; }
+  return {lv: lo/2 + 1, cpm: CPM[lo], cp: calcCP(s, iv, CPM[lo])};
+}
+/* Estadísticas de combate con los IVs por defecto de PvPoke para el límite de PC.
+   esp: fila de la pokédex en forma de objeto {id, s:[atk,def,ps], tg, iv:[iv1500, iv2500]}. */
+function statsPvP(esp, cp){
+  let d = cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null;
+  if(!d || !d[0]){
+    if(cp >= 10000) d = [50, 15, 15, 15];
+    else { const n = nivelMax(esp.s, [15,15,15], cp, 50) || {lv:1}; d = [n.lv, 15, 15, 15]; }
+  }
+  const cpm = cpmNivel(d[0]);
+  return {lv:d[0], ivs:[d[1], d[2], d[3]], cpm, atk:cpm*(esp.s[0]+d[1]), def:cpm*(esp.s[1]+d[2]), hp:Math.max(10, Math.floor(cpm*(esp.s[2]+d[3]))),
+    cp:calcCP(esp.s, [d[1], d[2], d[3]], cpm), osc:(esp.tg || []).includes('shadow') || /_shadow$/.test(esp.id)};
+}
+/* Luchador listo para simular: {n, t, atk, def, hp, osc, f (rápido), c (cargados)}; los movimientos en el formato de la app. */
+function luchador(esp, cp, f, cs, MOVS, oscForzado){
+  const st = statsPvP(esp, cp);
+  const osc = oscForzado == null ? st.osc : !!oscForzado;
+  return {id:esp.id, n:esp.n, t:esp.t, atk:st.atk, def:st.def, hp:st.hp, lv:st.lv, cp:st.cp, osc,
+    f:Object.assign({id:f}, MOVS[f]), c:cs.filter(id => MOVS[id]).map(id => Object.assign({id}, MOVS[id]))};
+}
+const multBuff = n => n > 0 ? (4 + n) / 4 : 4 / (4 - n);
+function danoGolpe(A, D, m, bA, bD){
+  const atk = A.atk * (A.osc ? SIM.OSC_ATK : 1) * multBuff(bA || 0);
+  const def = D.def * (D.osc ? SIM.OSC_DEF : 1) * multBuff(bD || 0);
+  return Math.floor(0.5 * m.p * (A.t.includes(m.t) ? SIM.STAB : 1) * (atk / def) * mult(m.t, D.t) * SIM.BONUS) + 1;
+}
+/* Rápidos que necesita un cargado partiendo de cierta energía. */
+const rapidosPara = (gan, coste, ini) => Math.max(0, Math.ceil((coste - (ini || 0)) / Math.max(gan, 1)));
+/* Simula A contra B con escA y escB escudos. Política simple:
+   - Cargado: si alguno disponible deja KO y el rival no tiene escudos, ese. Si el rival tiene escudos, el cebo (el más barato).
+     Si no, espera al que más daño hace, salvo que vaya a caer antes de llegar.
+   - Escudo: el primer cargado que haría más del 30 % de la vida máxima o que dejaría KO.
+   - Mejoras solo si son seguras (100 %); las aleatorias no se aplican.
+   Devuelve la puntuación tipo PvPoke de A (0–1000; 500 = empate) y el detalle. */
+function simular(A, B, escA, escB, opc){
+  opc = opc || {};
+  const lado = (P, esc, en) => ({P, hp:P.hp, en:en || 0, esc, cd:0, b:[0,0]});
+  const X = [lado(A, escA, opc.enA), lado(B, escB, opc.enB)];
+  const pct = opc.escudoPct == null ? SIM.ESCUDO_PCT : opc.escudoPct;
+  const dmg = (i, m) => danoGolpe(X[i].P, X[1-i].P, m, X[i].b[0], X[1-i].b[1]);
+  function elegir(i){
+    const yo = X[i], el = X[1-i], cs = yo.P.c; if(!cs.length) return null;
+    const asequibles = cs.filter(m => yo.en >= m.e);
+    if(!asequibles.length) return null;
+    if(el.esc === 0){ const ko = asequibles.filter(m => dmg(i, m) >= el.hp).sort((a,b) => a.e - b.e)[0]; if(ko) return ko; }
+    const cebo = cs.slice().sort((a,b) => a.e - b.e || dmg(i,b) - dmg(i,a))[0];
+    if(el.esc > 0) return yo.en >= cebo.e ? cebo : null;
+    const fuerte = cs.slice().sort((a,b) => dmg(i,b) - dmg(i,a) || a.e - b.e)[0];
+    if(yo.en >= fuerte.e) return fuerte;
+    /* ¿Voy a caer antes de llegar al fuerte? Entonces tiro lo que tenga. */
+    const faltan = rapidosPara(yo.P.f.g, fuerte.e, yo.en) * yo.P.f.tu;
+    const suRapido = dmg(1-i, el.P.f) / Math.max(1, el.P.f.tu);
+    const suCargado = el.P.c.filter(m => el.en >= m.e).map(m => dmg(1-i, m));
+    if(yo.hp <= suRapido * (faltan + 1) || (suCargado.length && Math.max(...suCargado) >= yo.hp && yo.esc === 0))
+      return asequibles.sort((a,b) => dmg(i,b) - dmg(i,a))[0];
+    return null;
+  }
+  function buffs(i, m){
+    if(!m.b || (m.bc || 0) < 1) return;
+    const aplica = (lad, v) => { for(let k = 0; k < 2; k++) lad.b[k] = Math.max(-4, Math.min(4, lad.b[k] + (v[k] || 0))); };
+    if(m.bt === 'self') aplica(X[i], m.b);
+    else if(m.bt === 'opponent') aplica(X[1-i], m.b);
+    else if(m.bt === 'both'){ aplica(X[i], m.bs || [0,0]); aplica(X[1-i], m.bo || [0,0]); }
+  }
+  const log = [];
+  let t = 0;
+  for(; t < SIM.MAX_TURNOS && X[0].hp > 0 && X[1].hp > 0; t++){
+    /* 1. Decisiones de quien está libre. */
+    const carg = [];
+    for(const i of [0,1]) if(X[i].cd === 0){ const m = elegir(i); if(m) carg.push([i, m]); else { X[i].cd = X[i].P.f.tu; X[i].rap = true; } }
+    /* 2. Cargados, por orden de ataque (CMP). */
+    carg.sort((a,b) => X[b[0]].P.atk - X[a[0]].P.atk);
+    for(const [i, m] of carg){
+      if(X[i].hp <= 0 || X[1-i].hp <= 0) continue;
+      const d = dmg(i, m), el = X[1-i];
+      X[i].en -= m.e;
+      const escuda = el.esc > 0 && (d >= el.hp || d >= pct * el.P.hp);
+      if(escuda){ el.esc--; el.hp -= 1; } else el.hp -= d;
+      buffs(i, m);
+      log.push({t, i, m:m.id, d:escuda ? 1 : d, esc:escuda});
+    }
+    /* 3. Rápidos en curso: el daño y la energía llegan al acabar. */
+    for(const i of [0,1]) if(X[i].rap){
+      X[i].cd--;
+      if(X[i].cd <= 0){ X[i].cd = 0; X[i].rap = false; if(X[i].hp > 0){ X[1-i].hp -= dmg(i, X[i].P.f); X[i].en = Math.min(SIM.ENERGIA_MAX, X[i].en + X[i].P.f.g); } }
+    }
+  }
+  const hpA = Math.max(0, X[0].hp), hpB = Math.max(0, X[1].hp);
+  const r = Math.round(500 * (B.hp - hpB) / B.hp + 500 * hpA / A.hp);
+  return {r, hpA, hpB, turnos:t, log, enA:X[0].en, enB:X[1].en};
+}
+/* Puntuaciones de A contra B con 0, 1 y 2 escudos (los mismos en los dos lados). */
+function puntuaciones(A, B){ return [0,1,2].map(e => simular(A, B, e, e).r); }
+const veredicto = r => r >= 550 ? 'gana' : r > 450 ? 'igual' : 'pierde';
+//</SIM>
+
+//<QR>
+/* Generador de códigos QR mínimo: modo byte, corrección M, versiones 1–40, máscara elegida por penalización.
+   Sigue la norma ISO/IEC 18004 (mismo esquema que la biblioteca de Nayuki, MIT). Devuelve un SVG. */
+const QR = (() => {
+  const ECC = [-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  const BLQ = [-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  const bruto = v => { let r = (16*v + 128)*v + 64; if(v >= 2){ const n = Math.floor(v/7) + 2; r -= (25*n - 10)*n - 55; if(v >= 7) r -= 36; } return r; };
+  const utiles = v => Math.floor(bruto(v)/8) - ECC[v]*BLQ[v];
+  const mul = (x, y) => { let z = 0; for(let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  function divisor(g){ const r = new Array(g - 1).fill(0).concat([1]); let raiz = 1; for(let i = 0; i < g; i++){ for(let j = 0; j < r.length; j++){ r[j] = mul(r[j], raiz); if(j + 1 < r.length) r[j] ^= r[j+1]; } raiz = mul(raiz, 2); } return r; }
+  function resto(datos, div){ const r = div.map(() => 0); for(const b of datos){ const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; }
+  const bit = (x, i) => ((x >>> i) & 1) !== 0;
+  function crear(texto){
+    const bytes = Array.from(new TextEncoder().encode(texto));
+    let v = 1; for(; v <= 40; v++){ const cc = v < 10 ? 8 : 16; if(4 + cc + bytes.length*8 <= utiles(v)*8) break; }
+    if(v > 40) throw new Error('Demasiado largo para un QR');
+    const bits = [], pon = (val, n) => { for(let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    pon(4, 4); pon(bytes.length, v < 10 ? 8 : 16); for(const b of bytes) pon(b, 8);
+    const cap = utiles(v)*8;
+    pon(0, Math.min(4, cap - bits.length)); pon(0, (8 - bits.length % 8) % 8);
+    for(let p = 0xEC; bits.length < cap; p ^= 0xEC ^ 0x11) pon(p, 8);
+    const datos = []; for(let i = 0; i < bits.length; i += 8){ let b = 0; for(let j = 0; j < 8; j++) b = (b << 1) | bits[i+j]; datos.push(b); }
+    /* Bloques con corrección y entrelazado. */
+    const nb = BLQ[v], ge = ECC[v], tot = Math.floor(bruto(v)/8), cortos = nb - tot % nb, lc = Math.floor(tot/nb);
+    const div = divisor(ge), bl = [];
+    for(let i = 0, k = 0; i < nb; i++){
+      const d = datos.slice(k, k + lc - ge + (i < cortos ? 0 : 1)); k += d.length;
+      const e = resto(d, div); if(i < cortos) d.push(0); bl.push(d.concat(e));
+    }
+    const cw = [];
+    for(let i = 0; i < bl[0].length; i++) bl.forEach((b, j) => { if(i !== lc - ge || j >= cortos) cw.push(b[i]); });
+    /* Matriz. */
+    const n = v*4 + 17, M = [], F = [];
+    for(let y = 0; y < n; y++){ M.push(new Array(n).fill(false)); F.push(new Array(n).fill(false)); }
+    const fn = (x, y, d) => { M[y][x] = d; F[y][x] = true; };
+    for(let i = 0; i < n; i++){ fn(6, i, i % 2 === 0); fn(i, 6, i % 2 === 0); }
+    for(const [cx, cy] of [[3,3],[n-4,3],[3,n-4]]) for(let dy = -4; dy <= 4; dy++) for(let dx = -4; dx <= 4; dx++){
+      const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+      if(x >= 0 && x < n && y >= 0 && y < n) fn(x, y, d !== 2 && d !== 4);
+    }
+    if(v > 1){
+      const na = Math.floor(v/7) + 2, paso = Math.floor((v*8 + na*3 + 5) / (na*4 - 4)) * 2, pos = [6];
+      for(let p = n - 7; pos.length < na; p -= paso) pos.splice(1, 0, p);
+      for(let i = 0; i < na; i++) for(let j = 0; j < na; j++){
+        if((i === 0 && j === 0) || (i === 0 && j === na-1) || (i === na-1 && j === 0)) continue;
+        for(let dy = -2; dy <= 2; dy++) for(let dx = -2; dx <= 2; dx++) fn(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }
+    }
+    const formato = mask => {
+      const d = (0 << 3) | mask; let r = d; for(let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+      const b = ((d << 10) | r) ^ 0x5412;
+      for(let i = 0; i <= 5; i++) fn(8, i, bit(b, i));
+      fn(8, 7, bit(b, 6)); fn(8, 8, bit(b, 7)); fn(7, 8, bit(b, 8));
+      for(let i = 9; i < 15; i++) fn(14 - i, 8, bit(b, i));
+      for(let i = 0; i < 8; i++) fn(n - 1 - i, 8, bit(b, i));
+      for(let i = 8; i < 15; i++) fn(8, n - 15 + i, bit(b, i));
+      fn(8, n - 8, true);
+    };
+    formato(0);
+    if(v >= 7){
+      let r = v; for(let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+      const b = (v << 12) | r;
+      for(let i = 0; i < 18; i++){ const c = bit(b, i), a = n - 11 + i % 3, z = Math.floor(i/3); fn(a, z, c); fn(z, a, c); }
+    }
+    let k = 0;
+    for(let der = n - 1; der >= 1; der -= 2){
+      if(der === 6) der = 5;
+      for(let vert = 0; vert < n; vert++) for(let j = 0; j < 2; j++){
+        const x = der - j, arriba = ((der + 1) & 2) === 0, y = arriba ? n - 1 - vert : vert;
+        if(!F[y][x] && k < cw.length*8){ M[y][x] = bit(cw[k >>> 3], 7 - (k & 7)); k++; }
+      }
+    }
+    const MASC = [(x,y) => (x+y)%2 === 0, (x,y) => y%2 === 0, (x,y) => x%3 === 0, (x,y) => (x+y)%3 === 0,
+      (x,y) => (Math.floor(x/3) + Math.floor(y/2))%2 === 0, (x,y) => x*y%2 + x*y%3 === 0, (x,y) => (x*y%2 + x*y%3)%2 === 0, (x,y) => ((x+y)%2 + x*y%3)%2 === 0];
+    const aplicar = m => { for(let y = 0; y < n; y++) for(let x = 0; x < n; x++) if(!F[y][x] && MASC[m](x, y)) M[y][x] = !M[y][x]; };
+    const penal = () => {
+      let p = 0, osc = 0;
+      for(let y = 0; y < n; y++) for(const hor of [true, false]){
+        let run = 0, ant = null;
+        for(let x = 0; x < n; x++){ const c = hor ? M[y][x] : M[x][y]; if(c === ant) run++; else { if(run >= 5) p += run - 2; run = 1; ant = c; } }
+        if(run >= 5) p += run - 2;
+      }
+      for(let y = 0; y < n - 1; y++) for(let x = 0; x < n - 1; x++){ const c = M[y][x]; if(c === M[y][x+1] && c === M[y+1][x] && c === M[y+1][x+1]) p += 3; }
+      for(let y = 0; y < n; y++) for(let x = 0; x < n; x++) if(M[y][x]) osc++;
+      return p + Math.floor(Math.abs(osc*20 - n*n*10) / (n*n)) * 10;
+    };
+    let mejor = 0, mp = Infinity;
+    for(let m = 0; m < 8; m++){ aplicar(m); formato(m); const p = penal(); if(p < mp){ mp = p; mejor = m; } aplicar(m); }
+    aplicar(mejor); formato(mejor);
+    return {n, M, v};
+  }
+  function svg(texto){
+    const q = crear(texto), b = 4, t = q.n + 2*b; let d = '';
+    for(let y = 0; y < q.n; y++) for(let x = 0; x < q.n; x++) if(q.M[y][x]) d += `M${x+b},${y+b}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${t} ${t}" shape-rendering="crispEdges" role="img" aria-label="Código QR del enlace de sincronización"><rect width="${t}" height="${t}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  return {crear, svg};
+})();
+//</QR>
 
 /* ───────── Estado y almacenamiento ───────── */
 const LS = 'teamgo.v1', LSD = 'teamgo.datos';
@@ -542,7 +1061,7 @@ function heredarMarcas(){
   }
 }
 heredarMarcas();
-function guardar(){ st.ts = Date.now(); try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} subir(); }
+function guardar(){ st.ts = Date.now(); marcarEqTs(); try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){} subir(); subirGist(); }
 
 /* Copia en tu cuenta de Claude. Solo existe en la versión publicada: ahí «Mis Pokémon» y el
    equipo se guardan también fuera del navegador, así no se pierden al borrar datos de Chrome
@@ -781,7 +1300,7 @@ function vistaLiga(){
   return `<p class="reglas"><b>${esc(L.n)}</b> · ${esc(L.es)}. ${esc(L.reglas)}</p>
   <a class="bp sig" href="#top">Ver el top 40 de ${esc(L.n)}</a>
   <p class="ley">Toca una liga para ver su top 40. Meta de PvPoke del ${esc(DATOS.fecha.split('-').reverse().join('/'))}${datosPropios ? ' (actualizado por ti)' : ''}. <span id="estGuard"></span>
-  <button class="enl" type="button" data-act="dlg">Actualizar datos</button></p>`;
+  <button class="enl" type="button" data-act="dlg">Actualizar datos</button> · <button class="enl" type="button" data-e="sync">Sincronizar</button></p>`;
 }
 
 /* ───────── Paso 2: top 40 y marcar los tuyos ───────── */
@@ -789,7 +1308,7 @@ function fila(p, i){
   const pr = prioridad(p, i), t2 = p.t[1] || p.t[0];
   const busca = p.ev && p.ev.length ? (p.fl.mega ? 'Megaevoluciona desde ' : 'Busca ') + p.ev[0] : '';
   const notas = pr.notas.concat(busca ? [busca] : []);
-  return `<article class="pk" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
+  return `<article class="pk" data-ficha="${p.id}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
     <div class="rk">${i+1}</div>
     <div class="cu">
       <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
@@ -852,7 +1371,7 @@ function miembro(p, i, ev, rivales){
       + (malos.length ? `<div class="nt vs"><b class="ko-t">Huye de</b> ${malos.map(r => `${esc(r.n)} <i>→ ${esc(rel(r).n)}</i>`).join(', ')}</div>` : '');
   }
   const t2 = p.t[1] || p.t[0];
-  return `<article class="pk mb" data-slot="${i}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
+  return `<article class="pk mb" data-slot="${i}" data-ficha="${p.id}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
     <div class="rk">${i+1}</div>
     <div class="cu">
       <div class="cabp">${ev ? `<span class="papel">${['Lead','Switch','Closer'][i]}</span>` : ''}<h3>${esc(p.n)}</h3>${chips(p.t)}</div>
@@ -1080,8 +1599,9 @@ function vistaRocket(){
       ${fr ? `<p class="frase">${l.tipo ? '«' + esc(fr[0]) + '»' : esc(fr[0])}<small>${esc(fr[1])}</small></p>` : ''}
       <div class="sl">${l.s.map((s, i) => `<div><h4>${['1.º','2.º','3.º'][i]} Pokémon</h4>${s.map(p => {
         const h = rocketTop(p);
-        return `<div class="rkp${p.cap ? ' cap' : ''}${h.length ? ' top' : ''}">${p.cap ? `<span class="tag">Capturable${p.br ? ' ✨' : ''}</span>` : ''}<span>${esc(p.n)}</span>${chips(p.t.filter(t => TIPOS[t]))}${h.length ? (() => { const evo = [...new Set(h.map(x => x.n.replace(' (Oscuro)','')))].filter(n => n !== p.n); return (evo.length ? `<small style="color:var(--tinta2);font-weight:500">Evoluciona a ${esc(lista(evo))}</small>` : '') + `<span class="rks">${h.map(rkb).join('')}</span>`; })() : ''}</div>`;
+        return `<div class="rkp${p.cap ? ' cap' : ''}${h.length ? ' top' : ''}"${p.id ? ` data-ficha="${p.id}"` : ''}>${p.cap ? `<span class="tag">Capturable${p.br ? ' ✨' : ''}</span>` : ''}<span>${esc(p.n)}</span>${chips(p.t.filter(t => TIPOS[t]))}${h.length ? (() => { const evo = [...new Set(h.map(x => x.n.replace(' (Oscuro)','')))].filter(n => n !== p.n); return (evo.length ? `<small style="color:var(--tinta2);font-weight:500">Evoluciona a ${esc(lista(evo))}</small>` : '') + `<span class="rks">${h.map(rkb).join('')}</span>`; })() : ''}</div>`;
       }).join('')}</div>`).join('')}</div>
+      ${esEsc() ? ganarleHTML(l) : ''}
     </article>`;
   }).join('');
   return `<h2>Team GO Rocket</h2>
@@ -1110,6 +1630,8 @@ function vistaActual(){
   return VISTAS[v] ? v : VISTAS[nav.vista] ? nav.vista : 'liga';
 }
 function pintar(){
+  if(esEsc()){ pintarE(); return; }
+  limpiarE();
   const v = vistaActual(), comb = v !== 'rocket';
   if(nav.vista !== v || (comb && nav.paso !== v)){ nav.vista = v; if(comb) nav.paso = v; try{ localStorage.setItem(LSV, JSON.stringify(nav)); }catch(e){} }
   aplicarLiga();
@@ -1137,7 +1659,7 @@ document.addEventListener('click', ev => {
   const lg = ev.target.closest('[data-liga]');
   if(lg){
     st.liga = lg.dataset.liga; guardar();
-    if(location.hash === '#top') pintar(); else location.hash = '#top';
+    if(esEsc() || location.hash === '#top') pintar(); else location.hash = '#top';
     return;
   }
   const vb = ev.target.closest('[data-ver]');
@@ -1259,6 +1781,1003 @@ $('#bRestaurar').addEventListener('click', () => {
   DATOS = DATOS_INCLUIDOS; datosPropios = false; cacheM = {}; memoS = {}; pintar(); dEst('Has vuelto a los datos incluidos en el archivo.');
 });
 
+/* ═════════════════════════════════════════════════════════════════════════════════════════════
+   ESCRITORIO, MODO COMBATE, QUÉ BUSCAR, CALENDARIO Y SINCRONIZACIÓN
+   La misma app con un diseño ancho a partir de 900 px. Por debajo, el móvil se pinta igual que antes;
+   #combate, #buscar y #calendario también funcionan en el móvil, en una columna.
+   ═════════════════════════════════════════════════════════════════════════════════════════════ */
+const MQ = matchMedia('(min-width:900px)');
+const esEsc = () => MQ.matches;
+const LSE = 'teamgo.esc', LSR = 'teamgo.recientes', LSG = 'teamgo.gist';
+let pe = {tab:'combate', timer:45, umbralIV:500};
+try{ Object.assign(pe, JSON.parse(localStorage.getItem(LSE)) || {}); }catch(e){}
+const guardarPe = () => { try{ localStorage.setItem(LSE, JSON.stringify(pe)); }catch(e){} };
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const fDia = f => f ? String(f).slice(0, 10).split('-').reverse().slice(0, 2).join('/') : '—';
+const pct = x => Math.round(x * 100) + ' %';
+const TXT_V = {gana:'Gana', igual:'Igualado', pierde:'Pierde'};
+const nomLiga = L => L.n.replace(' League', '').replace(':', '');
+
+/* ───────── Datos bajo demanda (datos/*.json) ───────── */
+const EX = {esp:{}, dex:null, movs:null, ligas:{}, radar:null, ver:null, p:{}, err:{}, idx:null};
+function pedirDatos(nombre, sinCache){
+  return fetch('datos/' + nombre, sinCache ? {cache:'no-store'} : {}).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+let repT = 0;
+function repintarPronto(){ cancelAnimationFrame(repT); repT = requestAnimationFrame(() => pintar()); }
+function cargarX(clave, nombre, tras){
+  if(EX.p[clave]) return EX.p[clave];
+  return EX.p[clave] = pedirDatos(nombre).then(j => { tras(j); delete EX.err[clave]; repintarPronto(); return true; })
+    .catch(e => { EX.err[clave] = nombre + ': ' + e.message; repintarPronto(); return false; });
+}
+const cargarDex = () => cargarX('dex', 'pokedex.json', j => {
+  EX.dex = j;
+  for(const r of j.p){ const o = {}; j.k.forEach((c, i) => o[c] = r[i]); if(!o.en) o.en = o.n; EX.esp[o.id] = o; }
+  EX.idx = null; memoNombres = null;
+});
+const cargarMovs = () => cargarX('movs', 'movimientos.json', j => { EX.movs = j.m; });
+function cargarLigaX(id){
+  if(!DATOS.ligas[id]) return Promise.resolve(false);
+  return cargarX('liga-' + id, 'liga-' + id + '.json', j => {
+    const por = {};
+    j.p.forEach((r, i) => por[r[0]] = {id:r[0], i, sc:r[1], scs:r[2], ms:r[3], fu:r[4], cu:r[5], w:r[6], l:r[7]});
+    EX.ligas[id] = {fecha:j.fecha, total:j.total, n:j.p.length, por};
+    EX.idx = null;
+  });
+}
+function cargarRadar(forzar){ if(forzar){ delete EX.p.radar; } return cargarX('radar', 'radar.json', j => { EX.radar = j; }); }
+const listo = () => !!(EX.dex && EX.movs);
+function errDatos(){
+  const e = Object.values(EX.err); if(!e.length) return '';
+  return `<div class="aviso">No se han podido cargar algunos datos (${esc(e.join('; '))}). ${location.protocol === 'file:' ? 'Has abierto el archivo directamente: ábrelo desde GitHub Pages o con un servidor local (<code>npx serve .</code>).' : 'Comprueba la conexión.'}
+    <button class="enl" type="button" data-e="reintentar">Reintentar</button></div>`;
+}
+const MVX = id => (EX.movs && EX.movs[id]) || DATOS.moves[id] || null;
+const MOVSX = () => EX.movs || DATOS.moves;
+const nMovX = (e, id) => esc((MVX(id) || {n:id}).n) + (e && e.el && e.el.includes(id) ? '*' : '');
+function rankDe(id, ligaId){
+  const L = EX.ligas[ligaId]; if(L && L.por[id]) return L.por[id].i + 1;
+  const P = DATOS.ligas[ligaId] || []; const i = P.findIndex(p => p.id === id); return i > -1 ? i + 1 : null;
+}
+/* Ficha mínima de una especie: de la pokédex o, si aún no ha llegado, del top 40 incluido. */
+function espDe(id){
+  if(EX.esp[id]) return EX.esp[id];
+  for(const L of LIGAS){ const p = (DATOS.ligas[L.id] || []).find(x => x.id === id); if(p) return {id, n:p.n, en:p.n, d:p.d, t:p.t, f:[p.f], c:p.c, el:p.fl.el || [], tg:[]}; }
+  return null;
+}
+const baseId = id => String(id).replace(/_shadow$/, '').replace(/_(mega|primal)(_[xy])?$/, '');
+const esOscuro = id => /_shadow$/.test(id);
+
+/* ───────── Buscador (insensible a tildes, por prefijos, en castellano y en inglés) ───────── */
+function indiceBus(){
+  const k = st.liga + '|' + !!EX.ligas[st.liga] + '|' + !!EX.dex;
+  if(EX.idx && EX.idx.k === k) return EX.idx.v;
+  const fuente = EX.dex ? Object.values(EX.esp) : LIGAS.flatMap(L => DATOS.ligas[L.id] || []).map(p => espDe(p.id));
+  const vistos = new Set(), v = [];
+  for(const e of fuente){
+    if(!e || esOscuro(e.id) || vistos.has(e.id)) continue; vistos.add(e.id);
+    const r = rankDe(e.id, st.liga), rs = rankDe(e.id + '_shadow', st.liga);
+    v.push({e, toks:[...new Set((norm(e.n) + ' ' + norm(e.en)).split(' '))].filter(Boolean), full:norm(e.n), fullEn:norm(e.en),
+      r:Math.min(r || 1e4, rs || 1e4), rn:r, rs, osc:!!rs && (!r || rs < r)});
+  }
+  EX.idx = {k, v}; return v;
+}
+function buscarPk(q, max){
+  const qt = norm(q).split(' ').filter(Boolean); if(!qt.length) return [];
+  const junto = qt.join(' '), res = [];
+  for(const x of indiceBus()){
+    if(!qt.every(t => x.toks.some(k => k.startsWith(t)))) continue;
+    const pre = x.full.startsWith(junto) || x.fullEn.startsWith(junto);
+    res.push({x, p:x.r < 1e4 ? x.r - (pre ? 0.5 : 0) : 1e4 + (pre ? 0 : 3000) + (x.e.d || 0)});
+  }
+  if(!res.length && junto.length >= 3){
+    const sub = junto.replace(/ /g, ''), re = new RegExp(sub.split('').join('.*'));
+    for(const x of indiceBus()) if(re.test(x.full.replace(/ /g, '')) || re.test(x.fullEn.replace(/ /g, ''))) res.push({x, p:x.r + 5e4});
+  }
+  return res.sort((a, b) => a.p - b.p).slice(0, max || 8).map(r => r.x);
+}
+function sugHTML(lista, attr){
+  return lista.map(x => `<button type="button" ${attr}="${esc(x.e.id)}" role="option">${esc(x.e.n)}${x.e.en !== x.e.n ? ` <small>${esc(x.e.en)}</small>` : ''} ${chips((x.e.t || []).filter(t => TIPOS[t]))}${x.osc ? ' <span class="pil">suele ir oscuro</span>' : ''}<span class="rkn">${x.r < 1e4 ? '#' + x.r : 'fuera del ranking'}</span></button>`).join('');
+}
+
+/* ───────── Modo combate: estado ───────── */
+let cb = {slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0};
+try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
+let recientes = []; try{ recientes = JSON.parse(localStorage.getItem(LSR)) || []; }catch(e){}
+let hist = [];
+const guardarCb = () => { try{ sessionStorage.setItem('teamgo.combate', JSON.stringify(cb)); }catch(e){} };
+const foto = () => { hist.push(JSON.stringify(cb)); if(hist.length > 60) hist.shift(); };
+const rivalAct = () => cb.r[cb.slot];
+function movsProbables(id){
+  const L = EX.ligas[st.liga], x = L && (L.por[id] || L.por[baseId(id)] || L.por[id + '_shadow']), e = EX.esp[id];
+  let f = null, c = [];
+  if(x){ f = (x.fu[0] || [])[0] || x.ms[0]; c = x.cu.length ? x.cu.slice(0, 2).map(m => m[0]) : x.ms.slice(1); }
+  const t = pokes().find(p => p.id === id);
+  if(!f && t){ f = t.f; c = t.c.slice(); }
+  if(!f && e){ f = e.f[0]; c = e.c.slice(0, 2); }
+  return {f, c};
+}
+function usoMovs(id){
+  const L = EX.ligas[st.liga], x = L && (L.por[id] || L.por[baseId(id)] || L.por[id + '_shadow']), u = {};
+  if(x) for(const [m, p] of x.fu.concat(x.cu)) u[m] = p;
+  return u;
+}
+function ponerRival(id){
+  if(!espDe(id)) return;
+  foto();
+  const m = movsProbables(id);
+  cb.r[cb.slot] = {id, f:m.f, c:m.c, visto:{}, rap:0, en0:0, gasto:0};
+  recientes = [id].concat(recientes.filter(x => x !== id)).slice(0, 12);
+  try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
+  det = {k:'p', id};
+  guardarCb(); repintarCombate(); pintarDer();
+  const i = $('#cBus'); if(i){ i.value = ''; $('#cSug').innerHTML = ''; if(esEsc()) i.blur(); }
+}
+function trio(){ const s = situacion(); return (s.ev ? s.ev.orden : s.manual).filter(Boolean); }
+function luchMio(p){ const e = EX.esp[p.id]; return e ? luchador(e, liga().cp, p.f, p.c, MOVSX()) : null; }
+function luchRiv(r){ const e = r && EX.esp[r.id]; return e && r.f ? luchador(e, liga().cp, r.f, r.c, MOVSX()) : null; }
+const memoSim = new Map();
+function simM(A, B, eA, eB){
+  const k = [st.liga, DATOS.fecha, A.id, A.f.id, A.c.map(m => m.id), B.id, B.f.id, B.c.map(m => m.id), eA, eB].join('|');
+  let v = memoSim.get(k);
+  if(!v){ if(memoSim.size > 5000) memoSim.clear(); v = simular(A, B, eA, eB); memoSim.set(k, v); }
+  return v;
+}
+/* Resultado de PvPoke (0–1000) de a contra b en la liga, si lo publica en «matchups» o «counters». */
+function pvpoke(a, b){
+  const L = EX.ligas[st.liga];
+  const mira = (x, otro) => { if(!x) return null; const m = x.w.concat(x.l).find(o => o[0] === otro); return m ? m[1] : null; };
+  let v = L ? mira(L.por[a], b) : null; if(v != null) return v;
+  v = L ? mira(L.por[b], a) : null; if(v != null) return 1000 - v;
+  const t = pokes(), pa = t.find(p => p.id === a), pb = t.find(p => p.id === b);
+  const mira40 = (x, otro) => { if(!x) return null; const m = x.w.concat(x.l).find(o => o[0] === otro); return m ? m[2] : null; };
+  v = mira40(pa, b); if(v != null) return v;
+  v = mira40(pb, a); return v != null ? 1000 - v : null;
+}
+function energiaRiv(r, B){ return Math.max(0, Math.min(SIM.ENERGIA_MAX, r.en0 + r.rap * (B.f.g || 0) - r.gasto)); }
+
+/* ───────── Modo combate: pintado ───────── */
+function panelCombate(){
+  cargarDex(); cargarMovs(); cargarLigaX(st.liga);
+  const cuerpo = listo() ? '' : (errDatos() || '<div class="cargando">Cargando la Pokédex y los movimientos…</div>');
+  return `<section id="pCombate" class="cmb">
+    <div class="cmb-ent">
+      <input id="cBus" type="search" autocomplete="off" spellcheck="false" placeholder="Rival: escribe su nombre (medi, galv, stun g…) y pulsa Enter" aria-label="Buscar el Pokémon rival" aria-controls="cSug">
+      <div class="sug" id="cSug" role="listbox" aria-label="Sugerencias"></div>
+    </div>
+    <div id="cCab">${cabCombateHTML()}</div>
+    <div id="cCuerpo" class="cmb">${cuerpo || cuerpoCombateHTML()}</div>
+  </section>`;
+}
+function cabCombateHTML(){
+  const rec = recientes.filter(id => espDe(id)).slice(0, 10);
+  return `<div class="slots" role="group" aria-label="Rivales de este combate">${[0,1,2].map(i => {
+      const r = cb.r[i], e = r && espDe(r.id);
+      return `<button type="button" data-cb="slot" data-i="${i}" aria-pressed="${cb.slot === i}"><span>${e ? esc(e.n) : 'Rival ' + (i+1)}</span><small>F${i+1}${r ? ' · ' + r.rap + ' rápidos contados' : ' · vacío'}</small></button>`;
+    }).join('')}</div>
+    ${rec.length ? `<div class="recientes"><span>Recientes:</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}</div>` : ''}`;
+}
+function movBoton(e, id, k, sel, visto, num, uso){
+  const m = MVX(id); if(!m) return '';
+  return `<button type="button" data-cb="mov" data-k="${k}" data-m="${esc(id)}" aria-pressed="${sel}" class="${visto ? 'visto' : ''}" title="${esc(m.en)}${uso != null ? ' · ' + uso + ' % de uso en PvPoke' : ''}">${num <= 9 ? `<kbd>${num}</kbd>` : ''}${chip(m.t)} ${nMovX(e, id)}${visto ? ' ✓' : ''}${uso != null ? ` <span class="pc">${String(uso).replace('.', ',')} %</span>` : ''}</button>`;
+}
+function ordenMovs(e, r){
+  const u = usoMovs(r.id);
+  const f = (e.f || []).slice().sort((a, b) => (u[b] || 0) - (u[a] || 0));
+  const c = (e.c || []).slice().sort((a, b) => (u[b] || 0) - (u[a] || 0));
+  return {f, c, u};
+}
+function cuerpoCombateHTML(){
+  const r = rivalAct(), T = trio();
+  if(!r) return `<div class="caja"><h3>Cómo se usa</h3><p class="ley" style="margin:0">Escribe el rival en cuanto lo veas y pulsa <kbd>Enter</kbd>. Verás al momento si tus tres le ganan, a quién cambiar, su energía y si escudar.
+    Usa <kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd> para cada rival que enseñe, <kbd>Espacio</kbd> para contar sus ataques rápidos y <kbd>N</kbd> para empezar otro combate.</p>
+    ${T.length ? `<p class="ley">Tu equipo en ${esc(liga().n)}: <b>${esc(T.map(p => p.n).join(' · '))}</b>. Cámbialo en la columna de la izquierda${esEsc() ? '' : ' (paso «Equipo»)'}.</p>` : `<p class="ley">Aún no tienes equipo en ${esc(liga().n)}: marca tus ✓ en el top 40.</p>`}</div>`;
+  const e = EX.esp[r.id], B = luchRiv(r);
+  if(!e || !B) return '<div class="cargando">Cargando el rival…</div>';
+  const o = ordenMovs(e, r);
+  let num = 0;
+  const rk = rankDe(r.id, st.liga), rkN = rankDe(baseId(r.id), st.liga), rkS = rankDe(baseId(r.id) + '_shadow', st.liga);
+  const sueleOsc = rkS && (!rkN || rkS < rkN);
+  const hayOsc = !!EX.esp[baseId(r.id) + '_shadow'];
+  let h = `<div class="caja riv">
+    <div class="cabp"><h3 data-ficha="${esc(r.id)}">${esc(e.n)}</h3>${chips(e.t)}<span class="pil">${rk ? '#' + rk + ' en ' + esc(nomLiga(liga())) : 'fuera del ranking'}</span>
+      ${sueleOsc && !esOscuro(r.id) ? '<span class="pil">suele ir oscuro</span>' : ''}
+      ${hayOsc ? `<span class="mini" style="margin:0"><button type="button" data-cb="osc" aria-pressed="${esOscuro(r.id)}">Oscuro <kbd>S</kbd></button></span>` : ''}
+      <span class="pil">${B.cp} PC · nivel ${String(B.lv).replace('.', ',')}</span></div>
+    <div class="movs" role="group" aria-label="Ataque rápido">${o.f.map(id => movBoton(e, id, 'f', id === r.f, !!r.visto[id], ++num, o.u[id])).join('')}</div>
+    <div class="movs" role="group" aria-label="Ataques cargados">${o.c.map(id => movBoton(e, id, 'c', r.c.includes(id), !!r.visto[id], ++num, o.u[id])).join('')}</div>
+    <p class="ley" style="margin:0">Marcados: los más probables según PvPoke (% de uso). Pulsa el que veas para confirmarlo (o <kbd>Mayús</kbd> + número). * = MT Élite.</p>
+  </div>`;
+  if(!T.length) return h + `<div class="aviso">Aún no tienes equipo en ${esc(liga().n)}. Marca tus ✓ en el top 40 para ver con quién jugar.</div>`;
+  const misL = T.map(p => ({p, A:luchMio(p)})).filter(x => x.A);
+  const vals = misL.map((x, i) => {
+    const sims = [0,1,2].map(s => simM(x.A, B, s, s).r), pv = pvpoke(x.p.id, r.id);
+    const ahora = simM(x.A, B, cb.misEsc, cb.suEsc).r;
+    return Object.assign(x, {i, sims, pv, ahora, v:pv != null ? pv : sims[1]});
+  });
+  if(cb.act >= vals.length) cb.act = 0;
+  h += `<div class="vers">${vals.map(x => {
+    const t2 = x.p.t[1] || x.p.t[0], vd = veredicto(x.v);
+    return `<button type="button" class="vcar" data-cb="activo" data-i="${x.i}" aria-pressed="${cb.act === x.i}" style="--t1:${TIPOS[x.p.t[0]].c};--t2:${TIPOS[t2].c}" aria-label="${esc(x.p.n)}: ${TXT_V[vd]}. Pulsa si es el que tienes en juego.">
+      ${cb.act === x.i ? '<span class="enj">En juego</span>' : ''}
+      <h4>${esc(x.p.n)}</h4>
+      <span class="grande ${vd}">${TXT_V[vd]}</span>
+      <div class="esc3">${x.sims.map((s, k) => `<div>${k} esc.<span class="${veredicto(s)}">${s}</span></div>`).join('')}</div>
+      <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv + ' · simulador abajo' : 'Simulador (PvPoke no lo publica)'}</span>
+    </button>`;
+  }).join('')}</div>`;
+  h += recomendacionHTML(vals, r, B);
+  const act = vals[cb.act] || vals[0];
+  h += `<div class="cgrid">${energiaHTML(r, B, e)}${escudosHTML(act, B, r)}${cargadoHTML(act, B)}${cambioHTML()}</div>`;
+  h += mejoresMiosHTML(B);
+  return h;
+}
+function motivo(x, B){
+  const res = mult(B.f.t, x.p.t) < 1, se = [x.p.f].concat(x.p.c).find(id => MVX(id) && mult(MVX(id).t, B.t) > 1);
+  const m = [];
+  if(res) m.push('resiste su ' + MVX(B.f.id).n);
+  if(se) m.push('le pega súper eficaz con ' + MVX(se).n);
+  if(!m.length) m.push(x.v >= 500 ? 'gana el uno contra uno' : 'es el que menos pierde');
+  return lista(m);
+}
+function recomendacionHTML(vals, r, B){
+  const act = vals[cb.act] || vals[0], mejor = vals.slice().sort((a, b) => b.v - a.v)[0];
+  const bloq = cb.cambio > Date.now();
+  const espera = bloq ? ` <small>Aún no puedes cambiar: espera al temporizador.</small>` : '';
+  let t, mal = false;
+  if(act.v >= 500) t = `Quédate con ${esc(act.p.n)}: ${esc(motivo(act, B))} (${act.v}).`;
+  else if(mejor !== act && mejor.v >= 500) { t = `Cambia a ${esc(mejor.p.n)}: ${esc(motivo(mejor, B))} (${mejor.v}).` + espera; }
+  else if(act.v > 450) t = `Quédate con ${esc(act.p.n)}: está igualado. Juega los escudos y la energía.`;
+  else if(mejor !== act && mejor.v - act.v >= 60) { t = `Cambia a ${esc(mejor.p.n)}: ninguno gana claro, pero es el que menos pierde (${mejor.v}).` + espera; mal = true; }
+  else { t = `Ninguno de tus tres le gana. Quédate con ${esc(act.p.n)}, gástale energía y guarda los escudos para el siguiente.`; mal = true; }
+  return `<p class="rec${mal ? ' mal' : ''}" aria-live="polite">${t}<small>Con ${cb.misEsc} escudo${cb.misEsc === 1 ? '' : 's'} tuyo${cb.misEsc === 1 ? '' : 's'} y ${cb.suEsc} suyo${cb.suEsc === 1 ? '' : 's'}: ${vals.map(x => esc(x.p.n) + ' ' + x.ahora).join(' · ')} (simulador).</small></p>`;
+}
+function energiaHTML(r, B, e){
+  const en = energiaRiv(r, B), g = B.f.g || 0;
+  const filas = B.c.map(m => ({m, f:rapidosPara(g, m.e, en)})).sort((a, b) => a.f - b.f || a.m.e - b.m.e);
+  const ya = filas.filter(x => x.f === 0);
+  return `<div class="caja"><h3>Su energía <small>${en} / 100</small></h3>
+    ${filas.map(x => `<div class="en-fila${x.f === 0 ? ' ya' : ''}"><span>${nMovX(e, x.m.id)} ${chip(x.m.t)} <small>${x.m.e} E · ${rapidosPara(g, x.m.e, 0)} rápidos</small></span><span class="n">${x.f === 0 ? '¡YA!' : x.f}</span></div>`).join('')}
+    ${ya.length ? `<p class="alerta" role="alert">Su ${esc(ya.map(x => x.m.n).join(' o su '))} puede llegar YA.</p>` : ''}
+    <p class="ley" style="margin:6px 0 0">Lleva <b>${r.rap}</b> ${esc(B.f.n)} (+${g} E cada uno, ${B.f.tu} turno${B.f.tu > 1 ? 's' : ''}). Energía al entrar: ${r.en0}.</p>
+    <div class="mini">
+      <button type="button" data-cb="rap">+1 rápido <kbd>Espacio</kbd></button>
+      <button type="button" data-cb="deshacer">Deshacer <kbd>Z</kbd></button>
+      <button type="button" data-cb="en" data-d="-1" aria-label="Quitar energía al entrar">− E</button>
+      <button type="button" data-cb="en" data-d="1" aria-label="Sumar energía al entrar (si ya traía)">+ E</button>
+      ${B.c.map(m => `<button type="button" data-cb="lanzo" data-m="${esc(m.id)}">Ha lanzado ${esc(m.n)}</button>`).join('')}
+    </div></div>`;
+}
+function escudosHTML(x, B, r){
+  const A = x.A, en = energiaRiv(r, B);
+  const cs = B.c.map(m => ({m, d:danoGolpe(B, A, m), ef:mult(m.t, A.t), f:rapidosPara(B.f.g, m.e, en)})).map(c => Object.assign(c, {p:c.d / A.hp}));
+  const prox = cs.slice().sort((a, b) => a.f - b.f || a.m.e - b.m.e)[0];
+  const caro = cs.slice().sort((a, b) => b.m.e - a.m.e)[0];
+  const cebo = caro && prox && caro !== prox && caro.m.e - prox.m.e >= 10;
+  let t;
+  if(!prox) t = 'No tiene cargados conocidos.';
+  else if(cb.misEsc === 0) t = `No te quedan escudos. Su ${esc(prox.m.n)} te quita el ${pct(prox.p)}: si te deja KO, cambia antes o lanza tu cargado primero.`;
+  else if(prox.p >= 1) t = `<b>Escuda</b> su ${esc(prox.m.n)}: te deja KO (${pct(prox.p)} de tu vida).`;
+  else if(prox.ef > 1 && prox.p >= 0.4) t = `<b>Escuda</b> su ${esc(prox.m.n)}: es súper eficaz y te quita el ${pct(prox.p)}.`;
+  else if(cebo && prox.p < 0.35) t = `<b>No escudes</b> su ${esc(prox.m.n)}: es su cebo (${prox.m.e} E) y solo te quita el ${pct(prox.p)}. Guarda el escudo para ${esc(caro.m.n)} (${pct(caro.p)}).`;
+  else if(prox.p >= 0.5) t = `<b>Escuda</b>: su ${esc(prox.m.n)} te quita el ${pct(prox.p)}.`;
+  else t = `Puedes aguantar su ${esc(prox.m.n)} (${pct(prox.p)}) sin escudo si te queda más de esa vida.`;
+  const bot = (k, n) => [0,1,2].map(i => `<button type="button" data-cb="${k}" data-n="${i}" aria-pressed="${n === i}">${i}${k === 'suEsc' ? ` <kbd>${'QWE'[i]}</kbd>` : ''}</button>`).join('');
+  return `<div class="caja"><h3>Escudos</h3>
+    <div class="mini" role="group" aria-label="Escudos que le quedan al rival"><span class="ley" style="margin:0;align-self:center">Suyos:</span>${bot('suEsc', cb.suEsc)}</div>
+    <div class="mini" role="group" aria-label="Escudos que te quedan"><span class="ley" style="margin:0;align-self:center">Tuyos:</span>${bot('misEsc', cb.misEsc)}</div>
+    <p style="margin:8px 0 4px;font-size:15px">${t}</p>
+    <p class="ley" style="margin:0">Contra ${esc(x.p.n)}: ${cs.map(c => `${esc(c.m.n)} ${pct(c.p)}${c.ef > 1 ? ' (súper eficaz)' : c.ef < 1 ? ' (poco eficaz)' : ''}`).join(' · ')}.</p></div>`;
+}
+function cargadoHTML(x, B){
+  const A = x.A;
+  const cs = A.c.map(m => ({m, d:danoGolpe(A, B, m), n:rapidosPara(A.f.g, m.e, 0)})).map(c => Object.assign(c, {p:c.d / B.hp}));
+  if(!cs.length) return '';
+  const cebo = cs.slice().sort((a, b) => a.m.e - b.m.e)[0], fuerte = cs.slice().sort((a, b) => b.d - a.d)[0];
+  const mc = mejorCargado(x.p, B);
+  let t;
+  if(cb.suEsc > 0 && cebo !== fuerte) t = `Le quedan escudos: tira <b>${esc(cebo.m.n)}</b> (${cebo.m.e} E) para forzarlos y guarda <b>${esc(fuerte.m.n)}</b> para cuando no tenga.`;
+  else if(cb.suEsc > 0) t = `Le quedan escudos: tira <b>${esc(cebo.m.n)}</b> en cuanto lo tengas.`;
+  else t = `Sin escudos: tira <b>${esc(fuerte.m.n)}</b> (${pct(fuerte.p)} de su vida)${cebo !== fuerte && cebo.p >= 0.99 ? `, o ${esc(cebo.m.n)} si con eso cae` : ''}.`;
+  return `<div class="caja"><h3>Qué cargado tiro</h3><p style="margin:0 0 6px;font-size:15px">${t}</p>
+    ${cs.map(c => `<div class="en-fila"><span>${nMovX(EX.esp[x.p.id], c.m.id)} ${chip(c.m.t)} <small>${c.m.e} E · ${c.n} rápidos${mc && mc.id === c.m.id ? ' · el más rentable' : ''}</small></span><span class="n">${pct(c.p)}</span></div>`).join('')}
+    <p class="ley" style="margin:4px 0 0">% = vida que le quita a ${esc(B.n)} sin escudo. ${esc(x.p.n)}: ${esc(A.f.n)} da +${A.f.g} E.</p></div>`;
+}
+function cambioHTML(){
+  const queda = Math.max(0, Math.ceil((cb.cambio - Date.now()) / 1000));
+  return `<div class="caja"><h3>Cambio</h3>
+    <div class="reloj${queda ? '' : ' ok'}" id="cReloj" aria-live="off">${queda ? queda + ' s' : 'Puedes cambiar'}</div>
+    <div class="mini"><button type="button" data-cb="cambio">He cambiado</button>${queda ? '<button type="button" data-cb="parar">Parar</button>' : ''}
+      <label class="ley" style="margin:0;display:flex;align-items:center;gap:6px">Segundos <input id="cSeg" type="number" min="10" max="120" value="${pe.timer}" style="width:64px;height:34px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);padding:0 6px"></label></div>
+    <p class="ley" style="margin:6px 0 0">Tras cambiar, no puedes volver a cambiar hasta que acabe. Por defecto ${pe.timer} s; compruébalo en el juego y ajústalo.</p></div>`;
+}
+function mejoresMiosHTML(B){
+  const mios = pokes().filter(p => tengo(p.id));
+  if(!mios.length) return '';
+  const res = mios.map(p => { const A = luchMio(p); return A ? {p, r:simM(A, B, 1, 1).r, pv:pvpoke(p.id, B.id)} : null; }).filter(Boolean)
+    .map(x => Object.assign(x, {v:x.pv != null ? x.pv : x.r})).sort((a, b) => b.v - a.v).slice(0, 3);
+  return plegable('cMios', `De mis ✓, los que mejor le ganan`, `<div class="alt">${res.map(x => `<button type="button" data-ficha="${esc(x.p.id)}"><span>${esc(x.p.n)} <span class="ver ${veredicto(x.v)}">${TXT_V[veredicto(x.v)]}</span></span><b>${x.v}</b></button>`).join('')}</div>
+    <p class="ley">Uno contra uno con un escudo cada uno (PvPoke si lo publica; si no, el simulador). Sirve para planear equipos.</p>`);
+}
+function repintarCombate(){
+  const c = $('#cCuerpo'); if(!c) return;
+  $('#cCab').innerHTML = cabCombateHTML();
+  c.innerHTML = listo() ? cuerpoCombateHTML() : (errDatos() || '<div class="cargando">Cargando…</div>');
+}
+let relojT = 0;
+function relojes(){
+  clearInterval(relojT);
+  relojT = setInterval(() => {
+    const el = $('#cReloj'); if(!el) return;
+    const q = Math.max(0, Math.ceil((cb.cambio - Date.now()) / 1000));
+    el.textContent = q ? q + ' s' : 'Puedes cambiar'; el.classList.toggle('ok', !q);
+    if(!q && cb.cambio){ cb.cambio = 0; guardarCb(); repintarCombate(); }
+  }, 250);
+}
+function accionCb(a, b){
+  const r = rivalAct();
+  if(a === 'slot'){ cb.slot = +b.dataset.i; guardarCb(); repintarCombate(); if(rivalAct()){ det = {k:'p', id:rivalAct().id}; pintarDer(); } else { const i = $('#cBus'); if(i) i.focus(); } return; }
+  if(a === 'rival'){ ponerRival(b.dataset.id); return; }
+  if(a === 'activo'){
+    const i = +b.dataset.i;
+    if(i !== cb.act && cb.r.some(Boolean)){ cb.cambio = Date.now() + pe.timer * 1000; }
+    cb.act = i; guardarCb(); repintarCombate(); return;
+  }
+  if(a === 'cambio'){ cb.cambio = Date.now() + pe.timer * 1000; guardarCb(); repintarCombate(); return; }
+  if(a === 'parar'){ cb.cambio = 0; guardarCb(); repintarCombate(); return; }
+  if(a === 'suEsc' || a === 'misEsc'){ foto(); cb[a] = +b.dataset.n; guardarCb(); repintarCombate(); return; }
+  if(a === 'deshacer'){ deshacer(); return; }
+  if(a === 'nuevo'){ nuevoCombate(); return; }
+  if(!r) return;
+  foto();
+  if(a === 'osc') alternarOscuro();
+  else if(a === 'rap') r.rap++;
+  else if(a === 'en') r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1)));
+  else if(a === 'lanzo'){ const m = MVX(b.dataset.m); if(m) r.gasto += Math.min(m.e, energiaRiv(r, luchRiv(r))); r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }
+  else if(a === 'mov') elegirMov(r, b.dataset.k, b.dataset.m);
+  guardarCb(); repintarCombate();
+}
+function elegirMov(r, k, id){
+  if(k === 'f'){ if(r.f === id) r.visto[id] = r.visto[id] ? 0 : 1; else { r.f = id; r.visto[id] = 1; } return; }
+  if(r.c.includes(id)){ r.visto[id] = r.visto[id] ? 0 : 1; return; }
+  const libre = r.c.findIndex(x => !r.visto[x]);
+  if(r.c.length < 2) r.c.push(id); else r.c[libre > -1 ? libre : 1] = id;
+  r.visto[id] = 1;
+}
+function alternarOscuro(){
+  const r = rivalAct(); if(!r) return;
+  const otro = esOscuro(r.id) ? baseId(r.id) : baseId(r.id) + '_shadow';
+  if(EX.esp[otro]){ r.id = otro; det = {k:'p', id:otro}; pintarDer(); }
+}
+function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); guardarCb(); repintarCombate(); }
+function nuevoCombate(){ foto(); cb = {slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0}; guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
+
+/* ───────── Ficha de detalle (columna derecha) ───────── */
+let det = null;
+function detalleHTML(){
+  if(!det) return `<div class="det"><h2>Ficha</h2><p class="sub" style="color:var(--tinta2)">Pulsa cualquier Pokémon (en el combate, el top 40, el Team Rocket o el buscador <kbd>/</kbd>) para ver aquí sus ataques, debilidades y enfrentamientos.</p></div>`;
+  return det.k === 'm' ? fichaMovHTML(det.id) : fichaPkHTML(det.id);
+}
+function pintarDer(){ const el = $('#eDer'); if(el && esEsc()) el.innerHTML = detalleHTML(); }
+function fichaPkHTML(id){
+  const e = espDe(id); if(!e) return '<div class="cargando">Cargando…</div>';
+  const L = liga(), cp = L.cp, t40 = pokes().find(p => p.id === id), recF = (t40 && t40.f) || (movsProbables(id).f);
+  const x2 = (arr, f) => arr.map(t => `${chip(t)}<b>×${fmt(f(t), mult(t, e.t) < 0.5 || mult(t, e.t) > 2 ? 2 : 1)}</b>`).join(' ');
+  const deb = LT.filter(t => mult(t, e.t) > 1), res = LT.filter(t => mult(t, e.t) < 1);
+  let h = `<div class="det"><h2>${esc(e.n)}</h2>
+    <div class="cabp" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${chips(e.t)}<span class="pil">#${e.d}</span>${esOscuro(id) ? '<span class="pil">Oscuro</span>' : ''}${(e.tg || []).filter(t => ['mega','legendary','mythical','ultrabeast'].includes(t)).map(t => `<span class="pil">${({mega:'Mega', legendary:'Legendario', mythical:'Singular', ultrabeast:'Ultraente'})[t]}</span>`).join('')}</div>`;
+  if(e.s){ const s = statsPvP(e, cp); h += `<p class="ley">En ${esc(L.n)}: ${s.cp} PC, nivel ${String(s.lv).replace('.', ',')}, IVs ${s.ivs.join('/')} (los de PvPoke). Ataque ${fmt(s.atk, 1)} · Defensa ${fmt(s.def, 1)} · PS ${s.hp}.</p>`; }
+  if(t40) h += `<div class="tq" style="margin-top:8px"><button class="tg" type="button" data-act="tengo" data-id="${esc(id)}" aria-pressed="${tengo(id)}" aria-label="Lo tengo: ${esc(e.n)}">✓<small>Tengo</small></button><button class="tg q" type="button" data-act="quiero" data-id="${esc(id)}" aria-pressed="${quiero(id)}" aria-label="Lo quiero: ${esc(e.n)}">★<small>Quiero</small></button></div>`;
+  h += `<div class="fila" style="margin-top:8px"><button class="bs" type="button" data-cb="rival" data-id="${esc(id)}">Usar como rival</button></div>`;
+  h += `<div class="bloque"><h4>Débil a</h4><div class="x2">${deb.length ? x2(deb, t => mult(t, e.t)) : '—'}</div></div>
+    <div class="bloque"><h4>Resiste</h4><div class="x2">${res.length ? x2(res, t => mult(t, e.t)) : '—'}</div></div>`;
+  const gR = (MVX(recF) || {}).g || 0;
+  h += `<div class="bloque"><h4>Ataques rápidos</h4>${(e.f || []).map(m => { const v = MVX(m); return v ? `<div class="mv"><span><b>${nMovX(e, m)}</b> ${chip(v.t)} <small>${esc(v.en)}</small></span><span class="n">${v.p} · +${v.g} E · ${v.tu} t</span></div>` : ''; }).join('')}</div>
+    <div class="bloque"><h4>Ataques cargados</h4>${(e.c || []).map(m => { const v = MVX(m); return v ? `<div class="mv"><span><b>${nMovX(e, m)}</b> ${chip(v.t)} <small>${esc(v.en)}${txtBuff(v) ? ' · ' + esc(txtBuff(v)) : ''}</small></span><span class="n">${v.p} · ${v.e} E${gR ? ' · ' + rapidosPara(gR, v.e, 0) + ' r.' : ''}</span></div>` : ''; }).join('')}
+    <p class="ley" style="margin:4px 0 0">Potencia · energía · rápidos necesarios con ${esc((MVX(recF) || {n:'su rápido'}).n)}. * = MT Élite.</p></div>`;
+  const puestos = LIGAS.filter(Lg => DATOS.ligas[Lg.id]).map(Lg => { cargarLigaX(Lg.id); const r = rankDe(id, Lg.id); return r ? `<span class="lchip" style="--lc:${Lg.c};--lt:${Lg.ct}">${esc(nomLiga(Lg))} #${r}</span>` : ''; }).join('');
+  h += `<div class="bloque"><h4>Puesto en cada liga</h4><div class="puestos">${puestos || '<span class="ley" style="margin:0">No está en los rankings de las ligas de la temporada.</span>'}</div></div>`;
+  const Lx = EX.ligas[st.liga], x = Lx && Lx.por[id];
+  const nom = o => esc((espDe(o[0]) || {n:o[0]}).n) + ' <small>' + o[1] + '</small>';
+  if(x) h += `<div class="bloque"><h4>En ${esc(L.n)} (PvPoke)</h4><p class="ley" style="margin:0"><span class="ok-t">Gana a:</span> ${x.w.map(nom).join(', ') || '—'}</p><p class="ley" style="margin:4px 0 0"><span class="ko-t">Le gana:</span> ${x.l.map(nom).join(', ') || '—'}</p></div>`;
+  else if(t40) h += `<div class="bloque"><h4>En ${esc(L.n)} (PvPoke)</h4><p class="ley" style="margin:0"><span class="ok-t">Gana a:</span> ${esc(t40.w.map(o => o[1]).join(', ')) || '—'}</p><p class="ley" style="margin:4px 0 0"><span class="ko-t">Le gana:</span> ${esc(t40.l.map(o => o[1]).join(', ')) || '—'}</p></div>`;
+  return h + '</div>';
+}
+function fichaMovHTML(id){
+  const m = MVX(id); if(!m) return '<div class="cargando">Cargando…</div>';
+  const rapido = m.e === 0 && m.g > 0;
+  const usan = pokes().filter(p => p.f === id || p.c.includes(id));
+  return `<div class="det"><h2>${esc(m.n)}</h2><div style="display:flex;gap:6px;align-items:center">${chip(m.t)}<span class="pil">${rapido ? 'Ataque rápido' : 'Ataque cargado'}</span><span class="pil">${esc(m.en)}</span></div>
+    <p style="font-size:15px">${rapido ? `Potencia ${m.p}, +${m.g} de energía, ${m.tu} turno${m.tu > 1 ? 's' : ''} (${fmt(m.tu * 0.5, 1)} s).` : `Potencia ${m.p}, cuesta ${m.e} de energía.`} ${esc(txtBuff(m))}</p>
+    <div class="bloque"><h4>Lo usan en el top 40 de ${esc(liga().n)}</h4>${usan.length ? `<div class="alt">${usan.map(p => `<button type="button" data-ficha="${esc(p.id)}"><span>${esc(p.n)}</span><b>#${pokes().indexOf(p) + 1}</b></button>`).join('')}</div>` : '<p class="ley">Ninguno.</p>'}</div></div>`;
+}
+
+/* ───────── Qué buscar y dónde ───────── */
+const CLIMA = [['Despejado', ['fire','grass','ground']], ['Lluvia', ['water','electric','bug']], ['Parcialmente nublado', ['normal','rock']],
+  ['Nublado', ['fairy','fighting','poison']], ['Viento', ['dragon','flying','psychic']], ['Nieve', ['ice','steel']], ['Niebla', ['dark','ghost']]];
+let bq = {liga:'activas'};
+function cadena(id){
+  const out = [baseId(id)]; let x = out[0], n = 0;
+  while(EX.esp[x] && EX.esp[x].pa && n++ < 5){ x = EX.esp[x].pa; out.push(x); }
+  return out;
+}
+function fRadar(s){
+  if(!s) return '';
+  const local = !/(Z|[+-]\d\d:?\d\d)$/.test(s);
+  const d = new Date(local ? s.replace(/(\.\d+)?$/, '') + 'Z' : s);
+  return d.toLocaleString('es-ES', {timeZone:local ? 'UTC' : 'Europe/Madrid', weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+}
+const tRadar = s => s ? +new Date(s) : null;
+const NIVEL = {M:'Mega', O:'oscura', E:'de élite'};
+function fuentesDe(p){
+  const id = p.id, osc = esOscuro(id), cad = cadena(id), out = [];
+  const vale = (src, srcOsc) => src && cad.includes(baseId(src)) && (!osc || srcOsc);
+  const R = EX.radar;
+  if(R){
+    for(const r of R.raids){ const so = !!r[4] || esOscuro(r[1] || ''); if(vale(r[1], so)) out.push({t:`Incursión ${NIVEL[r[0]] || 'de nivel ' + r[0]}${so && r[0] !== 'O' ? ' (oscura)' : ''}: ${r[2]}`, ya:1}); }
+    if(!osc){
+      for(const h of R.huevos) if(vale(h[1], false)) out.push({t:`Huevo de ${h[0]} km${h[3] ? ' (Sincroaventura)' : ''}${h[4] ? ' (de intercambio)' : ''}`, ya:1});
+      for(const t of R.tareas) if(t[2].some(x => vale(x, false))) out.push({t:'Tarea: ' + (t[0] || t[1]), ya:1});
+      const ahora = Date.now();
+      for(const e of R.eventos){ const f = tRadar(e.fin), i = tRadar(e.ini); if(f && f < ahora) continue; if(i && i > ahora + 7*864e5) continue; if(e.ids.some(x => vale(x, false))) out.push({t:`Evento: ${e.n}${i ? ' (' + fRadar(e.ini) + ')' : ''}`, ya:i && i <= ahora ? 1 : 0}); }
+    }
+  }
+  const roc = rocketDatos();
+  if(roc) for(const l of roc.lideres) for(const s of l.s) for(const x of s) if(x.cap && x.id && cad.includes(baseId(x.id))){
+    const tt = rocketTitulo(l) + (osc ? '' : ' (oscuro: purifícalo)');
+    if(!out.some(o => o.t === tt)) out.push({t:tt, ya:1});
+  }
+  const raiz = EX.esp[cad[cad.length - 1]];
+  const tg = (EX.esp[baseId(id)] || {}).tg || [];
+  if(!osc && raiz && !tg.some(t => ['legendary','mythical','ultrabeast'].includes(t))){
+    const cl = CLIMA.filter(c => raiz.t.some(t => c[1].includes(t))).map(c => c[0]);
+    out.push({t:`Salvaje: ${raiz.n}${cl.length ? ', más con ' + lista(cl).toLowerCase() : ''}`, ya:0});
+  }
+  if(osc && !out.some(o => o.ya)) out.unshift({t:'Solo del Team GO Rocket; ahora mismo no sale', ya:0});
+  return out;
+}
+function ligasCaza(){
+  const ahora = Date.now();
+  if(bq.liga === 'activas'){ const a = LIGAS.filter(L => DATOS.ligas[L.id] && estadoLiga(L.id, ahora).k === 'on'); return a.length ? a : [liga()]; }
+  return [LIGAS.find(L => L.id === bq.liga) || liga()];
+}
+function cazaHTML(){
+  const m = new Map();
+  for(const L of ligasCaza()){
+    const P = DATOS.ligas[L.id] || [], mm = st.mis[L.id] || {t:{}, q:{}};
+    P.forEach((p, i) => { if(mm.t[p.id]) return; const x = m.get(p.id) || {p, ls:[], q:false, i:99}; x.ls.push({L, i}); x.q = x.q || !!mm.q[p.id]; x.i = Math.min(x.i, i); m.set(p.id, x); });
+  }
+  const lst = [...m.values()].sort((a, b) => (b.q - a.q) || a.i - b.i).slice(0, 40);
+  if(!lst.length) return '<div class="vacio">Ya tienes todos los del top 40 de estas ligas. 🎉</div>';
+  return `<div class="caza">${lst.map(x => {
+    const p = x.p, pr = prioridad(p, x.i), f = EX.dex ? fuentesDe(p) : [];
+    return `<article style="--t1:${TIPOS[p.t[0]].c}" data-ficha="${esc(p.id)}">
+      <div class="cabp"><h4>${esc(p.n)}${x.q ? ' ★' : ''}</h4>${chips(p.t)}${x.ls.map(o => `<span class="lchip" style="--lc:${o.L.c};--lt:${o.L.ct}">${esc(nomLiga(o.L))} #${o.i + 1}</span>`).join('')}</div>
+      <div class="donde">${EX.dex ? (f.map(o => `<span class="${o.ya ? 'ya' : ''}">${esc(o.t)}</span>`).join('') || '<span>No sale en nada activo</span>') : '<span>Cargando…</span>'}</div>
+      ${pr.notas.length ? `<div class="nt" style="font-size:12.5px;color:var(--tinta2)">${esc(pr.notas.join(' · '))}${p.fl.el ? ': ' + p.fl.el.map(id => MV(id).n).join(', ') : ''}</div>` : ''}
+    </article>`;
+  }).join('')}</div>`;
+}
+let memoNombres = null;
+function nombresDex(){
+  if(memoNombres) return memoNombres;
+  const m = {}, ops = [];
+  for(const e of Object.values(EX.esp)){ m[norm(e.n)] = e.id; m[norm(e.en)] = m[norm(e.en)] || e.id; ops.push(`<option value="${esc(e.n)}">`); }
+  return memoNombres = {m, ops:ops.join('')};
+}
+let ivS = {id:null, n:'', a:'', d:'', h:''};
+const memoIV = new Map();
+function tablaIV(e, cp){
+  const k = e.id + '|' + cp; let t = memoIV.get(k); if(t) return t;
+  t = [];
+  for(let a = 0; a < 16; a++) for(let d = 0; d < 16; d++) for(let h = 0; h < 16; h++){
+    const n = nivelMax(e.s, [a, d, h], cp, 50); if(!n) continue;
+    t.push({a, d, h, lv:n.lv, cp:n.cp, sp:n.cpm*(e.s[0]+a) * n.cpm*(e.s[1]+d) * Math.floor(n.cpm*(e.s[2]+h))});
+  }
+  t.sort((x, y) => y.sp - x.sp); memoIV.set(k, t); return t;
+}
+function ivResHTML(){
+  const e = ivS.id && EX.esp[ivS.id];
+  if(!e) return '<p class="ley">Elige una especie y escribe sus IVs (0–15) tal como los ves en la valoración.</p>';
+  const iv = [ivS.a, ivS.d, ivS.h];
+  if(iv.some(v => v === '' || !(+v >= 0 && +v <= 15))) return `<p class="ley">${esc(e.n)}: escribe Ataque, Defensa y PS (0–15).</p>`;
+  const [a, d, h] = iv.map(Number);
+  const filas = [1500, 2500].map(cp => {
+    const t = tablaIV(e, cp), i = t.findIndex(x => x.a === a && x.d === d && x.h === h);
+    if(i < 0) return {cp, no:true};
+    return {cp, r:i + 1, de:t.length, p:t[i].sp / t[0].sp * 100, lv:t[i].lv, pc:t[i].cp, mejor:t[0]};
+  });
+  const n50 = nivelMax(e.s, [a, d, h], 99999, 50);
+  const buenas = filas.filter(f => !f.no && f.r <= pe.umbralIV);
+  const nom = {1500:'Great League', 2500:'Ultra League'};
+  return `<table class="tabla"><thead><tr><th>Liga</th><th>Rango</th><th>% del mejor</th><th>Nivel</th><th>PC</th><th>El mejor</th></tr></thead><tbody>
+    ${filas.map(f => f.no ? `<tr><td>${nom[f.cp]}</td><td colspan="5">No cabe: su PC mínimo supera ${f.cp}.</td></tr>` :
+      `<tr><td>${nom[f.cp]}</td><td><b>${f.r}</b> de ${f.de}</td><td>${fmt(f.p, 1)} %</td><td>${String(f.lv).replace('.', ',')}${f.lv > 40 ? ' (XL)' : ''}</td><td>${f.pc}</td><td>${f.mejor.a}/${f.mejor.d}/${f.mejor.h}</td></tr>`).join('')}
+    <tr><td>Master League</td><td colspan="5">Nivel 50: ${n50 ? n50.cp : '—'} PC. Aquí solo cuentan los IVs altos (15/15/15 es el mejor).</td></tr></tbody></table>
+    <p class="rec${buenas.length ? '' : ' mal'}" style="margin-top:10px">${buenas.length ? `Guárdalo: rango ${buenas.map(f => f.r + ' en ' + nom[f.cp]).join(' y ')}.` : `No llega al rango ${pe.umbralIV} en Great ni en Ultra League.`}
+    ${a >= 10 ? '<small>En Super y Ultra, un Ataque alto suele ser peor: con menos Ataque cabe más nivel por PC y suben Defensa y PS.</small>' : ''}</p>`;
+}
+function ivHTML(){
+  const ops = EX.dex ? nombresDex().ops : '';
+  return `<div class="caja"><h3>Comprobador de IVs para PvP</h3>
+    <div class="ivs"><label>Especie<input id="ivEsp" list="dlEsp" autocomplete="off" value="${esc(ivS.n)}" placeholder="Medicham"></label>
+      <label>Ataque<input id="ivA" type="number" min="0" max="15" inputmode="numeric" value="${esc(ivS.a)}"></label>
+      <label>Defensa<input id="ivD" type="number" min="0" max="15" inputmode="numeric" value="${esc(ivS.d)}"></label>
+      <label>PS<input id="ivH" type="number" min="0" max="15" inputmode="numeric" value="${esc(ivS.h)}"></label></div>
+    <datalist id="dlEsp">${ops}</datalist>
+    <div id="ivRes" class="res-iv">${ivResHTML()}</div>
+    <p class="ley">Guárdalo si está en el rango <input id="ivUm" type="number" min="1" max="4096" value="${pe.umbralIV}" style="width:80px;height:32px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);color:var(--tinta);padding:0 6px" aria-label="Rango mínimo para guardarlo"> o mejor en alguna liga. Rango por producto de estadísticas (1 = el mejor de 4096), hasta nivel 50.</p></div>`;
+}
+function eventosHTML(){
+  const R = EX.radar; if(!R) return '<div class="cargando">Cargando eventos…</div>';
+  const ahora = Date.now(), fin = ahora + 7*864e5;
+  const evs = R.eventos.filter(e => { const i = tRadar(e.ini), f = tRadar(e.fin); if(!i && !f) return false; return (i || 0) <= fin && (f || i) >= ahora; }).sort((a, b) => (tRadar(a.ini) || 0) - (tRadar(b.ini) || 0));
+  const top = [];
+  for(const L of LIGAS){ (DATOS.ligas[L.id] || []).forEach((p, i) => { if(!esOscuro(p.id)) top.push({p, L, i}); }); }
+  return evs.length ? `<table class="tabla"><thead><tr><th>Evento</th><th>Cuándo (hora peninsular)</th><th>Del top 40</th></tr></thead><tbody>${evs.map(e => {
+    const bases = e.ids.map(baseId), vistos = new Set();
+    const salen = top.filter(x => cadena(x.p.id).some(c => bases.includes(c))).filter(x => !vistos.has(x.p.id) && vistos.add(x.p.id)).slice(0, 6);
+    return `<tr><td><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.n)}</a><br><small class="ley">${esc(e.cab || e.tipo)}${e.b ? ' · ' + esc(e.b) : ''}</small></td>
+      <td>${e.ini ? esc(fRadar(e.ini)) : '—'}<br>${e.fin ? '→ ' + esc(fRadar(e.fin)) : ''}</td>
+      <td>${salen.length ? salen.map(x => `<span data-ficha="${esc(x.p.id)}">${esc(x.p.n)}</span> <span class="lchip" style="--lc:${x.L.c};--lt:${x.L.ct}">${esc(nomLiga(x.L))} #${x.i + 1}</span>`).join('<br>') : '—'}</td></tr>`;
+  }).join('')}</tbody></table>` : '<p class="ley">No hay eventos en los próximos 7 días según LeekDuck.</p>';
+}
+function panelBuscar(){
+  cargarDex(); cargarRadar();
+  const ahora = Date.now();
+  const ops = [['activas', 'Ligas activas']].concat(LIGAS.filter(L => DATOS.ligas[L.id]).map(L => [L.id, L.n + (estadoLiga(L.id, ahora).k === 'on' ? ' (activa)' : '')]));
+  return `<h2>Qué buscar y dónde</h2>
+    <p class="sub">Los del top 40 que aún no tienes (✓), primero los ★, y dónde conseguirlos ahora: incursiones, huevos, tareas, Team GO Rocket, eventos y salvajes con clima. Radar de LeekDuck${EX.radar && EX.radar.fecha ? ' del ' + fDia(EX.radar.fecha) : ''}.</p>
+    ${errDatos()}
+    <div class="caja"><h3>Lista de caza</h3>
+      <div class="filtros" style="grid-template-columns:1fr"><select id="bqLiga" aria-label="Liga de la lista de caza">${ops.map(([k, t]) => `<option value="${k}"${bq.liga === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+      ${cazaHTML()}</div>
+    ${ivHTML()}
+    <div class="caja"><h3>Eventos de esta semana</h3>${eventosHTML()}</div>`;
+}
+
+/* ───────── Calendario ───────── */
+function panelCalendario(){
+  const ahora = Date.now();
+  return `<h2>Calendario</h2><p class="sub">Temporada «Daydream Destinations» (1 dic 2026 – 2 mar 2027). Hora de este dispositivo; las rotaciones son los martes a las 22:00 en la península.</p>
+  <div class="caja" style="overflow:auto"><table class="tabla"><thead><tr><th>Empieza</th><th>Termina</th><th>Ligas</th></tr></thead><tbody>
+  ${CALENDARIO.map(s => { const on = +new Date(s.ini) <= ahora && ahora < +new Date(s.fin);
+    return `<tr class="${on ? 'hoy' : ''}"${on ? ' aria-current="date"' : ''}><td>${fFecha(s.ini)}</td><td>${fFecha(s.fin)}</td><td>${s.ligas.map(id => { const L = LIGAS.find(l => l.id === id) || {n:id, c:'#888', ct:'#fff'}; return `<span class="lchip" style="--lc:${L.c};--lt:${L.ct}">${esc(L.n)}</span>`; }).join('')}${(s.otras || []).map(o => `<span class="pil">${esc(o)}</span>`).join('')}${on ? ' <b>← esta semana</b>' : ''}</td></tr>`; }).join('')}
+  </tbody></table></div>`;
+}
+
+/* ───────── Team Rocket en escritorio: cómo ganarle con lo mío ───────── */
+function misTodos(){
+  const out = {};
+  for(const L of LIGAS){ const P = DATOS.ligas[L.id], m = st.mis[L.id]; if(!P || !m) continue; for(const p of P) if(m.t[p.id] && !out[p.id]) out[p.id] = p; }
+  return Object.values(out);
+}
+function ganarleHTML(l){
+  const mios = misTodos();
+  if(!mios.length) return `<p class="ley" style="margin:10px 0 0 6px">Marca ✓ tus Pokémon en el top 40 y aquí verás cuál usar contra cada uno.</p>`;
+  const vistos = new Set(), filas = [];
+  for(const s of l.s) for(const p of s){
+    if(vistos.has(p.n)) continue; vistos.add(p.n);
+    const t = (p.t || []).filter(x => TIPOS[x]);
+    const c = mios.map(m => {
+      const se = [m.f].concat(m.c).filter(id => mult(MV(id).t, t) > 1);
+      const res = t.length && Math.max(...t.map(x => mult(x, m.t))) < 1, debil = t.some(x => mult(x, m.t) > 1);
+      return {m, se, res, v:(se.length ? 2 : 0) + (res ? 1 : 0) - (debil ? 1.5 : 0)};
+    }).filter(x => x.v > 0).sort((a, b) => b.v - a.v || pokes().indexOf(a.m) - pokes().indexOf(b.m)).slice(0, 2);
+    filas.push(`<li><b data-ficha="${esc(p.id || '')}">${esc(p.n)}</b>: ${c.length ? c.map(x => `${esc(x.m.n)} <small>(${[x.se.length ? 'le pega súper eficaz con ' + esc(MV(x.se[0]).n) : '', x.res ? 'lo resiste' : ''].filter(Boolean).join(' y ')})</small>`).join('; ') : 'ninguno de los tuyos destaca'}</li>`);
+  }
+  return `<details class="pleg" style="margin:10px 0 0 6px"><summary style="padding:6px 0;min-height:0"><h3 style="font-size:16px">Cómo ganarle con lo mío</h3></summary><ul class="rk-res" style="margin:0">${filas.join('')}</ul></details>`;
+}
+
+/* ───────── Escritorio: pintado ───────── */
+const TABS_E = [['combate', 'Combate'], ['buscar', 'Qué buscar'], ['top', 'Top 40'], ['rocket', 'Team Rocket'], ['calendario', 'Calendario']];
+const HASH_E = {combate:'combate', buscar:'buscar', top:'top', meta:'top', 'mis-pokemon':'top', rocket:'rocket', calendario:'calendario', liga:'combate', equipo:'combate', guia:'combate'};
+function tabE(){
+  const t = HASH_E[location.hash.slice(1)];
+  if(t){ if(pe.tab !== t){ pe.tab = t; guardarPe(); } return t; }
+  return TABS_E.some(x => x[0] === pe.tab) ? pe.tab : 'combate';
+}
+function izqHTML(){
+  const s = situacion(), ev = s.ev, ord = ev ? ev.orden : s.manual, P = pokes();
+  const rivales = ev ? P.filter(r => !ev.team.includes(r)).slice(0, 20) : [];
+  const ahora = Date.now();
+  const todas = ligasHTML(), activas = LIGAS.filter(l => DATOS.ligas[l.id] && estadoLiga(l.id, ahora).k === 'on');
+  const tmp = document.createElement('div'); tmp.innerHTML = todas;
+  const btn = [...tmp.children];
+  const on = btn.filter(b => activas.some(l => l.id === b.dataset.liga) || b.dataset.liga === st.liga).map(b => b.outerHTML).join('');
+  const resto = btn.filter(b => !(activas.some(l => l.id === b.dataset.liga) || b.dataset.liga === st.liga)).map(b => b.outerHTML).join('');
+  const band = P.filter(p => tengo(p.id) || quiero(p.id));
+  const titulo = {manual:'Mi equipo', parcial:'Mi equipo, a medias', auto:'Mi mejor equipo', ejemplo:'Equipo de ejemplo'}[s.modo];
+  return `<h3 class="ti">Mi liga</h3><div class="ligas" role="group" aria-label="Ligas activas">${on}</div>
+    ${resto ? `<details class="ligas-mas"><summary>Otras ligas</summary><div class="ligas" role="group" aria-label="Otras ligas">${resto}</div></details>` : ''}
+    <h3 class="ti">${titulo}${ev ? ` <small style="text-transform:none;letter-spacing:0;font:600 12px var(--f-txt)">· ${fmt(ev.cob)} % del meta</small>` : ''}</h3>
+    <div class="ficha-eq" id="slots">${[0,1,2].map(i => ord[i] ? miembro(ord[i], i, ev, rivales)
+      : `<div class="mb hueco-mb" data-slot="${i}"><span class="papel">Hueco ${i+1}</span><span>Arrastra o pulsa uno de tus ✓</span></div>`).join('')}</div>
+    ${s.modo === 'ejemplo' ? '<p class="ley">Ejemplo con todo el meta: marca al menos 3 ✓ en el top 40.</p>' : ''}
+    <h3 class="ti">Mis ✓ en esta liga</h3>
+    ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id) ? '' : ' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p) ? ' disabled' : ''}>${esc(p.n)}${tengo(p.id) ? '' : ' ★'}</button>`).join('')}</div>`
+      : `<div class="vacio">Aún no has marcado ninguno. <a href="#top">Top 40</a></div>`}
+    <div class="fila"><button class="bp" type="button" data-act="auto">${s.modo === 'parcial' ? 'Completar' : 'Proponer el mejor'}</button>${s.manual.length ? '<button class="bs" type="button" data-act="limpiar">Vaciar</button>' : ''}</div>
+    <label class="conm" style="border:0;background:none;padding:0;margin-top:6px"><input type="checkbox" id="cQuiero"${st.inclQuiero ? ' checked' : ''}> Contar también los ★</label>
+    <p class="ley">${esc(liga().reglas)}</p>`;
+}
+function panelTab(t){
+  if(t === 'combate') return panelCombate();
+  if(t === 'buscar') return panelBuscar();
+  if(t === 'top') return `<h2>Top 40 · ${esc(liga().n)}</h2><p class="sub">Meta de PvPoke del ${esc(DATOS.fecha.split('-').reverse().join('/'))}. Pulsa una fila para ver su ficha a la derecha.</p>` + vistaTop();
+  if(t === 'rocket') return vistaRocket();
+  return panelCalendario();
+}
+function pintarFres(){
+  const el = $('#eFres'); if(!el) return;
+  const v = EX.ver, dias = f => f ? (Date.now() - new Date(f).getTime()) / 864e5 : null;
+  const punto = (d, a, b) => d == null ? '' : d <= a ? 'v' : d <= b ? 'a' : 'r';
+  const roc = (rocketDatos() || {}).fecha, rad = (EX.radar && EX.radar.fecha) || (v && v.radar && v.radar.fecha), comp = v && v.comprobado;
+  const txt = {v:'al día', a:'algo antiguo', r:'antiguo', '':'sin comprobar'};
+  const item = (n, f, p) => `<span title="${n}: ${txt[p]}${comp ? ' · última comprobación ' + new Date(comp).toLocaleString('es-ES') : ''}"><i class="${p}" aria-hidden="true"></i>${n} ${fDia(f)}</span>`;
+  el.innerHTML = item('Meta', DATOS.fecha, punto(dias(DATOS.fecha), 8, 15)) + item('Rocket', roc, punto(dias(comp || roc), 2, 7)) + item('Radar', rad, punto(dias(comp || rad), 1.5, 4));
+}
+function pintarE(){
+  const t = tabE();
+  aplicarLiga();
+  document.body.dataset.v = t;
+  ['#vista', '#pasos', '#ligas', '#avisoCal'].forEach(s => { const el = $(s); if(el) el.innerHTML = ''; });
+  const f = document.activeElement, fid = f && f.id && f.closest('#esc') ? f.id : null;
+  $('#eIzq').innerHTML = izqHTML();
+  const tabs = `<nav class="e-tabs" aria-label="Secciones">${TABS_E.map(([k, n], i) => `<a href="#${k}"${k === t ? ' aria-current="page"' : ''}><kbd>${i+1}</kbd>${n}</a>`).join('')}</nav>`;
+  const cen = $('#eCen');
+  if(t === 'combate' && $('#pCombate') && cen.dataset.t === 'combate'){ cen.querySelector('.e-tabs').outerHTML = tabs; repintarCombate(); }
+  else {
+    const entra = cen.dataset.t !== t;
+    cen.innerHTML = tabs + `<div id="eAviso">${avisoCal()}</div>` + panelTab(t); cen.dataset.t = t;
+    if(entra){ cen.scrollTop = 0; if(t === 'combate' && $('#cBus')) setTimeout(() => $('#cBus') && $('#cBus').focus(), 0); }
+  }
+  if(fid && fid !== 'cBus' && $('#' + fid)){ const n = $('#' + fid); n.focus(); }
+  pintarDer(); pintarFres();
+  $('#eTema').textContent = oscuroAhora() ? '☀' : '☾';
+  if(!EX.p.radar) cargarRadar();
+}
+function limpiarE(){ ['#eIzq', '#eCen', '#eDer'].forEach(s => { const el = $(s); if(el){ el.innerHTML = ''; delete el.dataset.t; } }); }
+function cajon(abrir){
+  const iz = $('#eIzq'); if(!iz) return;
+  const v = abrir == null ? !iz.classList.contains('abierto') : abrir;
+  iz.classList.toggle('abierto', v);
+  let velo = $('.velo'); if(v && !velo){ velo = document.createElement('div'); velo.className = 'velo'; velo.dataset.e = 'cajon'; document.body.appendChild(velo); } else if(!v && velo) velo.remove();
+}
+
+/* Vistas de una columna para el móvil (mismos paneles). */
+VISTAS.combate = () => `<h2>Modo combate</h2><p class="sub">Escribe el rival y verás si tus tres le ganan, a quién cambiar y si escudar. Funciona mejor en el ordenador.</p>` + panelCombate();
+VISTAS.buscar = () => panelBuscar();
+VISTAS.calendario = () => panelCalendario();
+
+/* ───────── Eventos de escritorio, combate y buscador ───────── */
+document.addEventListener('click', ev => {
+  const t = ev.target;
+  const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
+  const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
+  const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
+  const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
+  const f = t.closest('[data-ficha]');
+  if(f && f.dataset.ficha && esEsc() && !t.closest('[data-act],a,input,select,label')){ det = {k:'p', id:f.dataset.ficha}; pintarDer(); }
+});
+function accionE(a, b){
+  if(a === 'cajon'){ cajon(); return; }
+  if(a === 'buscar'){ abrirBus(); return; }
+  if(a === 'sync'){ abrirSync(); return; }
+  if(a === 'tema'){ $('#bTema').click(); pintarE(); return; }
+  if(a === 'ayuda'){ abrirAyuda(); return; }
+  if(a === 'cerrar'){ const d = b.closest('dialog'); if(d) d.close(); return; }
+  if(a === 'reintentar'){ EX.p = {}; EX.err = {}; pintar(); return; }
+  if(a === 'nuevo'){ actualizarAhora(); return; }
+  if(a === 'cerrarBarra'){ $('#barraNueva').innerHTML = ''; return; }
+  if(a === 'copiar'){ copiarEnlace(); return; }
+  if(a === 'compartir'){ compartirEnlace(); return; }
+  if(a === 'exportar'){ exportarArchivo(); return; }
+  if(a === 'imp'){ aplicarImport(b.dataset.m); return; }
+  if(a === 'gistGuardar'){ guardarGistForm(); return; }
+  if(a === 'gistOlvidar'){ gist = {}; try{ localStorage.removeItem(LSG); }catch(e){} abrirSync(); return; }
+}
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if(t.id === 'cBus'){ const l = buscarPk(t.value, 8); $('#cSug').innerHTML = sugHTML(l, 'data-sug'); return; }
+  if(t.id === 'gBus'){ resultadosGlobal(t.value); return; }
+  if(t.id === 'cSeg'){ const v = +t.value; if(v >= 10 && v <= 120){ pe.timer = v; guardarPe(); } return; }
+  if(t.id === 'bqLiga'){ bq.liga = t.value; pintar(); return; }
+  if(t.id === 'ivUm'){ const v = +t.value; if(v >= 1 && v <= 4096){ pe.umbralIV = v; guardarPe(); $('#ivRes').innerHTML = ivResHTML(); } return; }
+  if(t.id === 'ivEsp'){ ivS.n = t.value; const m = nombresDex().m[norm(t.value)]; ivS.id = m || null; $('#ivRes').innerHTML = ivResHTML(); return; }
+  if(t.id === 'ivA' || t.id === 'ivD' || t.id === 'ivH'){ ivS[t.id.slice(2).toLowerCase()] = t.value; $('#ivRes').innerHTML = ivResHTML(); return; }
+});
+function elegirPrimera(){ const b = $('#cSug [data-sug]'); if(b) ponerRival(b.dataset.sug); else { const l = buscarPk($('#cBus').value, 1); if(l[0]) ponerRival(l[0].e.id); } }
+function cambiarSlot(i){ cb.slot = i; guardarCb(); repintarCombate(); const r = rivalAct(); if(r){ det = {k:'p', id:r.id}; pintarDer(); } else { const n = $('#cBus'); if(n) n.focus(); } }
+const enCombate = () => esEsc() ? tabE() === 'combate' : vistaActual() === 'combate';
+document.addEventListener('keydown', ev => {
+  const t = ev.target, k = ev.key;
+  const campo = t.closest && t.closest('input,textarea,select,[contenteditable]');
+  if((ev.ctrlKey || ev.metaKey) && !ev.altKey && k.toLowerCase() === 'k'){ ev.preventDefault(); abrirBus(); return; }
+  if(document.querySelector('dialog[open]')){ if(t.id === 'gBus' || t.closest('#gRes')) navGlobal(ev); return; }
+  const combate = enCombate();
+  if(campo){
+    if(t.id === 'cBus'){
+      if(k === 'Enter'){ ev.preventDefault(); elegirPrimera(); }
+      else if(k === 'Escape'){ t.value = ''; $('#cSug').innerHTML = ''; t.blur(); }
+      else if(k === 'ArrowDown'){ const b = $('#cSug button'); if(b){ ev.preventDefault(); b.focus(); } }
+    }
+    if(combate && /^F[123]$/.test(k)){ ev.preventDefault(); cambiarSlot(+k[1] - 1); }
+    return;
+  }
+  if(t.closest && t.closest('#cSug') && (k === 'ArrowDown' || k === 'ArrowUp')){ ev.preventDefault(); const s = k === 'ArrowDown' ? t.nextElementSibling : t.previousElementSibling; if(s) s.focus(); else if(k === 'ArrowUp') $('#cBus').focus(); return; }
+  if(ev.altKey || ev.ctrlKey || ev.metaKey) return;
+  if(k === '/'){ ev.preventDefault(); if(combate && $('#cBus')) $('#cBus').focus(); else abrirBus(); return; }
+  if(k === '?'){ ev.preventDefault(); abrirAyuda(); return; }
+  if((k === 'r' || k === 'R') && hayNuevo){ actualizarAhora(); return; }
+  if(!esEsc() && !combate) return;
+  if(esEsc() && !ev.shiftKey && /^[1-5]$/.test(k)){ location.hash = '#' + TABS_E[+k - 1][0]; return; }
+  if(esEsc() && (k === 'E' || (k === 'e' && !combate))){ cajon(); return; }
+  if(k === 'Escape'){ cajon(false); const s = $('#cSug'); if(s) s.innerHTML = ''; return; }
+  if(!combate) return;
+  if(/^F[123]$/.test(k)){ ev.preventDefault(); cambiarSlot(+k[1] - 1); return; }
+  if(ev.shiftKey && /^Digit[1-9]$/.test(ev.code)){
+    const bs = [...document.querySelectorAll('#cCuerpo .movs button')], b = bs[+ev.code.slice(5) - 1];
+    if(b){ ev.preventDefault(); b.click(); } return;
+  }
+  const lk = k.toLowerCase();
+  if(lk === 'n'){ ev.preventDefault(); nuevoCombate(); }
+  else if(lk === 's'){ if(rivalAct()){ foto(); alternarOscuro(); guardarCb(); repintarCombate(); } }
+  else if(k === ' '){ ev.preventDefault(); const r = rivalAct(); if(r){ foto(); r.rap++; guardarCb(); repintarCombate(); } }
+  else if(lk === 'z'){ deshacer(); }
+  else if(lk === 'q' || lk === 'w' || lk === 'e'){ foto(); cb.suEsc = 'qwe'.indexOf(lk); guardarCb(); repintarCombate(); }
+});
+
+/* Buscador global: Pokémon, movimientos y reclutas por frase o tipo. */
+function abrirBus(){
+  cargarDex(); cargarMovs();
+  const d = $('#dlgBus'); $('#gBus').value = ''; resultadosGlobal('');
+  if(!d.open) d.showModal(); $('#gBus').focus();
+}
+function resultadosGlobal(q){
+  const r = $('#gRes');
+  if(!norm(q)){ r.innerHTML = '<p class="ley">Escribe un Pokémon («medi», «stun g»), un movimiento («rayo hielo», «counter») o la frase de un recluta («músculos»).</p>'; return; }
+  const pk = buscarPk(q, 8);
+  const qn = norm(q), qt = qn.split(' ');
+  const mv = Object.entries(MOVSX()).filter(([id, m]) => { const toks = (norm(m.n) + ' ' + norm(m.en)).split(' '); return qt.every(t => toks.some(x => x.startsWith(t))); }).slice(0, 6);
+  const rc = Object.entries(FRASES).filter(([k, f]) => (norm(f[0] + ' ' + f[1]).includes(qn) || (TIPOS[k] && norm(TIPOS[k].n).startsWith(qn)))).slice(0, 5);
+  r.innerHTML = (pk.length ? '<h4>Pokémon</h4>' + sugHTML(pk, 'data-gb="p" data-id') : '')
+    + (mv.length ? '<h4>Movimientos</h4>' + mv.map(([id, m]) => `<button type="button" data-gb="m" data-id="${esc(id)}">${chip(m.t)} ${esc(m.n)} <small>${esc(m.en)} · ${m.e ? m.e + ' E' : '+' + m.g + ' E'}</small></button>`).join('') : '')
+    + (rc.length ? '<h4>Team Rocket</h4>' + rc.map(([k, f]) => `<button type="button" data-gb="r" data-q="${esc(TIPOS[k] ? TIPOS[k].n : '')}">${TIPOS[k] ? chip(k) : ''} «${esc(f[0])}»</button>`).join('') : '')
+    || '<p class="ley">Nada coincide.</p>';
+}
+function elegirGlobal(b){
+  $('#dlgBus').close();
+  const k = b.dataset.gb;
+  if(k === 'p'){ det = {k:'p', id:b.dataset.id}; if(enCombate() && !esEsc()) ponerRival(b.dataset.id); else pintarDer(); }
+  else if(k === 'm'){ det = {k:'m', id:b.dataset.id}; pintarDer(); }
+  else if(k === 'r'){ filR.q = b.dataset.q; if(location.hash === '#rocket') pintar(); else location.hash = '#rocket'; }
+}
+function navGlobal(ev){
+  const bs = [...document.querySelectorAll('#gRes button')];
+  if(!bs.length && ev.key !== 'Escape') return;
+  if(ev.key === 'Escape'){ ev.preventDefault(); $('#dlgBus').close(); return; }
+  const i = bs.indexOf(document.activeElement);
+  if(ev.key === 'Enter' && ev.target.id === 'gBus'){ ev.preventDefault(); bs[0].click(); }
+  else if(ev.key === 'ArrowDown'){ ev.preventDefault(); (bs[i + 1] || bs[0]).focus(); }
+  else if(ev.key === 'ArrowUp'){ ev.preventDefault(); if(i <= 0) $('#gBus').focus(); else bs[i - 1].focus(); }
+}
+function abrirAyuda(){
+  const f = (k, t) => `<dt>${k}</dt><dd>${t}</dd>`;
+  $('#ayudaCuerpo').innerHTML = `<dl>
+    ${f('<kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd>', 'Buscar Pokémon, movimientos o reclutas (en Combate, <kbd>/</kbd> va al campo del rival)')}
+    ${f('<kbd>1</kbd>–<kbd>5</kbd>', 'Combate, Qué buscar, Top 40, Team Rocket y Calendario')}
+    ${f('<kbd>N</kbd>', 'Nuevo combate')}
+    ${f('<kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd>', 'Rival 1, 2 o 3')}
+    ${f('<kbd>Enter</kbd>', 'Elegir la primera sugerencia')}
+    ${f('<kbd>S</kbd>', 'Rival oscuro / normal')}
+    ${f('<kbd>Espacio</kbd>', 'Contar un ataque rápido del rival')}
+    ${f('<kbd>Z</kbd>', 'Deshacer')}
+    ${f('<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd>', 'Escudos que le quedan al rival: 0, 1 o 2')}
+    ${f('<kbd>Mayús</kbd> + número', 'Confirmar el movimiento del rival con ese número')}
+    ${f('<kbd>E</kbd>', 'Mostrar u ocultar la columna «Mi liga y mi equipo» entre 900 y 1099 px (en Combate, <kbd>Mayús</kbd>+<kbd>E</kbd>)')}
+    ${f('<kbd>R</kbd>', 'Cargar los datos nuevos cuando aparezca el aviso')}
+    ${f('<kbd>?</kbd>', 'Esta ayuda')}
+    ${f('<kbd>Esc</kbd>', 'Cerrar')}</dl>
+    <p class="ley">Todo se puede hacer también con el ratón. Los atajos de una letra no funcionan mientras escribes en un campo de texto.</p>`;
+  const d = $('#dlgAyuda'); if(!d.open) d.showModal();
+}
+
+/* ───────── Aviso de datos nuevos (los dos dispositivos) ───────── */
+let hayNuevo = null;
+async function comprobarVersion(){
+  try{
+    const v = await pedirDatos('version.json', true); EX.ver = v; pintarFres();
+    let txt = null;
+    if(VERSION_APP && v.app && v.app !== VERSION_APP){
+      hayNuevo = 'app';
+      const inc = DATOS_INCLUIDOS || {};
+      txt = v.meta && v.meta.fecha !== inc.fecha ? 'meta del ' + fDia(v.meta.fecha) : v.rocket && inc.rocket && v.rocket.fecha !== inc.rocket.fecha ? 'Team Rocket del ' + fDia(v.rocket.fecha) : 'versión nueva';
+    } else if(EX.radar && v.radar && v.radar.fecha && v.radar.fecha !== EX.radar.fecha){ hayNuevo = 'radar'; txt = 'radar del ' + fDia(v.radar.fecha); }
+    else hayNuevo = null;
+    $('#barraNueva').innerHTML = hayNuevo ? `<div class="barra-nueva"><span>Hay datos nuevos (${esc(txt)})</span><button type="button" data-e="nuevo">Actualizar <kbd>R</kbd></button><button type="button" class="x" data-e="cerrarBarra" aria-label="Cerrar el aviso">×</button></div>` : '';
+  }catch(e){}
+}
+async function actualizarAhora(){
+  if(hayNuevo === 'radar'){ hayNuevo = null; $('#barraNueva').innerHTML = ''; await cargarRadar(true); return; }
+  guardarCb();
+  try{ const r = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }catch(e){}
+  location.reload();
+}
+
+/* ───────── Sincronizar marcas y equipos (enlace, QR, archivo y Gist opcional) ───────── */
+let eqFoto = JSON.stringify(st.eq || {});
+function marcarEqTs(){
+  const antes = JSON.parse(eqFoto || '{}'); st.eqTs = st.eqTs || {};
+  for(const l of Object.keys(st.eq || {})) if(JSON.stringify(st.eq[l] || []) !== JSON.stringify(antes[l] || [])) st.eqTs[l] = st.ts;
+  eqFoto = JSON.stringify(st.eq || {});
+}
+const paraSync = () => ({v:1, mis:st.mis, eq:st.eq, eqTs:st.eqTs || {}, inclQuiero:!!st.inclQuiero, liga:st.liga, ts:st.ts || 0});
+async function comprimir(obj){
+  const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter();
+  w.write(new TextEncoder().encode(JSON.stringify(obj))); w.close();
+  const u = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  let s = ''; for(let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function descomprimir(t){
+  t = t.replace(/-/g, '+').replace(/_/g, '/'); while(t.length % 4) t += '=';
+  const bin = atob(t); if(bin.length > 100000) throw new Error('Enlace demasiado grande');
+  const ds = new DecompressionStream('deflate-raw'), w = ds.writable.getWriter();
+  w.write(Uint8Array.from(bin, c => c.charCodeAt(0))); w.close();
+  const txt = await new Response(ds.readable).text(); if(txt.length > 2e6) throw new Error('Contenido demasiado grande');
+  return JSON.parse(txt);
+}
+const enlaceSync = async () => location.origin + location.pathname + '#s=' + await comprimir(paraSync());
+/* Solo se aceptan ligas conocidas, ids con forma de id de PvPoke que existan y equipos de 3 como mucho.
+   Nada de lo que trae el enlace se ejecuta: solo se copian marcas. */
+function idsConocidos(){
+  const s = new Set(Object.keys(EX.esp));
+  for(const d of [DATOS, DATOS_INCLUIDOS]) if(d) for(const l in d.ligas) for(const p of d.ligas[l]) s.add(p.id);
+  return s;
+}
+function validarSync(o){
+  if(!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const okL = id => LIGAS.some(L => L.id === id), con = idsConocidos();
+  const okId = id => typeof id === 'string' && /^[a-z0-9_]{1,60}$/.test(id) && con.has(id);
+  const mis = {}, eq = {}, eqTs = {};
+  for(const [l, m] of Object.entries(o.mis || {})){
+    if(!okL(l) || !m || typeof m !== 'object') continue;
+    const t = {}, q = {};
+    for(const id of Object.keys(m.t || {})) if(okId(id)) t[id] = 1;
+    for(const id of Object.keys(m.q || {})) if(okId(id)) q[id] = 1;
+    mis[l] = {t, q};
+  }
+  for(const [l, e] of Object.entries(o.eq || {})) if(okL(l) && Array.isArray(e)) eq[l] = [...new Set(e.filter(okId))].slice(0, 3);
+  for(const [l, v] of Object.entries(o.eqTs || {})) if(okL(l) && Number.isFinite(+v)) eqTs[l] = +v;
+  return {mis, eq, eqTs, inclQuiero:!!o.inclQuiero, liga:okL(o.liga) ? o.liga : null, ts:Number.isFinite(+o.ts) ? +o.ts : 0};
+}
+const hace = ts => { if(!ts) return 'de fecha desconocida'; const d = (Date.now() - ts) / 864e5; return d < 1/24 ? 'de hace un momento' : d < 1 ? 'de hace ' + Math.round(d*24) + ' h' : 'de hace ' + Math.round(d) + (Math.round(d) === 1 ? ' día' : ' días'); };
+let pendiente = null;
+async function abrirImport(o){
+  try{ await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]); }catch(e){}
+  const v = validarSync(o);
+  const d = $('#dlgImp');
+  if(!v){ $('#impCuerpo').innerHTML = '<p>El enlace o archivo no tiene marcas de Team GO válidas.</p><div class="fila"><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>'; d.showModal(); return; }
+  pendiente = v;
+  const nm = Object.values(v.mis).reduce((s, m) => s + Object.keys(m.t).length + Object.keys(m.q).length, 0);
+  const ne = Object.values(v.eq).filter(e => e.length).length;
+  $('#impCuerpo').innerHTML = `<p>Trae <b>${nm} marcas</b> y <b>${ne} equipo${ne === 1 ? '' : 's'}</b> (${hace(v.ts)}). Tus datos actuales son ${hace(st.ts)}.</p>
+    <p class="ley">«Combinar» junta tus ✓ y ★ con los que llegan; en cada liga se queda el equipo cambiado más recientemente. «Sustituir» borra lo de este dispositivo y pone lo que llega.</p>
+    <div class="fila"><button class="bp" type="button" data-e="imp" data-m="combinar">Combinar</button><button class="bs" type="button" data-e="imp" data-m="sustituir">Sustituir</button><button class="bs" type="button" data-e="imp" data-m="cancelar">Cancelar</button></div>`;
+  if(!d.open) d.showModal();
+}
+function aplicarEstado(v, modo){
+  if(modo === 'sustituir'){ st.mis = v.mis; st.eq = v.eq; st.eqTs = v.eqTs; st.inclQuiero = v.inclQuiero; if(v.liga && DATOS.ligas[v.liga]) st.liga = v.liga; }
+  else {
+    st.eqTs = st.eqTs || {};
+    for(const [l, m] of Object.entries(v.mis)){ const a = st.mis[l] = st.mis[l] || {t:{}, q:{}}; a.t = a.t || {}; a.q = a.q || {}; Object.assign(a.t, m.t); Object.assign(a.q, m.q); }
+    for(const [l, e] of Object.entries(v.eq)){
+      const tIn = v.eqTs[l] || v.ts || 0, tMe = st.eqTs[l] || st.ts || 0;
+      if(e.length && (tIn > tMe || !(st.eq[l] || []).length)){ st.eq[l] = e; st.eqTs[l] = tIn; }
+    }
+    if(v.ts > (st.ts || 0)) st.inclQuiero = v.inclQuiero;
+  }
+  eqFoto = JSON.stringify(st.eq || {});
+  memoS = {}; cacheM = {};
+}
+function aplicarImport(modo){
+  $('#dlgImp').close();
+  if(pendiente && modo !== 'cancelar'){ aplicarEstado(pendiente, modo); guardar(); toast(modo === 'sustituir' ? 'Marcas y equipos sustituidos.' : 'Marcas y equipos combinados.'); }
+  pendiente = null; pintar();
+}
+async function mirarHashSync(){
+  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)$/); if(!m) return false;
+  history.replaceState(null, '', location.pathname + location.search + '#' + (esEsc() ? pe.tab : (nav.vista || 'liga')));
+  try{ abrirImport(await descomprimir(m[1])); }catch(e){ toast('El enlace de sincronización no es válido.'); }
+  return true;
+}
+async function abrirSync(){
+  const d = $('#dlgSync');
+  $('#syncCuerpo').innerHTML = '<p class="cargando">Preparando el enlace…</p>';
+  if(!d.open) d.showModal();
+  let url = '', qr = '';
+  try{ url = await enlaceSync(); }catch(e){ $('#syncCuerpo').innerHTML = '<p>Este navegador no puede comprimir el enlace. Usa «Exportar archivo».</p>' + syncBotones(''); return; }
+  if(esEsc()){ try{ qr = QR.svg(url); }catch(e){ qr = '<p style="color:#000">El enlace es demasiado largo para un QR: usa «Copiar enlace».</p>'; } }
+  $('#syncCuerpo').innerHTML = (esEsc()
+      ? `<p>Escanea el código con la cámara del móvil y abre el enlace: el móvil te preguntará si combinar o sustituir. Para llevar lo del móvil al PC, en el móvil pulsa «Sincronizar» → «Enviar al PC».</p><div class="qr">${qr}</div>`
+      : `<p>Pulsa «Enviar al PC» y mándatelo por WhatsApp, Telegram o correo. Ábrelo en el PC y elige si combinar o sustituir.</p>`)
+    + `<textarea class="enl-sync" rows="3" readonly aria-label="Enlace de sincronización">${esc(url)}</textarea>` + syncBotones(url) + gistHTML();
+}
+function syncBotones(url){
+  return `<div class="fila">${url ? `${navigator.share ? `<button class="bp" type="button" data-e="compartir">${esEsc() ? 'Compartir' : 'Enviar al PC'}</button>` : ''}<button class="bs" type="button" data-e="copiar">Copiar enlace</button>` : ''}</div>
+    <div class="fila"><button class="bs" type="button" data-e="exportar">Exportar archivo</button><label class="bs" style="display:flex;align-items:center;justify-content:center">Importar archivo<input id="fSync" type="file" accept=".json,application/json" hidden></label><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
+}
+async function copiarEnlace(){ try{ await navigator.clipboard.writeText(await enlaceSync()); toast('Enlace copiado.'); }catch(e){ const t = $('.enl-sync'); if(t){ t.select(); document.execCommand('copy'); toast('Enlace copiado.'); } } }
+async function compartirEnlace(){ try{ await navigator.share({title:'Team GO: mis marcas y equipos', url:await enlaceSync()}); }catch(e){} }
+function exportarArchivo(){
+  const b = new Blob([JSON.stringify(paraSync(), null, 1)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'team-go-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+document.addEventListener('change', async ev => {
+  if(ev.target.id !== 'fSync') return;
+  const f = ev.target.files[0]; ev.target.value = ''; if(!f) return;
+  try{ if(f.size > 2e6) throw 0; $('#dlgSync').close(); abrirImport(JSON.parse(await f.text())); }catch(e){ toast('Ese archivo no es una copia de Team GO.'); }
+});
+/* Opcional (apartado «Avanzado»): Gist secreto de GitHub con un token de acceso fino con permiso solo de Gists.
+   El token se guarda en este navegador (localStorage) y nunca sale de aquí salvo hacia api.github.com. */
+let gist = {}; try{ gist = JSON.parse(localStorage.getItem(LSG)) || {}; }catch(e){}
+const guardarGist = () => { try{ localStorage.setItem(LSG, JSON.stringify(gist)); }catch(e){} };
+function gistHTML(){
+  return `<details class="caja pleg" style="margin-top:14px"><summary><h3>Avanzado: sincronización automática</h3></summary>
+    <p class="ley" style="margin-top:0">Opcional y desactivada por defecto. Guarda tus marcas en un Gist secreto de tu cuenta de GitHub: se descargan al abrir la app o volver a ella y se suben 2 s después de cada cambio; gana lo más reciente. Necesita un <b>token de acceso fino</b> con permiso solo de <b>Gists (lectura y escritura)</b>; lo explica el README. El token se queda en este navegador.</p>
+    <div class="ivs" style="grid-template-columns:1fr 1fr"><label>Token<input id="gTok" type="password" autocomplete="off" value="${gist.token ? '••••••••' : ''}"></label><label>Id del Gist (vacío: crear uno)<input id="gId" autocomplete="off" value="${esc(gist.id || '')}"></label></div>
+    <label class="conm" style="border:0;background:none;padding:0;margin-top:6px"><input type="checkbox" id="gOn"${gist.on ? ' checked' : ''}> Activar en este dispositivo</label>
+    <div class="fila"><button class="bp" type="button" data-e="gistGuardar">Guardar y sincronizar</button>${gist.token ? '<button class="bs" type="button" data-e="gistOlvidar">Olvidar el token</button>' : ''}</div>
+    <p class="ley" id="gEst" role="status">${esc(gist.est || '')}</p></details>`;
+}
+function estadoGist(t){ gist.est = t; guardarGist(); const el = $('#gEst'); if(el) el.textContent = t; }
+async function gistApi(metodo, ruta, cuerpo){
+  const r = await fetch('https://api.github.com' + ruta, {method:metodo, cache:'no-store',
+    headers:Object.assign({'Authorization':'Bearer ' + gist.token, 'Accept':'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'}, cuerpo ? {'Content-Type':'application/json'} : {}),
+    body:cuerpo ? JSON.stringify(cuerpo) : undefined});
+  if(!r.ok) throw new Error('GitHub respondió ' + r.status);
+  return r.json();
+}
+async function guardarGistForm(){
+  const tok = $('#gTok').value.trim(), id = $('#gId').value.trim();
+  if(tok && !/^•+$/.test(tok)) gist.token = tok;
+  gist.id = /^[a-f0-9]{20,40}$/i.test(id) ? id : (id ? gist.id : null);
+  gist.on = $('#gOn').checked; guardarGist();
+  if(!gist.on || !gist.token){ estadoGist(gist.on ? 'Falta el token.' : 'Desactivada.'); return; }
+  estadoGist('Sincronizando…');
+  if(gist.id) await bajarGist();
+  await subirGistYa();
+  const g = $('#gId'); if(g) g.value = gist.id || '';
+}
+async function bajarGist(){
+  if(!gist.on || !gist.token || !gist.id) return;
+  try{
+    const g = await gistApi('GET', '/gists/' + gist.id), f = g.files && g.files['team-go.json'];
+    if(!f){ estadoGist('El Gist no tiene team-go.json; se creará al subir.'); return; }
+    const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+    const v = validarSync(JSON.parse(txt));
+    if(v && v.ts > (st.ts || 0)){
+      aplicarEstado(v, 'sustituir'); st.ts = v.ts;
+      try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){}
+      pintar();
+    }
+    estadoGist('Comprobado a las ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}) + '.');
+  }catch(e){ estadoGist('No se ha podido descargar: ' + e.message); }
+}
+let gistT = 0;
+function subirGist(){ if(!gist.on || !gist.token) return; clearTimeout(gistT); gistT = setTimeout(subirGistYa, 2000); }
+async function subirGistYa(){
+  if(!gist.on || !gist.token) return;
+  const content = JSON.stringify(paraSync());
+  try{
+    if(!gist.id){ const g = await gistApi('POST', '/gists', {description:'Team GO: marcas y equipos', public:false, files:{'team-go.json':{content}}}); gist.id = g.id; guardarGist(); }
+    else await gistApi('PATCH', '/gists/' + gist.id, {files:{'team-go.json':{content}}});
+    estadoGist('Subido a las ' + new Date().toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'}) + '.');
+  }catch(e){ estadoGist('No se ha podido subir: ' + e.message); }
+}
+
 /* ───────── Arranque ───────── */
 if(st.tema) document.documentElement.dataset.theme = st.tema;
 if(!st.liga || !DATOS.ligas[st.liga]){
@@ -1266,7 +2785,17 @@ if(!st.liga || !DATOS.ligas[st.liga]){
   const act = LIGAS.find(l => DATOS.ligas[l.id] && estadoLiga(l.id, ahora).k === 'on') || LIGAS.find(l => DATOS.ligas[l.id] && estadoLiga(l.id, ahora).k === 'prox');
   st.liga = (act || LIGAS[0]).id;
 }
-pintarTema(); pintar(); conectarNube();
+pintarTema();
+pintar(); conectarNube();
+/* Escritorio y modo combate: cambio de diseño, avisos de datos nuevos, Gist y enlaces de sincronización. */
+MQ.addEventListener('change', () => { cajon(false); pintar(); });
+relojes();
+if(esEsc()){ cargarDex(); cargarMovs(); cargarLigaX(st.liga); }
+mirarHashSync();
+comprobarVersion(); bajarGist();
+setInterval(comprobarVersion, 30 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ comprobarVersion(); bajarGist(); } });
+window.addEventListener('hashchange', () => { if(/^#s=/.test(location.hash)) mirarHashSync(); });
 
 /* App instalable: el service worker guarda la página para abrirla sin conexión. */
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

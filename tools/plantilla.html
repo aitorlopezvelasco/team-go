@@ -2633,7 +2633,7 @@ document.addEventListener('input', ev => {
   if(t.id === 'gBus'){ resultadosGlobal(t.value); return; }
   if(t.id === 'cSeg'){ const v = +t.value; if(v >= 10 && v <= 120){ pe.timer = v; guardarPe(); } return; }
   if(t.id === 'bqLiga'){ bq.liga = t.value; pintar(); return; }
-  if(t.dataset && t.dataset.caram){ const v = Math.max(0, Math.floor(+t.value) || 0); CARAMS[t.dataset.caram] = v; try{ localStorage.setItem(LSCAR, JSON.stringify(CARAMS)); }catch(e){} clearTimeout(plS.h); plS.h = setTimeout(() => { const y = scrollY; pintar(); scrollTo(0, y); }, 600); return; }
+  if(t.dataset && t.dataset.caram){ const v = Math.max(0, Math.floor(+t.value) || 0); CARAMS[t.dataset.caram] = v; try{ localStorage.setItem(LSCAR, JSON.stringify(CARAMS)); }catch(e){} clearTimeout(plS.h); plS.h = setTimeout(() => { const y = scrollY, c = t.dataset.caram; pintar(); scrollTo(0, y); const n = document.querySelector('[data-caram="' + c + '"]'); if(n){ n.focus(); try{ n.setSelectionRange(n.value.length, n.value.length); }catch(e){} } }, 600); return; }
   if(t.id === 'ivUm'){ const v = +t.value; if(v >= 1 && v <= 4096){ pe.umbralIV = v; guardarPe(); $('#ivRes').innerHTML = ivResHTML(); } return; }
   if(t.id === 'ivEsp'){ ivS.n = t.value; const m = nombresDex().m[norm(t.value)]; ivS.id = m || null; $('#ivRes').innerHTML = ivResHTML(); return; }
   if(t.id === 'ivA' || t.id === 'ivD' || t.id === 'ivH'){ ivS[t.id.slice(2).toLowerCase()] = t.value; $('#ivRes').innerHTML = ivResHTML(); return; }
@@ -2662,7 +2662,6 @@ document.addEventListener('keydown', ev => {
   if(k === '?'){ ev.preventDefault(); abrirAyuda(); return; }
   if((k === 'r' || k === 'R') && hayNuevo){ actualizarAhora(); return; }
   if(!esEsc() && !combate) return;
-  if(esEsc() && !ev.shiftKey && /^[1-6]$/.test(k)){ location.hash = '#' + TABS_E[+k - 1][0]; return; }
   if(esEsc() && (k === 'E' || (k === 'e' && !combate))){ cajon(); return; }
   if(k === 'Escape'){ cajon(false); const s = $('#cSug'); if(s) s.innerHTML = ''; return; }
   if(!combate) return;
@@ -2717,7 +2716,6 @@ function abrirAyuda(){
   const f = (k, t) => `<dt>${k}</dt><dd>${t}</dd>`;
   $('#ayudaCuerpo').innerHTML = `<dl>
     ${f('<kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd>', 'Buscar Pokémon, movimientos o reclutas (en Combate, <kbd>/</kbd> va al campo del rival)')}
-    ${f('<kbd>1</kbd>–<kbd>6</kbd>', 'Combate, Qué buscar, Top 40, Team Rocket, Calendario y Mi plan')}
     ${f('<kbd>N</kbd>', 'Nuevo combate')}
     ${f('<kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd>', 'Rival 1, 2 o 3')}
     ${f('<kbd>Enter</kbd>', 'Elegir la primera sugerencia')}

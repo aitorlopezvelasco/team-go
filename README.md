@@ -95,7 +95,6 @@ node tools/test-sim.js
 | Tecla | Qué hace |
 |---|---|
 | <kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd> | Buscar Pokémon, movimientos o reclutas (en Combate, <kbd>/</kbd> va al campo del rival) |
-| <kbd>1</kbd>–<kbd>5</kbd> | Combate, Qué buscar, Top 40, Team Rocket, Calendario |
 | <kbd>N</kbd> | Nuevo combate |
 | <kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd> | Rival 1, 2 o 3 |
 | <kbd>S</kbd> | Rival oscuro / normal |

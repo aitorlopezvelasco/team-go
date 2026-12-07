@@ -177,3 +177,24 @@ En el navegador de cada dispositivo (`localStorage`: `teamgo.v1` para marcas y e
 ## Aviso
 
 GitHub desactiva las tareas programadas de un repositorio público tras 60 días sin actividad. Esta tarea guarda un commit cada semana, lo que debería mantenerla activa. Si un día deja de actualizarse, entra en *Actions* y vuelve a activarla.
+
+## Mi colección real (pogo-scan)
+
+Si usas la herramienta `pogo-scan`, su botón «Exportar para la web team-go» genera `mis_pokemon.json` con cada ejemplar que tienes (IV, nivel y puesto en Super, Ultra y Master). En la app: **Sincronizar → Importar archivo** y elige ese archivo.
+
+- Marca «Tengo» en todas las ligas donde esté cada especie.
+- Cada Pokémon del Top 40 muestra tu mejor ejemplar: puesto entre las 4096 combinaciones de IV, IV y % del máximo.
+- El simulador de combate usa los IV reales de tu mejor ejemplar en vez de los IV por defecto de PvPoke.
+
+Los datos se guardan solo en este navegador (`localStorage`, clave `teamgo.col`) y no se sincronizan por enlace ni Gist.
+
+### Mi plan (pestaña 6)
+
+Con la colección importada, la pestaña **Mi plan** recorre el Top 40 de la liga elegida y, para cada Pokémon, mira tus ejemplares de su línea (él mismo y sus preevoluciones) con el puesto que tendrían en esa liga al tope de PC:
+
+- **✓ Listo**: ya tienes uno bueno y a su nivel.
+- **Subir**: tienes uno bueno por debajo del nivel que le cabe; muestra el polvo estelar necesario.
+- **Evolucionar**: el mejor ejemplar es de una preevolución; muestra los caramelos de evolución (y objetos) y cuántos te faltan según lo que apuntes.
+- **Buscar**: no hay ninguno bueno; muestra tu mejor puesto y los IV ideales.
+
+«Bueno» = puesto 500 o mejor de 4096 (se cambia en *Qué buscar → Comprobador de IVs*). Los caramelos de cada línea los apuntas tú (clave `teamgo.carams`). Los caramelos de subir de nivel no se calculan. Los costes de evolución llegan en `mis_pokemon.json` (campo `evo`).

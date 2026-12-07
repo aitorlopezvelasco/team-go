@@ -137,6 +137,12 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .pk .mov{margin-top:3px;font-size:13.5px;line-height:1.3}
 .pk .mov b{font-weight:700}
 .pk .nt{margin-top:2px;font-size:12px;line-height:1.3;color:var(--tinta2)}
+.pk .mej{margin-top:3px;font-size:12px;font-weight:600;color:var(--tinta)}
+.pl-ok,.pl-sub,.pl-evo,.pl-bus{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;font-size:12px;color:#fff}
+.pl-ok{background:#2e8b57}.pl-sub{background:#c77d00}.pl-evo{background:#3a6fd8}.pl-bus{background:#8a4fbf}
+.carams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.carams label{display:flex;flex-direction:column;font-size:12px;gap:2px}
+.carams input{height:32px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);color:var(--tinta);padding:0 6px}
 .pri{font-weight:700;color:var(--tinta)}
 .pri.p0{color:var(--mal)} .pri.p1{color:var(--aviso)}
 .tq{display:flex;gap:5px}
@@ -849,8 +855,9 @@ function nivelMax(s, iv, cp, tope){
 }
 /* Estadísticas de combate con los IVs por defecto de PvPoke para el límite de PC.
    esp: fila de la pokédex en forma de objeto {id, s:[atk,def,ps], tg, iv:[iv1500, iv2500]}. */
-function statsPvP(esp, cp){
-  let d = cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null;
+function statsPvP(esp, cp, ivReal){
+  /* ivReal = [nivel, atq, def, ps] de un ejemplar tuyo (importado de pogo-scan); si no, los IV por defecto de PvPoke. */
+  let d = ivReal || (cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null);
   if(!d || !d[0]){
     if(cp >= 10000) d = [50, 15, 15, 15];
     else { const n = nivelMax(esp.s, [15,15,15], cp, 50) || {lv:1}; d = [n.lv, 15, 15, 15]; }
@@ -860,8 +867,8 @@ function statsPvP(esp, cp){
     cp:calcCP(esp.s, [d[1], d[2], d[3]], cpm), osc:(esp.tg || []).includes('shadow') || /_shadow$/.test(esp.id)};
 }
 /* Luchador listo para simular: {n, t, atk, def, hp, osc, f (rápido), c (cargados)}; los movimientos en el formato de la app. */
-function luchador(esp, cp, f, cs, MOVS, oscForzado){
-  const st = statsPvP(esp, cp);
+function luchador(esp, cp, f, cs, MOVS, oscForzado, ivReal){
+  const st = statsPvP(esp, cp, ivReal);
   const osc = oscForzado == null ? st.osc : !!oscForzado;
   return {id:esp.id, n:esp.n, t:esp.t, atk:st.atk, def:st.def, hp:st.hp, lv:st.lv, cp:st.cp, osc,
     f:Object.assign({id:f}, MOVS[f]), c:cs.filter(id => MOVS[id]).map(id => Object.assign({id}, MOVS[id]))};
@@ -1119,6 +1126,52 @@ const pokes = () => (DATOS.ligas[st.liga] || []);
 const porId = id => pokes().find(p => p.id === id);
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
 const tengo = id => !!mis().t[id], quiero = id => !!mis().q[id];
+/* ───────── Mi colección real (pogo-scan): ejemplares con IV y puesto por liga ─────────
+   COL.por[id] = [{u, iv:[atq,def,ps], pc, lv, l:{great|ultra|master:{r:puesto, p:% del máximo, lv, cp}}}]
+   Se guarda aparte de las marcas (clave propia) para no inflar `st`, que se escribe en cada clic. */
+const LSC = 'teamgo.col';
+let COL = {por:{}, ts:0, n:0, evo:{}};
+try{ const c = JSON.parse(localStorage.getItem(LSC)); if(c && c.por) COL = c; }catch(e){}
+const capLiga = () => { const c = liga().cp; return c <= 1500 ? 'great' : c <= 2500 ? 'ultra' : 'master'; };
+function mejorDe(id){
+  const L = COL.por[id]; if(!L || !L.length) return null;
+  const k = capLiga();
+  return L.reduce((m, x) => !m || x.l[k].r < m.l[k].r ? x : m, null);
+}
+function badgeCol(id){
+  const m = mejorDe(id); if(!m) return '';
+  const x = m.l[capLiga()], n = COL.por[id].length;
+  return `<div class="mej" title="Tu mejor ejemplar en esta liga, de ${n}: puesto ${x.r} de 4096 por producto de estadísticas">🏅 puesto ${x.r} · IV ${m.iv.join('/')} · ${x.p}%${n > 1 ? ' · ' + n + ' ej.' : ''}</div>`;
+}
+async function importarColeccion(o){
+  try{ await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]); }catch(e){}   /* sin el pokedex solo se conocen los ids del top 40 */
+  const con = idsConocidos(), por = {}; let n = 0, ign = 0;
+  for(const e of (o.pokemon || [])){
+    const okIv = Array.isArray(e.iv) && e.iv.length === 3 && e.iv.every(v => Number.isInteger(v) && v >= 0 && v <= 15);
+    const L = e.ligas || {}, okL = ['great', 'ultra', 'master'].every(k => L[k] && Number.isFinite(+L[k].r) && Number.isFinite(+L[k].lv));
+    if(typeof e.id !== 'string' || !/^[a-z0-9_]{1,60}$/.test(e.id) || !con.has(e.id) || !okIv || !okL){ ign++; continue; }
+    const l = {}; for(const k of ['great', 'ultra', 'master']) l[k] = {r:+L[k].r, p:+L[k].p, lv:+L[k].lv, cp:+L[k].cp};
+    (por[e.id] = por[e.id] || []).push({u:String(e.uid || ''), iv:e.iv, pc:+e.pc || 0, lv:e.lv == null ? null : +e.lv, l});
+    n++;
+  }
+  const evo = {};
+  for(const id in (o.evo || {})){
+    if(!/^[a-z0-9_]{1,60}$/.test(id) || !Array.isArray(o.evo[id])) continue;
+    evo[id] = o.evo[id].filter(x => Array.isArray(x) && /^[a-z0-9_]{1,60}$/.test(x[0]) && Number.isFinite(+x[1]))
+      .map(x => [x[0], +x[1], (Array.isArray(x[2]) ? x[2] : []).map(String).slice(0, 4)]);
+  }
+  COL = {por, ts:Date.now(), n, evo};
+  try{ localStorage.setItem(LSC, JSON.stringify(COL)); }catch(err){ toast('Colección importada, pero no cabe en este navegador.'); }
+  let marcadas = 0;
+  for(const L of LIGAS){
+    const P = DATOS.ligas[L.id]; if(!P) continue;
+    const m = st.mis[L.id] = st.mis[L.id] || {t:{}, q:{}}; m.t = m.t || {};
+    for(const p of P) if(por[p.id] && !m.t[p.id]){ m.t[p.id] = 1; marcadas++; }
+  }
+  memoS = {}; cacheM = {}; memoSim.clear();
+  guardar(); pintar();
+  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas.`);
+}
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('v'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('v'), 2600); }
 
 /* ───────── Calendario ───────── */
@@ -1316,6 +1369,7 @@ function fila(p, i){
       <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
       <div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>
       <div class="nt"><span class="pri ${pr.c}">${pr.t}</span>${notas.length ? ' · ' + esc(notas.join(' · ')) : ''}</div>
+      ${badgeCol(p.id)}
     </div>
     <div class="tq">
       <button class="tg" type="button" data-act="tengo" data-id="${p.id}" aria-pressed="${tengo(p.id)}" aria-label="Lo tengo: ${esc(p.n)}">✓<small>Tengo</small></button>
@@ -1916,7 +1970,10 @@ function ponerRival(id){
   const i = $('#cBus'); if(i){ i.value = ''; $('#cSug').innerHTML = ''; if(esEsc()) i.blur(); }
 }
 function trio(){ const s = situacion(); return (s.ev ? s.ev.orden : s.manual).filter(Boolean); }
-function luchMio(p){ const e = EX.esp[p.id]; return e ? luchador(e, liga().cp, p.f, p.c, MOVSX()) : null; }
+function luchMio(p){
+  const e = EX.esp[p.id], m = mejorDe(p.id);
+  return e ? luchador(e, liga().cp, p.f, p.c, MOVSX(), undefined, m ? [m.l[capLiga()].lv, ...m.iv] : null) : null;
+}
 function luchRiv(r){ const e = r && EX.esp[r.id]; return e && r.f ? luchador(e, liga().cp, r.f, r.c, MOVSX()) : null; }
 const memoSim = new Map();
 function simM(A, B, eA, eB){
@@ -2338,6 +2395,95 @@ function panelBuscar(){
     <div class="caja"><h3>Eventos de esta semana</h3>${eventosHTML()}</div>`;
 }
 
+/* ───────── Mi plan: qué subir, qué evolucionar y qué buscar para cada liga ─────────
+   Para cada Pokémon del top 40 de la liga elegida mira tus ejemplares de su línea (él mismo y sus
+   preevoluciones, con los IV de pogo-scan) y calcula el puesto que tendría en esa liga con el tope de PC.
+   Coste de subir: polvo estelar por nivel (GameMaster). Los caramelos de subir no se calculan:
+   los costes de la tabla del juego no son fiables en esta copia. Caramelos de evolución: los apuntas tú. */
+const POLVO = [200,200,400,400,600,600,800,800,1000,1000,1300,1300,1600,1600,1900,1900,2200,2200,2500,2500,3000,3000,3500,3500,4000,4000,4500,4500,5000,5000,6000,6000,7000,7000,8000,8000,9000,9000,10000,10000,11000,11000,12000,12000,13000,13000,14000,14000,15000];
+const LSCAR = 'teamgo.carams';
+let CARAMS = {};
+try{ const c = JSON.parse(localStorage.getItem(LSCAR)); if(c && typeof c === 'object') CARAMS = c; }catch(e){}
+let plS = {ocultarListos:false};
+const memoRango = new Map();
+function rangoDe(e, cp, iv){
+  const k = e.id + '|' + cp; let m = memoRango.get(k);
+  if(!m){ m = new Map(); tablaIV(e, cp).forEach((x, i) => m.set(x.a + ',' + x.d + ',' + x.h, i)); memoRango.set(k, m); }
+  const i = m.get(iv.join(','));
+  return i == null ? null : {r:i + 1, x:tablaIV(e, cp)[i], mejor:tablaIV(e, cp)[0]};
+}
+function polvoSubir(l0, l1){
+  if(l0 == null || l1 == null) return null;
+  let t = 0;
+  for(let l = l0; l < l1 - 1e-9; l += 0.5) t += POLVO[Math.max(0, Math.min(POLVO.length - 1, Math.floor(l) - 1))];
+  return t;
+}
+function planFila(p, cp){
+  const e = EX.esp[p.id]; if(!e) return null;
+  if(esOscuro(p.id)) return {p, k:'osc'};
+  const cad = cadena(p.id), mejores = [];
+  cad.forEach((id, paso) => {
+    for(const s of (COL.por[id] || [])){
+      const R = rangoDe(e, cp, s.iv); if(!R) continue;
+      mejores.push({s, id, paso, R});
+    }
+  });
+  mejores.sort((a, b) => a.R.r - b.R.r || a.paso - b.paso);
+  const m = mejores[0], um = pe.umbralIV;
+  if(!m) return {p, k:'buscar', mejor:tablaIV(e, cp)[0]};
+  if(m.R.r > um) return {p, k:'buscar', mejor:tablaIV(e, cp)[0], mio:m};
+  const lvObj = m.R.x.lv, lvAct = m.s.lv;
+  if(m.paso === 0){
+    const falta = lvAct != null && lvAct < lvObj - 1e-9;
+    return {p, k:falta ? 'subir' : 'listo', m, lvObj, polvo:falta ? polvoSubir(lvAct, lvObj) : 0};
+  }
+  // evolucionar: camino m.id -> ... -> p.id
+  const camino = []; let cost = 0, items = [], ok = true;
+  for(let j = cad.indexOf(m.id); j > 0; j--){
+    const t = ((COL.evo || {})[cad[j]] || []).find(x => x[0] === cad[j - 1]);
+    if(!t){ ok = false; break; }
+    camino.push({de:cad[j], a:cad[j - 1], c:t[1], o:t[2]}); cost += t[1]; items = items.concat(t[2]);
+  }
+  const raiz = cad[cad.length - 1];
+  return {p, k:'evolucionar', m, lvObj, camino, cost:ok ? cost : null, items, raiz,
+    polvo:polvoSubir(Math.max(m.s.lv || 1, 1), lvObj)};
+}
+const kfmt = n => n == null ? '?' : Math.round(n).toLocaleString('es-ES');
+function planHTML(){
+  if(!EX.dex) return '<div class="cargando">Cargando la pokédex…</div>';
+  if(!COL.n) return '<p class="ley">Importa tu colección (Actualizar datos → Importar archivo) para ver tu plan.</p>';
+  const cp = liga().cp > 1500 && liga().cp <= 2500 ? 2500 : liga().cp <= 1500 ? 1500 : 99999;
+  const filas = pokes().map((p, i) => ({i, f:planFila(p, cp)})).filter(x => x.f);
+  const cuenta = k => filas.filter(x => x.f.k === k).length;
+  const mostrar = filas.filter(x => !(plS.ocultarListos && x.f.k === 'listo'));
+  const lv = x => String(x).replace('.', ',') + (x > 40 ? ' XL' : '');
+  const nom = id => (EX.esp[id] || {n:id}).n;
+  const fila = x => {
+    const f = x.f, p = f.p;
+    let accion = '', coste = '';
+    if(f.k === 'listo') accion = `<span class="pl-ok">✓ Listo</span> <small>puesto ${f.m.R.r} · nivel ${lv(f.lvObj)}</small>`;
+    else if(f.k === 'subir'){ accion = `<span class="pl-sub">Subir</span> <small>de nivel ${lv(f.m.s.lv)} a ${lv(f.lvObj)} · puesto ${f.m.R.r}</small>`; coste = `${kfmt(f.polvo)} polvo${f.lvObj > 40 ? ' + XL' : ''}`; }
+    else if(f.k === 'evolucionar'){
+      const car = +CARAMS[f.raiz] || 0, falta = f.cost == null ? null : Math.max(0, f.cost - car);
+      accion = `<span class="pl-evo">Evolucionar</span> <small>tu ${esc(nom(f.m.id))} ${f.m.s.iv.join('/')} → ${esc(p.n)}: puesto ${f.m.R.r}, nivel ${lv(f.lvObj)}</small>`;
+      coste = `${f.cost == null ? '? caramelos' : f.cost + ' caramelos' + (falta ? ' <b>(faltan ' + falta + ')</b>' : ' ✓')}${f.items.length ? '<br><small>' + esc(f.items.join(', ')) + '</small>' : ''}<br><small>+ ${kfmt(f.polvo)} polvo</small>`;
+    } else if(f.k === 'osc') accion = '<span class="pl-bus">Oscuro</span> <small>solo en Team GO Rocket</small>';
+    else accion = `<span class="pl-bus">Buscar</span> <small>${f.mio ? 'tu mejor es el puesto ' + f.mio.R.r + ' (' + f.mio.s.iv.join('/') + ')' : 'no tienes ninguno de su línea'} · ideal ${f.mejor.a}/${f.mejor.d}/${f.mejor.h}</small>`;
+    return `<tr><td>${x.i + 1}</td><td><b data-ficha="${esc(p.id)}">${esc(p.n)}</b></td><td>${accion}</td><td>${coste}</td></tr>`;
+  };
+  const raices = [...new Set(filas.filter(x => x.f.k === 'evolucionar').map(x => x.f.raiz))];
+  return `<div class="caja"><h3>Resumen · ${esc(liga().n)}</h3>
+    <p>✓ ${cuenta('listo')} listos · ${cuenta('subir')} por subir · ${cuenta('evolucionar')} por evolucionar · ${cuenta('buscar') + cuenta('osc')} por buscar</p>
+    <label class="conm" style="border:0;background:none;padding:0"><input type="checkbox" id="plListos"${plS.ocultarListos ? ' checked' : ''}> Ocultar los que ya están listos</label>
+    <p class="ley">«Bueno» = puesto ${pe.umbralIV} o mejor entre 4096 combinaciones de IV (se cambia en Qué buscar → Comprobador de IVs).</p></div>
+    ${raices.length ? `<div class="caja"><h3>Tus caramelos</h3><p class="ley">Apunta los que tienes de cada línea; el plan te dice cuántos te faltan.</p><div class="carams">${raices.map(r => `<label>${esc(nom(r))}<input type="number" min="0" inputmode="numeric" data-caram="${esc(r)}" value="${+CARAMS[r] || ''}" placeholder="0"></label>`).join('')}</div></div>` : ''}
+    <div class="caja" style="overflow:auto"><table class="tabla"><thead><tr><th>#</th><th>Pokémon</th><th>Qué hacer</th><th>Coste</th></tr></thead><tbody>${mostrar.map(fila).join('')}</tbody></table></div>`;
+}
+function panelPlan(){
+  cargarDex();
+  return `<h2>Mi plan · ${esc(liga().n)}</h2><p class="sub">Con tus ejemplares reales: qué ya tienes bien, qué subir de nivel, qué evolucionar y qué te falta por cazar. Cambia de liga arriba.</p>${planHTML()}`;
+}
+
 /* ───────── Calendario ───────── */
 function panelCalendario(){
   const ahora = Date.now();
@@ -2372,8 +2518,8 @@ function ganarleHTML(l){
 }
 
 /* ───────── Escritorio: pintado ───────── */
-const TABS_E = [['combate', 'Combate'], ['buscar', 'Qué buscar'], ['top', 'Top 40'], ['rocket', 'Team Rocket'], ['calendario', 'Calendario']];
-const HASH_E = {combate:'combate', buscar:'buscar', top:'top', meta:'top', 'mis-pokemon':'top', rocket:'rocket', calendario:'calendario', liga:'combate', equipo:'combate', guia:'combate'};
+const TABS_E = [['combate', 'Combate'], ['buscar', 'Qué buscar'], ['top', 'Top 40'], ['rocket', 'Team Rocket'], ['calendario', 'Calendario'], ['plan', 'Mi plan']];
+const HASH_E = {combate:'combate', buscar:'buscar', top:'top', meta:'top', 'mis-pokemon':'top', rocket:'rocket', calendario:'calendario', plan:'plan', liga:'combate', equipo:'combate', guia:'combate'};
 function tabE(){
   const t = HASH_E[location.hash.slice(1)];
   if(t){ if(pe.tab !== t){ pe.tab = t; guardarPe(); } return t; }
@@ -2406,6 +2552,7 @@ function izqHTML(){
 function panelTab(t){
   if(t === 'combate') return panelCombate();
   if(t === 'buscar') return panelBuscar();
+  if(t === 'plan') return panelPlan();
   if(t === 'top') return `<h2>Top 40 · ${esc(liga().n)}</h2><p class="sub">Meta de PvPoke del ${esc(DATOS.fecha.split('-').reverse().join('/'))}. Pulsa una fila para ver su ficha a la derecha.</p>` + vistaTop();
   if(t === 'rocket') return vistaRocket();
   return panelCalendario();
@@ -2451,6 +2598,7 @@ function cajon(abrir){
 VISTAS.combate = () => `<h2>Modo combate</h2><p class="sub">Escribe el rival y verás si tus tres le ganan, a quién cambiar y si escudar. Funciona mejor en el ordenador.</p>` + panelCombate();
 VISTAS.buscar = () => panelBuscar();
 VISTAS.calendario = () => panelCalendario();
+VISTAS.plan = () => panelPlan();
 
 /* ───────── Eventos de escritorio, combate y buscador ───────── */
 document.addEventListener('click', ev => {
@@ -2485,6 +2633,7 @@ document.addEventListener('input', ev => {
   if(t.id === 'gBus'){ resultadosGlobal(t.value); return; }
   if(t.id === 'cSeg'){ const v = +t.value; if(v >= 10 && v <= 120){ pe.timer = v; guardarPe(); } return; }
   if(t.id === 'bqLiga'){ bq.liga = t.value; pintar(); return; }
+  if(t.dataset && t.dataset.caram){ const v = Math.max(0, Math.floor(+t.value) || 0); CARAMS[t.dataset.caram] = v; try{ localStorage.setItem(LSCAR, JSON.stringify(CARAMS)); }catch(e){} clearTimeout(plS.h); plS.h = setTimeout(() => { const y = scrollY; pintar(); scrollTo(0, y); }, 600); return; }
   if(t.id === 'ivUm'){ const v = +t.value; if(v >= 1 && v <= 4096){ pe.umbralIV = v; guardarPe(); $('#ivRes').innerHTML = ivResHTML(); } return; }
   if(t.id === 'ivEsp'){ ivS.n = t.value; const m = nombresDex().m[norm(t.value)]; ivS.id = m || null; $('#ivRes').innerHTML = ivResHTML(); return; }
   if(t.id === 'ivA' || t.id === 'ivD' || t.id === 'ivH'){ ivS[t.id.slice(2).toLowerCase()] = t.value; $('#ivRes').innerHTML = ivResHTML(); return; }
@@ -2513,7 +2662,7 @@ document.addEventListener('keydown', ev => {
   if(k === '?'){ ev.preventDefault(); abrirAyuda(); return; }
   if((k === 'r' || k === 'R') && hayNuevo){ actualizarAhora(); return; }
   if(!esEsc() && !combate) return;
-  if(esEsc() && !ev.shiftKey && /^[1-5]$/.test(k)){ location.hash = '#' + TABS_E[+k - 1][0]; return; }
+  if(esEsc() && !ev.shiftKey && /^[1-6]$/.test(k)){ location.hash = '#' + TABS_E[+k - 1][0]; return; }
   if(esEsc() && (k === 'E' || (k === 'e' && !combate))){ cajon(); return; }
   if(k === 'Escape'){ cajon(false); const s = $('#cSug'); if(s) s.innerHTML = ''; return; }
   if(!combate) return;
@@ -2568,7 +2717,7 @@ function abrirAyuda(){
   const f = (k, t) => `<dt>${k}</dt><dd>${t}</dd>`;
   $('#ayudaCuerpo').innerHTML = `<dl>
     ${f('<kbd>/</kbd> o <kbd>Ctrl</kbd>+<kbd>K</kbd>', 'Buscar Pokémon, movimientos o reclutas (en Combate, <kbd>/</kbd> va al campo del rival)')}
-    ${f('<kbd>1</kbd>–<kbd>5</kbd>', 'Combate, Qué buscar, Top 40, Team Rocket y Calendario')}
+    ${f('<kbd>1</kbd>–<kbd>6</kbd>', 'Combate, Qué buscar, Top 40, Team Rocket, Calendario y Mi plan')}
     ${f('<kbd>N</kbd>', 'Nuevo combate')}
     ${f('<kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd>', 'Rival 1, 2 o 3')}
     ${f('<kbd>Enter</kbd>', 'Elegir la primera sugerencia')}
@@ -2708,7 +2857,7 @@ async function abrirSync(){
 }
 function syncBotones(url){
   return `<div class="fila">${url ? `${navigator.share ? `<button class="bp" type="button" data-e="compartir">${esEsc() ? 'Compartir' : 'Enviar al PC'}</button>` : ''}<button class="bs" type="button" data-e="copiar">Copiar enlace</button>` : ''}</div>
-    <div class="fila"><button class="bs" type="button" data-e="exportar">Exportar archivo</button><label class="bs" style="display:flex;align-items:center;justify-content:center">Importar archivo<input id="fSync" type="file" accept=".json,application/json" hidden></label><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
+    <div class="fila"><button class="bs" type="button" data-e="exportar">Exportar archivo</button><label class="bs" style="display:flex;align-items:center;justify-content:center">Importar archivo (marcas o colección)<input id="fSync" type="file" accept=".json,application/json" hidden></label><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
 }
 async function copiarEnlace(){ try{ await navigator.clipboard.writeText(await enlaceSync()); toast('Enlace copiado.'); }catch(e){ const t = $('.enl-sync'); if(t){ t.select(); document.execCommand('copy'); toast('Enlace copiado.'); } } }
 async function compartirEnlace(){ try{ await navigator.share({title:'Team GO: mis marcas y equipos', url:await enlaceSync()}); }catch(e){} }
@@ -2718,9 +2867,16 @@ function exportarArchivo(){
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 document.addEventListener('change', async ev => {
+  if(ev.target.id === 'plListos'){ plS.ocultarListos = ev.target.checked; pintar(); return; }
   if(ev.target.id !== 'fSync') return;
   const f = ev.target.files[0]; ev.target.value = ''; if(!f) return;
-  try{ if(f.size > 2e6) throw 0; $('#dlgSync').close(); abrirImport(JSON.parse(await f.text())); }catch(e){ toast('Ese archivo no es una copia de Team GO.'); }
+  try{
+    if(f.size > 2e6) throw 0;
+    const o = JSON.parse(await f.text());
+    $('#dlgSync').close();
+    if(o && Array.isArray(o.pokemon) && o.v === 1) importarColeccion(o);     /* mis_pokemon.json de pogo-scan */
+    else abrirImport(o);
+  }catch(e){ toast('Ese archivo no es una copia de Team GO ni una colección de pogo-scan.'); }
 });
 /* Opcional (apartado «Avanzado»): Gist secreto de GitHub con un token de acceso fino con permiso solo de Gists.
    El token se guarda en este navegador (localStorage) y nunca sale de aquí salvo hacia api.github.com. */

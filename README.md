@@ -90,9 +90,9 @@ En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, 
 
 1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB; en Windows, `winget install Genymobile.scrcpy` y luego `scrcpy`).
 2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
-3. La primera vez, pulsa «Ajustar recuadros» y arrastra sobre la miniatura un recuadro encima del cuadro blanco de arriba a la derecha (nombre, PC, Poké Balls y escudos del rival). Después «Marcar el tuyo» y lo mismo con el de la izquierda. Se guarda en el navegador (`teamgo.captura`).
+3. Los dos cuadros blancos de arriba (tuyo a la izquierda, del rival a la derecha) se buscan solos en cada lectura: filas claras y poco saturadas en el 30 % de arriba, descartando la barra de título de la ventana. Si alguno no cuadra, «Ajustar recuadros» permite marcarlo a mano (se guarda en `teamgo.captura`) y «Volver a buscarlos solos» lo deshace.
 
-Cada 0,6 s se recortan los dos cuadros. El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Los escudos se cuentan por color: hexágonos rosas = escudos que quedan. Con dos lecturas iguales seguidas:
+Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). Si el nombre sale exacto se aplica a la primera; si no, hacen falta dos lecturas iguales. El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Los escudos se cuentan por color: hexágonos rosas = escudos que quedan. Con dos lecturas iguales seguidas:
 
 - El rival va al primer hueco libre, o salta a su hueco si ya había salido. Si los tres están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate.
 - Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que te quede una Poké Ball menos, que es que el anterior ha caído).

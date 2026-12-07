@@ -137,6 +137,7 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .pk .mov{margin-top:3px;font-size:13.5px;line-height:1.3}
 .pk .mov b{font-weight:700}
 .pk .nt{margin-top:2px;font-size:12px;line-height:1.3;color:var(--tinta2)}
+.pk .mej{margin-top:3px;font-size:12px;font-weight:600;color:var(--tinta)}
 .pri{font-weight:700;color:var(--tinta)}
 .pri.p0{color:var(--mal)} .pri.p1{color:var(--aviso)}
 .tq{display:flex;gap:5px}
@@ -849,8 +850,9 @@ function nivelMax(s, iv, cp, tope){
 }
 /* Estadísticas de combate con los IVs por defecto de PvPoke para el límite de PC.
    esp: fila de la pokédex en forma de objeto {id, s:[atk,def,ps], tg, iv:[iv1500, iv2500]}. */
-function statsPvP(esp, cp){
-  let d = cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null;
+function statsPvP(esp, cp, ivReal){
+  /* ivReal = [nivel, atq, def, ps] de un ejemplar tuyo (importado de pogo-scan); si no, los IV por defecto de PvPoke. */
+  let d = ivReal || (cp <= 1500 ? esp.iv && esp.iv[0] : cp <= 2500 ? esp.iv && esp.iv[1] : null);
   if(!d || !d[0]){
     if(cp >= 10000) d = [50, 15, 15, 15];
     else { const n = nivelMax(esp.s, [15,15,15], cp, 50) || {lv:1}; d = [n.lv, 15, 15, 15]; }
@@ -860,8 +862,8 @@ function statsPvP(esp, cp){
     cp:calcCP(esp.s, [d[1], d[2], d[3]], cpm), osc:(esp.tg || []).includes('shadow') || /_shadow$/.test(esp.id)};
 }
 /* Luchador listo para simular: {n, t, atk, def, hp, osc, f (rápido), c (cargados)}; los movimientos en el formato de la app. */
-function luchador(esp, cp, f, cs, MOVS, oscForzado){
-  const st = statsPvP(esp, cp);
+function luchador(esp, cp, f, cs, MOVS, oscForzado, ivReal){
+  const st = statsPvP(esp, cp, ivReal);
   const osc = oscForzado == null ? st.osc : !!oscForzado;
   return {id:esp.id, n:esp.n, t:esp.t, atk:st.atk, def:st.def, hp:st.hp, lv:st.lv, cp:st.cp, osc,
     f:Object.assign({id:f}, MOVS[f]), c:cs.filter(id => MOVS[id]).map(id => Object.assign({id}, MOVS[id]))};
@@ -1119,6 +1121,46 @@ const pokes = () => (DATOS.ligas[st.liga] || []);
 const porId = id => pokes().find(p => p.id === id);
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
 const tengo = id => !!mis().t[id], quiero = id => !!mis().q[id];
+/* ───────── Mi colección real (pogo-scan): ejemplares con IV y puesto por liga ─────────
+   COL.por[id] = [{u, iv:[atq,def,ps], pc, lv, l:{great|ultra|master:{r:puesto, p:% del máximo, lv, cp}}}]
+   Se guarda aparte de las marcas (clave propia) para no inflar `st`, que se escribe en cada clic. */
+const LSC = 'teamgo.col';
+let COL = {por:{}, ts:0, n:0};
+try{ const c = JSON.parse(localStorage.getItem(LSC)); if(c && c.por) COL = c; }catch(e){}
+const capLiga = () => { const c = liga().cp; return c <= 1500 ? 'great' : c <= 2500 ? 'ultra' : 'master'; };
+function mejorDe(id){
+  const L = COL.por[id]; if(!L || !L.length) return null;
+  const k = capLiga();
+  return L.reduce((m, x) => !m || x.l[k].r < m.l[k].r ? x : m, null);
+}
+function badgeCol(id){
+  const m = mejorDe(id); if(!m) return '';
+  const x = m.l[capLiga()], n = COL.por[id].length;
+  return `<div class="mej" title="Tu mejor ejemplar en esta liga, de ${n}: puesto ${x.r} de 4096 por producto de estadísticas">🏅 puesto ${x.r} · IV ${m.iv.join('/')} · ${x.p}%${n > 1 ? ' · ' + n + ' ej.' : ''}</div>`;
+}
+async function importarColeccion(o){
+  try{ await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]); }catch(e){}   /* sin el pokedex solo se conocen los ids del top 40 */
+  const con = idsConocidos(), por = {}; let n = 0, ign = 0;
+  for(const e of (o.pokemon || [])){
+    const okIv = Array.isArray(e.iv) && e.iv.length === 3 && e.iv.every(v => Number.isInteger(v) && v >= 0 && v <= 15);
+    const L = e.ligas || {}, okL = ['great', 'ultra', 'master'].every(k => L[k] && Number.isFinite(+L[k].r) && Number.isFinite(+L[k].lv));
+    if(typeof e.id !== 'string' || !/^[a-z0-9_]{1,60}$/.test(e.id) || !con.has(e.id) || !okIv || !okL){ ign++; continue; }
+    const l = {}; for(const k of ['great', 'ultra', 'master']) l[k] = {r:+L[k].r, p:+L[k].p, lv:+L[k].lv, cp:+L[k].cp};
+    (por[e.id] = por[e.id] || []).push({u:String(e.uid || ''), iv:e.iv, pc:+e.pc || 0, lv:e.lv == null ? null : +e.lv, l});
+    n++;
+  }
+  COL = {por, ts:Date.now(), n};
+  try{ localStorage.setItem(LSC, JSON.stringify(COL)); }catch(err){ toast('Colección importada, pero no cabe en este navegador.'); }
+  let marcadas = 0;
+  for(const L of LIGAS){
+    const P = DATOS.ligas[L.id]; if(!P) continue;
+    const m = st.mis[L.id] = st.mis[L.id] || {t:{}, q:{}}; m.t = m.t || {};
+    for(const p of P) if(por[p.id] && !m.t[p.id]){ m.t[p.id] = 1; marcadas++; }
+  }
+  memoS = {}; cacheM = {}; memoSim.clear();
+  guardar(); pintar();
+  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas.`);
+}
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('v'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('v'), 2600); }
 
 /* ───────── Calendario ───────── */
@@ -1316,6 +1358,7 @@ function fila(p, i){
       <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
       <div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>
       <div class="nt"><span class="pri ${pr.c}">${pr.t}</span>${notas.length ? ' · ' + esc(notas.join(' · ')) : ''}</div>
+      ${badgeCol(p.id)}
     </div>
     <div class="tq">
       <button class="tg" type="button" data-act="tengo" data-id="${p.id}" aria-pressed="${tengo(p.id)}" aria-label="Lo tengo: ${esc(p.n)}">✓<small>Tengo</small></button>
@@ -1916,7 +1959,10 @@ function ponerRival(id){
   const i = $('#cBus'); if(i){ i.value = ''; $('#cSug').innerHTML = ''; if(esEsc()) i.blur(); }
 }
 function trio(){ const s = situacion(); return (s.ev ? s.ev.orden : s.manual).filter(Boolean); }
-function luchMio(p){ const e = EX.esp[p.id]; return e ? luchador(e, liga().cp, p.f, p.c, MOVSX()) : null; }
+function luchMio(p){
+  const e = EX.esp[p.id], m = mejorDe(p.id);
+  return e ? luchador(e, liga().cp, p.f, p.c, MOVSX(), undefined, m ? [m.l[capLiga()].lv, ...m.iv] : null) : null;
+}
 function luchRiv(r){ const e = r && EX.esp[r.id]; return e && r.f ? luchador(e, liga().cp, r.f, r.c, MOVSX()) : null; }
 const memoSim = new Map();
 function simM(A, B, eA, eB){
@@ -2708,7 +2754,7 @@ async function abrirSync(){
 }
 function syncBotones(url){
   return `<div class="fila">${url ? `${navigator.share ? `<button class="bp" type="button" data-e="compartir">${esEsc() ? 'Compartir' : 'Enviar al PC'}</button>` : ''}<button class="bs" type="button" data-e="copiar">Copiar enlace</button>` : ''}</div>
-    <div class="fila"><button class="bs" type="button" data-e="exportar">Exportar archivo</button><label class="bs" style="display:flex;align-items:center;justify-content:center">Importar archivo<input id="fSync" type="file" accept=".json,application/json" hidden></label><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
+    <div class="fila"><button class="bs" type="button" data-e="exportar">Exportar archivo</button><label class="bs" style="display:flex;align-items:center;justify-content:center">Importar archivo (marcas o colección)<input id="fSync" type="file" accept=".json,application/json" hidden></label><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
 }
 async function copiarEnlace(){ try{ await navigator.clipboard.writeText(await enlaceSync()); toast('Enlace copiado.'); }catch(e){ const t = $('.enl-sync'); if(t){ t.select(); document.execCommand('copy'); toast('Enlace copiado.'); } } }
 async function compartirEnlace(){ try{ await navigator.share({title:'Team GO: mis marcas y equipos', url:await enlaceSync()}); }catch(e){} }
@@ -2720,7 +2766,13 @@ function exportarArchivo(){
 document.addEventListener('change', async ev => {
   if(ev.target.id !== 'fSync') return;
   const f = ev.target.files[0]; ev.target.value = ''; if(!f) return;
-  try{ if(f.size > 2e6) throw 0; $('#dlgSync').close(); abrirImport(JSON.parse(await f.text())); }catch(e){ toast('Ese archivo no es una copia de Team GO.'); }
+  try{
+    if(f.size > 2e6) throw 0;
+    const o = JSON.parse(await f.text());
+    $('#dlgSync').close();
+    if(o && Array.isArray(o.pokemon) && o.v === 1) importarColeccion(o);     /* mis_pokemon.json de pogo-scan */
+    else abrirImport(o);
+  }catch(e){ toast('Ese archivo no es una copia de Team GO ni una colección de pogo-scan.'); }
 });
 /* Opcional (apartado «Avanzado»): Gist secreto de GitHub con un token de acceso fino con permiso solo de Gists.
    El token se guarda en este navegador (localStorage) y nunca sale de aquí salvo hacia api.github.com. */

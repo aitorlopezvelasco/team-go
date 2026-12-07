@@ -177,3 +177,13 @@ En el navegador de cada dispositivo (`localStorage`: `teamgo.v1` para marcas y e
 ## Aviso
 
 GitHub desactiva las tareas programadas de un repositorio público tras 60 días sin actividad. Esta tarea guarda un commit cada semana, lo que debería mantenerla activa. Si un día deja de actualizarse, entra en *Actions* y vuelve a activarla.
+
+## Mi colección real (pogo-scan)
+
+Si usas la herramienta `pogo-scan`, su botón «Exportar para la web team-go» genera `mis_pokemon.json` con cada ejemplar que tienes (IV, nivel y puesto en Super, Ultra y Master). En la app: **Sincronizar → Importar archivo** y elige ese archivo.
+
+- Marca «Tengo» en todas las ligas donde esté cada especie.
+- Cada Pokémon del Top 40 muestra tu mejor ejemplar: puesto entre las 4096 combinaciones de IV, IV y % del máximo.
+- El simulador de combate usa los IV reales de tu mejor ejemplar en vez de los IV por defecto de PvPoke.
+
+Los datos se guardan solo en este navegador (`localStorage`, clave `teamgo.col`) y no se sincronizan por enlace ni Gist.

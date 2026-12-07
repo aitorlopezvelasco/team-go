@@ -2293,11 +2293,12 @@ const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓ
 const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  zonas:{riv:{x:.52, y:.035, w:.46, h:.075}, yo:{x:.02, y:.035, w:.46, h:.075}}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
+  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
   if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo);
-  if(g.manual) cap.manual = g.manual;
+  /* Zonas guardadas antes de que se buscaran solas: las marcó la persona, se respetan. */
+  cap.manual = g.manual || {riv:!!g.riv, yo:!!g.yo};
 }catch(e){}
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 /* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
@@ -2485,21 +2486,26 @@ function capDetectar(v){
   const frac = (y, x0, x1) => { let n = 0; for(let x = x0; x < x1; x++) n += claro[y * W + x]; return n / (x1 - x0); };
   const res = {};
   for(const [lado, x0, x1] of [['yo', 0, W / 2 | 0], ['riv', W / 2 | 0, W]]){
-    let mejor = null, ini = -1;
+    /* Las filas con letras o iconos tienen menos gris claro: se admiten huecos de hasta 3 filas. */
+    let mejor = null, ini = -1, fin = -1;
     for(let y = 0; y <= alto; y++){
-      const ok = y < alto && frac(y, x0, x1) > 0.45 && frac(y, W * 0.47 | 0, W * 0.53 | 0) < 0.6;
-      if(ok && ini < 0) ini = y;
-      if(!ok && ini >= 0){ if(ini > 1 && y - ini >= Math.max(4, H * 0.025) && (!mejor || y - ini > mejor.h)) mejor = {y:ini, h:y - ini}; ini = -1; }
+      const ok = y < alto && frac(y, x0, x1) > 0.3 && frac(y, W * 0.47 | 0, W * 0.53 | 0) < 0.6;
+      if(ok){ if(ini < 0) ini = y; fin = y; }
+      else if(ini >= 0 && (y - fin > 3 || y === alto)){
+        const h = fin - ini + 1;
+        if(ini > 1 && h >= Math.max(4, H * 0.025) && (!mejor || h > mejor.h)) mejor = {y:ini, h};
+        ini = -1;
+      }
     }
     if(!mejor) continue;
     let a = -1, b = -1;
     for(let x = x0; x < x1; x++){
       let n = 0; for(let y = mejor.y; y < mejor.y + mejor.h; y++) n += claro[y * W + x];
-      if(n / mejor.h > 0.4){ if(a < 0) a = x; b = x; }
+      if(n / mejor.h > 0.5){ if(a < 0) a = x; b = x; }
     }
     if(a < 0 || b - a < W * 0.2) continue;
-    const m = 0.01;
-    res[lado] = {x:Math.max(0, a / W - m), y:Math.max(0, mejor.y / H - m), w:Math.min(1, (b - a + 1) / W + 2 * m), h:(mejor.h / H) + 2 * m};
+    const mx = 0.02, my = 0.008, x = Math.max(0, a / W - mx);
+    res[lado] = {x, y:Math.max(0, mejor.y / H - my), w:Math.min(1 - x, (b - a + 1) / W + 2 * mx), h:(mejor.h / H) + 2 * my};
   }
   return res;
 }

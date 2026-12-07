@@ -84,15 +84,23 @@ node tools/build.js
 node tools/test-sim.js
 ```
 
-### Leer el rival de la pantalla del móvil
+### Leer el combate de la pantalla del móvil
 
-En el modo combate, el botón **📱 Leer el rival del móvil** rellena los rivales solo mientras juegas:
+En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, mientras juegas, el rival, tu Pokémon en juego y los escudos de los dos:
 
-1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB).
+1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB; en Windows, `winget install Genymobile.scrcpy` y luego `scrcpy`).
 2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
-3. La primera vez, arrastra sobre la miniatura un recuadro encima del nombre del Pokémon rival. Se guarda en el navegador (`teamgo.captura`).
+3. La primera vez, pulsa «Ajustar recuadros» y arrastra sobre la miniatura un recuadro encima del cuadro blanco de arriba a la derecha (nombre, PC, Poké Balls y escudos del rival). Después «Marcar el tuyo» y lo mismo con el de la izquierda. Se guarda en el navegador (`teamgo.captura`).
 
-Cada 0,6 s se recorta ese recuadro, se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el nombre más parecido en la Pokédex. Con dos lecturas iguales seguidas pone al rival en el primer hueco libre, o salta a su hueco si ya había salido. Si los tres huecos están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate. Los motes del rival no se pueden reconocer, y las formas regionales y los oscuros salen como la versión más jugada en la liga: se corrige con el buscador, <kbd>S</kbd> o <kbd>Z</kbd>.
+Cada 0,6 s se recortan los dos cuadros. El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Los escudos se cuentan por color: hexágonos rosas = escudos que quedan. Con dos lecturas iguales seguidas:
+
+- El rival va al primer hueco libre, o salta a su hueco si ya había salido. Si los tres están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate.
+- Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que te quede una Poké Ball menos, que es que el anterior ha caído).
+- Los escudos tuyos y suyos se actualizan.
+
+Los motes del rival no se pueden reconocer, y las formas regionales y los oscuros salen como la versión más jugada en la liga: se corrige con el buscador, <kbd>S</kbd> o <kbd>Z</kbd>.
+
+Arriba del todo, el panel de combate enseña en grande **Te puede tirar** (cada cargado del rival, cuántos rápidos le faltan, cuánta vida te quita y si **escudas** o **aguantas**) y **Tú** (qué cargado tirar ahora según sus escudos y cuánto le quita cada uno).
 
 ### Qué buscar
 

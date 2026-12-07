@@ -295,8 +295,14 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .cap-ay summary{cursor:pointer;font-weight:600}
 .cap-ay ol{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
 .cap-ay p{margin:4px 0 0}
-.cap.on{flex-direction:row;align-items:flex-start;gap:12px;padding:10px;border:1px solid var(--linea);border-radius:14px;background:var(--sup)}
-#capVer{width:120px;border-radius:8px;background:#000;cursor:crosshair;touch-action:none;flex:none}
+.cap.on{padding:8px 10px;border:1px solid var(--linea);border-radius:14px;background:var(--sup);font-size:13px}
+.cap.on #capLeido{color:var(--tinta2)}
+.cap-led{width:10px;height:10px;border-radius:5px;background:var(--bien);box-shadow:0 0 0 3px color-mix(in srgb,var(--bien) 30%,transparent);flex:none}
+.cap-bot{margin-left:auto;display:flex;gap:6px}
+.cap-bot button{min-height:32px;border-radius:16px;border:1px solid var(--linea);background:var(--sup2);padding:0 12px;font-size:13px;font-weight:700}
+.cap-bot button[aria-pressed="true"]{border-color:var(--liga)}
+.cap-aj{display:flex;align-items:flex-start;gap:12px}
+#capVer{width:240px;border-radius:8px;background:#000;cursor:crosshair;touch-action:none;flex:none}
 .cap-txt{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
 .cap-txt small{color:var(--tinta2)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px}
@@ -334,6 +340,26 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .rec{margin:0;padding:12px 14px;border-radius:14px;font-size:17px;font-weight:700;line-height:1.35;background:color-mix(in srgb,var(--liga) 14%,var(--sup));border:1px solid color-mix(in srgb,var(--liga) 50%,var(--sup))}
 .rec.mal{background:color-mix(in srgb,var(--mal) 12%,var(--sup));border-color:color-mix(in srgb,var(--mal) 45%,var(--sup))}
 .rec small{display:block;font-weight:500;font-size:13.5px;color:var(--tinta2)}
+.jug{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+.jug-c{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px solid var(--linea);background:var(--sup)}
+.jug-c h3{font-size:22px;font-weight:900;text-transform:uppercase;line-height:1}
+.jug-c h3 small{display:block;margin-top:4px;font:600 13px var(--f-txt);text-transform:none;color:var(--tinta2)}
+.amz{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n c" "b b" "v v" "d d";gap:4px 10px;padding:10px;border-radius:12px;border:2px solid var(--linea);background:var(--sup2)}
+.amz-n{grid-area:n;font-weight:800;font-size:17px} .amz-c{grid-area:c;font:900 20px/1 var(--f-tit);align-self:center;color:var(--tinta2)}
+.amz.ya .amz-c{color:var(--mal)}
+.amz-b{grid-area:b;height:10px;border-radius:5px;background:color-mix(in srgb,var(--bien) 35%,var(--sup));overflow:hidden}
+.amz-b i{display:block;height:100%;background:var(--mal)}
+.amz-v{grid-area:v;font:900 26px/1 var(--f-tit);text-transform:uppercase;letter-spacing:.02em}
+.amz small{grid-area:d;font-size:13.5px;color:var(--tinta2)}
+.amz.ok .amz-v{color:var(--bien)} .amz.esc .amz-v{color:var(--aviso)} .amz.ko .amz-v,.amz.ojo .amz-v{color:var(--mal)}
+.amz.esc{border-color:color-mix(in srgb,var(--aviso) 60%,var(--sup))} .amz.ko{border-color:var(--mal)}
+.amz.ya{box-shadow:0 0 0 3px color-mix(in srgb,var(--mal) 35%,transparent)}
+.tuj-rec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:10px;border-radius:12px;background:color-mix(in srgb,var(--liga) 14%,var(--sup));border:2px solid var(--liga)}
+.tuj-rec>span:first-child{font:900 15px/1 var(--f-tit);text-transform:uppercase;color:var(--tinta2)} .tuj-rec b{font-size:22px;font-weight:900}
+.tuj-rec small{flex-basis:100%;font-size:13.5px;color:var(--tinta2)}
+.tuj-m{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n p" "s p";gap:0 10px;align-items:center;padding:6px 4px;border-top:1px dashed var(--linea);font-size:15px;font-weight:700}
+.tuj-m span{grid-area:n} .tuj-m small{grid-area:s;font-weight:500;font-size:12.5px;color:var(--tinta2)} .tuj-m b{grid-area:p;font:900 22px/1 var(--f-tit)}
+.tuj-m.sel b{color:var(--liga)}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .cgrid .caja{margin:0;padding:12px 14px}
 .cgrid .caja>h3{font-size:18px;margin-bottom:6px}
@@ -2078,11 +2104,54 @@ function cuerpoCombateHTML(){
       <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv + ' · simulador abajo' : 'Simulador (PvPoke no lo publica)'}</span>
     </button>`;
   }).join('')}</div>`;
-  h += recomendacionHTML(vals, r, B);
   const act = vals[cb.act] || vals[0];
-  h += `<div class="cgrid">${energiaHTML(r, B, e)}${escudosHTML(act, B, r)}${cargadoHTML(act, B)}${cambioHTML()}</div>`;
+  h = recomendacionHTML(vals, r, B) + jugadaHTML(act, B, r, e) + h;
+  h += `<div class="cgrid">${energiaHTML(r, B, e)}${escudosHTML(act, B, r)}${cambioHTML()}</div>`;
   h += mejoresMiosHTML(B);
   return h;
+}
+/* ¿Escudo o aguanto? Para uno de sus cargados contra tu Pokémon en juego. */
+function decisionEscudo(c, caro){
+  const P = pct(c.p);
+  if(c.p >= 1) return cb.misEsc > 0 ? {k:'esc', t:'Escuda', d:`Te deja KO (${P} de tu vida).`} : {k:'ko', t:'Te deja KO', d:'Sin escudos: cambia o tira tu cargado antes.'};
+  if(cb.misEsc === 0) return {k:'ojo', t:`Te quita ${P}`, d:`Sin escudos. Si te queda menos del ${P}, caes.`};
+  if(caro && c.p < 0.35) return {k:'ok', t:'No escudes', d:`Es su cebo. Guarda el escudo para ${caro.m.n}.`};
+  if((c.ef > 1 && c.p >= 0.4) || c.p >= 0.5) return {k:'esc', t:'Escuda', d:`Te quita ${P}${c.ef > 1 ? ', súper eficaz' : ''}.`};
+  return {k:'ok', t:'Aguantas', d:`Te quita ${P}. Escuda solo si te queda menos.`};
+}
+/* Lo importante, grande y arriba: qué te puede tirar y si lo aguantas, y qué haces tú. */
+function jugadaHTML(x, B, r, e){
+  const A = x.A, en = energiaRiv(r, B), g = B.f.g || 0, eA = EX.esp[x.p.id];
+  const sus = B.c.map(m => ({m, p:danoGolpe(B, A, m) / A.hp, ef:mult(m.t, A.t), f:rapidosPara(g, m.e, en)}))
+    .sort((a, b) => a.f - b.f || a.m.e - b.m.e);
+  const caro = sus.slice().sort((a, b) => b.m.e - a.m.e)[0], barato = sus.slice().sort((a, b) => a.m.e - b.m.e)[0];
+  const esCebo = c => c === barato && caro && caro !== barato && caro.m.e - barato.m.e >= 10;
+  const ellos = sus.map(c => {
+    const v = decisionEscudo(c, esCebo(c) ? caro : null);
+    return `<div class="amz ${v.k}${c.f === 0 ? ' ya' : ''}">
+      <div class="amz-n">${nMovX(e, c.m.id)} ${chip(c.m.t)}</div>
+      <div class="amz-c">${c.f === 0 ? '¡YA!' : `en ${c.f} rápido${c.f === 1 ? '' : 's'}`}</div>
+      <div class="amz-b" aria-hidden="true"><i style="width:${Math.min(100, Math.round(c.p * 100))}%"></i></div>
+      <div class="amz-v">${esc(v.t)}</div><small>${esc(v.d)}</small></div>`;
+  }).join('');
+  const mios = A.c.map(m => ({m, p:danoGolpe(A, B, m) / B.hp, n:rapidosPara(A.f.g, m.e, 0), ef:mult(m.t, B.t)}));
+  let yo = '';
+  if(mios.length){
+    const cebo = mios.slice().sort((a, b) => a.m.e - b.m.e)[0], fuerte = mios.slice().sort((a, b) => b.p - a.p)[0];
+    const remata = mios.filter(c => c.p >= 1).sort((a, b) => a.m.e - b.m.e)[0];
+    let tira, porque;
+    if(cb.suEsc === 0){ tira = remata || fuerte; porque = remata ? 'Sin escudos: le deja KO.' : `Sin escudos: el que más daño hace (${pct(fuerte.p)}).`; }
+    else if(cebo !== fuerte){ tira = cebo; porque = `Le quedan ${cb.suEsc} escudo${cb.suEsc === 1 ? '' : 's'}: fuérzalos con el barato y guarda ${fuerte.m.n}.`; }
+    else { tira = cebo; porque = `Le quedan escudos: tíralo en cuanto lo tengas.`; }
+    yo = `<div class="tuj-rec"><span>Tira</span><b>${nMovX(eA, tira.m.id)}</b> ${chip(tira.m.t)}<small>${esc(porque)}</small></div>
+      ${mios.map(c => `<div class="tuj-m${c === tira ? ' sel' : ''}"><span>${nMovX(eA, c.m.id)} ${chip(c.m.t)}</span><small>${c.n} rápidos · ${c.m.e} E</small><b>${pct(c.p)}</b></div>`).join('')}`;
+  }
+  return `<div class="jug">
+    <div class="jug-c"><h3>Te puede tirar <small>${esc(B.n)} · lleva ${r.rap} rápidos</small></h3>${ellos || '<p class="ley">No tiene cargados conocidos.</p>'}
+      <p class="ley" style="margin:2px 0 0">Barra = vida que te quita a tu ${esc(x.p.n)} con la vida llena. Tus escudos: <b>${cb.misEsc}</b>.</p></div>
+    <div class="jug-c"><h3>Tú <small>${esc(x.p.n)} · rápido: ${esc(A.f.n)} (+${A.f.g} E)</small></h3>${yo}
+      <p class="ley" style="margin:2px 0 0">% = vida que le quitas sin escudo. Sus escudos: <b>${cb.suEsc}</b>.</p></div>
+  </div>`;
 }
 function motivo(x, B){
   const res = mult(B.f.t, x.p.t) < 1, se = [x.p.f].concat(x.p.c).find(id => MVX(id) && mult(MVX(id).t, B.t) > 1);
@@ -2138,22 +2207,8 @@ function escudosHTML(x, B, r){
   return `<div class="caja"><h3>Escudos</h3>
     <div class="mini" role="group" aria-label="Escudos que le quedan al rival"><span class="ley" style="margin:0;align-self:center">Suyos:</span>${bot('suEsc', cb.suEsc)}</div>
     <div class="mini" role="group" aria-label="Escudos que te quedan"><span class="ley" style="margin:0;align-self:center">Tuyos:</span>${bot('misEsc', cb.misEsc)}</div>
-    <p style="margin:8px 0 4px;font-size:15px">${t}</p>
+    <p class="ley" style="margin:8px 0 0">${cap.on ? 'Se rellenan solos con la pantalla del móvil.' : 'Márcalos cuando se gaste uno.'}</p>
     <p class="ley" style="margin:0">Contra ${esc(x.p.n)}: ${cs.map(c => `${esc(c.m.n)} ${pct(c.p)}${c.ef > 1 ? ' (súper eficaz)' : c.ef < 1 ? ' (poco eficaz)' : ''}`).join(' · ')}.</p></div>`;
-}
-function cargadoHTML(x, B){
-  const A = x.A;
-  const cs = A.c.map(m => ({m, d:danoGolpe(A, B, m), n:rapidosPara(A.f.g, m.e, 0)})).map(c => Object.assign(c, {p:c.d / B.hp}));
-  if(!cs.length) return '';
-  const cebo = cs.slice().sort((a, b) => a.m.e - b.m.e)[0], fuerte = cs.slice().sort((a, b) => b.d - a.d)[0];
-  const mc = mejorCargado(x.p, B);
-  let t;
-  if(cb.suEsc > 0 && cebo !== fuerte) t = `Le quedan escudos: tira <b>${esc(cebo.m.n)}</b> (${cebo.m.e} E) para forzarlos y guarda <b>${esc(fuerte.m.n)}</b> para cuando no tenga.`;
-  else if(cb.suEsc > 0) t = `Le quedan escudos: tira <b>${esc(cebo.m.n)}</b> en cuanto lo tengas.`;
-  else t = `Sin escudos: tira <b>${esc(fuerte.m.n)}</b> (${pct(fuerte.p)} de su vida)${cebo !== fuerte && cebo.p >= 0.99 ? `, o ${esc(cebo.m.n)} si con eso cae` : ''}.`;
-  return `<div class="caja"><h3>Qué cargado tiro</h3><p style="margin:0 0 6px;font-size:15px">${t}</p>
-    ${cs.map(c => `<div class="en-fila"><span>${nMovX(EX.esp[x.p.id], c.m.id)} ${chip(c.m.t)} <small>${c.m.e} E · ${c.n} rápidos${mc && mc.id === c.m.id ? ' · el más rentable' : ''}</small></span><span class="n">${pct(c.p)}</span></div>`).join('')}
-    <p class="ley" style="margin:4px 0 0">% = vida que le quita a ${esc(B.n)} sin escudo. ${esc(x.p.n)}: ${esc(A.f.n)} da +${A.f.g} E.</p></div>`;
 }
 function cambioHTML(){
   const queda = Math.max(0, Math.ceil((cb.cambio - Date.now()) / 1000));
@@ -2224,17 +2279,25 @@ function alternarOscuro(){
 function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); guardarCb(); repintarCombate(); }
 function nuevoCombate(){ foto(); cb = {slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0}; guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
 
-/* ───────── Modo combate: leer el rival de la pantalla del móvil ─────────
+/* ───────── Modo combate: leer el combate de la pantalla del móvil ─────────
    El móvil se duplica en el PC (scrcpy) y aquí se comparte esa ventana con getDisplayMedia.
-   Cada 0,6 s se recorta la zona donde sale el nombre del rival, se lee con tesseract.js
-   (OCR dentro del navegador: la imagen no sale del ordenador) y se busca el nombre más
-   parecido en la Pokédex. Si dos lecturas seguidas coinciden, se rellena el rival solo. */
+   Arriba, el juego enseña dos recuadros claros: el tuyo a la izquierda y el del rival a la derecha,
+   cada uno con el nombre del Pokémon, sus PC, las Poké Balls que le quedan y los escudos
+   (hexágonos rosas = escudo disponible; oscuros = gastado).
+   Cada 0,6 s se recortan los dos recuadros: el nombre se lee con tesseract.js (OCR en el navegador:
+   la imagen no sale del ordenador) y los escudos se cuentan por color. Con dos lecturas iguales
+   seguidas se rellena el rival, tu Pokémon en juego y los escudos de los dos. */
 const LSCAP = 'teamgo.captura';
 const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
 const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑáéíóúñü♀♂.\'- ';
-const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, firma:null, res:null,
-  cand:null, n:0, visto:0, leido:'', zona:{x:.5, y:.06, w:.48, h:.14}, idx:null};
-try{ Object.assign(cap.zona, JSON.parse(localStorage.getItem(LSCAP)) || {}); }catch(e){}
+const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)'};
+const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
+const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
+  zonas:{riv:{x:.52, y:.035, w:.46, h:.075}, yo:{x:.02, y:.035, w:.46, h:.075}}, l:{riv:capLado(), yo:capLado()}};
+try{
+  const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
+  if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo);
+}catch(e){}
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 /* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
 const claveNombre = s => norm(String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
@@ -2258,9 +2321,9 @@ function distancia(a, b, tope){
   }
   return p[b.length];
 }
-/* Del texto leído, el Pokémon más parecido (o null si nada se parece lo bastante). */
-function capBuscar(texto){
-  const idx = capIndice(), trozos = new Set();
+/* Del texto leído, el nombre más parecido de la lista (o null si nada se parece lo bastante). */
+function capBuscar(texto, idx){
+  const trozos = new Set();
   for(const l of String(texto || '').split('\n')){
     const w = l.split(/\s+/).map(x => norm(x).replace(/ /g, '')).filter(x => x.length >= 2);
     if(w.length) trozos.add(w.join(''));
@@ -2282,21 +2345,26 @@ function capHTML(){
   if(!capSoportada()) return '';
   const ayuda = `<details class="cap-ay"><summary>Cómo se prepara (una vez)</summary><ol>
     <li>En el Pixel: <b>Ajustes → Información del teléfono</b> y toca 7 veces <b>Número de compilación</b>. Después, <b>Ajustes → Sistema → Opciones para desarrolladores</b> y activa <b>Depuración USB</b>.</li>
-    <li>En el portátil, descarga <a href="https://github.com/Genymobile/scrcpy/releases/latest" target="_blank" rel="noopener">scrcpy</a> (el archivo <i>scrcpy-win64….zip</i>) y descomprímelo.</li>
-    <li>Conecta el móvil por USB, acepta en el móvil «¿Permitir depuración USB?» y abre <b>scrcpy.exe</b>: verás el móvil en una ventana. No la minimices.</li>
-    <li>Pulsa aquí «Leer el rival del móvil», elige la ventana de scrcpy y <b>Compartir</b>.</li>
-    <li>La primera vez, en la miniatura, arrastra un recuadro sobre el nombre del Pokémon rival (arriba a la derecha). Se guarda.</li></ol>
+    <li>En el portátil, instala <a href="https://github.com/Genymobile/scrcpy/releases/latest" target="_blank" rel="noopener">scrcpy</a> (o <code>winget install Genymobile.scrcpy</code>).</li>
+    <li>Conecta el móvil por USB, acepta en el móvil «¿Permitir depuración USB?» y escribe <code>scrcpy</code> en una terminal: verás el móvil en una ventana. No la minimices.</li>
+    <li>Pulsa aquí «Leer el combate del móvil», elige la ventana de scrcpy y <b>Compartir</b>.</li>
+    <li>La primera vez, en la miniatura, arrastra un recuadro sobre el cuadro blanco de arriba a la derecha (nombre, PC y escudos del rival). Luego pulsa «Marcar el tuyo» y haz lo mismo con el de la izquierda. Se guarda.</li></ol>
     <p>Si el rival le ha puesto mote, no se puede reconocer: escríbelo a mano como siempre. Las formas regionales y los oscuros salen como la versión más jugada en la liga; corrige con el buscador o con <kbd>S</kbd>.</p></details>`;
-  if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el rival del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
-  return `<div class="cap on"><canvas id="capVer" width="120" height="240" title="Arrastra para marcar dónde sale el nombre del rival"></canvas>
-    <div class="cap-txt"><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(cap.leido)}</small>
-    <small>Arrastra sobre la imagen para marcar dónde sale el nombre del rival. Se rellena solo; si se equivoca, corrige escribiendo y <kbd>Z</kbd> deshace.</small>
-    <div class="fila"><button type="button" class="bs" data-cap="off">Dejar de leer</button></div></div></div>`;
+  if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el combate del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
+  const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480" title="Arrastra para marcar el recuadro ${CAP_LADOS[cap.marca]}"></canvas>
+    <div class="cap-txt"><div class="mini" role="group" aria-label="Qué recuadro marcas al arrastrar">${Object.keys(CAP_LADOS).map(k => `<button type="button" data-cap="marca" data-l="${k}" aria-pressed="${cap.marca === k}">${k === 'riv' ? 'Marcar el del rival' : 'Marcar el tuyo'}</button>`).join('')}</div>
+    <small>Arrastra sobre la imagen un recuadro encima del cuadro blanco ${CAP_LADOS[cap.marca]}: el del rival sale en amarillo y el tuyo en azul. Se guarda.</small></div></div>` : '';
+  return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
+    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
+}
+function capResumen(){
+  const f = (k, n) => { const s = cap.l[k]; return `${n}: ${s.ult || '—'}${s.esc != null ? ` · ${s.esc} escudo${s.esc === 1 ? '' : 's'}` : ''}`; };
+  return f('riv', 'Rival') + '   |   ' + f('yo', 'Tú');
 }
 function pintarCap(){ const c = $('#cCap'); if(c) c.innerHTML = capHTML(); }
-function capTexto(est, leido){
+function capTexto(est){
   if(est != null){ cap.est = est; const e = $('#capEst'); if(e) e.textContent = est; }
-  if(leido != null){ cap.leido = leido; const l = $('#capLeido'); if(l) l.textContent = leido; }
+  const l = $('#capLeido'); if(l) l.textContent = capResumen();
 }
 function cargarScript(src){
   return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error(src)); document.head.appendChild(s); });
@@ -2317,7 +2385,7 @@ async function capIniciar(){
   cap.stream = s; cap.vid = document.createElement('video'); cap.vid.muted = true; cap.vid.playsInline = true; cap.vid.srcObject = s;
   s.getVideoTracks()[0].addEventListener('ended', () => capParar('La ventana ha dejado de compartirse.'));
   try{ await cap.vid.play(); }catch(e){}
-  Object.assign(cap, {on:true, firma:null, res:null, cand:null, n:0, visto:Date.now(), leido:'', est:'Cargando el lector de texto…'}); pintarCap();
+  Object.assign(cap, {on:true, visto:Date.now(), est:'Cargando el lector de texto…', l:{riv:capLado(), yo:capLado()}}); pintarCap();
   try{ await capWorker(); }
   catch(e){ capParar('No se pudo cargar el lector de texto. ¿Hay conexión?'); return; }
   if(!cap.on) return;
@@ -2330,36 +2398,72 @@ function capParar(motivo){
   Object.assign(cap, {on:false, stream:null, vid:null, est:typeof motivo === 'string' ? motivo : ''});
   pintarCap();
 }
-/* Recorta la zona, la amplía y deja el texto claro (el nombre sale en blanco) en negro sobre blanco. */
-function capRecorte(v){
-  const W = v.videoWidth, H = v.videoHeight, z = cap.zona;
+/* Cuenta grupos de columnas con píxeles de cierto color (hexágonos de escudo, Poké Balls). */
+function capGrupos(col, cw, minAncho){
+  let n = 0, ancho = 0, hueco = 99;
+  for(let x = 0; x <= cw; x++){
+    if(x < cw && col[x] >= 2){ ancho++; hueco = 0; }
+    else { hueco++; if(ancho && hueco > 2){ if(ancho >= minAncho) n++; ancho = 0; } }
+  }
+  if(ancho >= minAncho) n++;
+  return n;
+}
+/* Recorta un recuadro, cuenta escudos y Poké Balls por color y deja el texto en negro sobre blanco.
+   El umbral (Otsu) se elige solo, y la tinta es el lado minoritario: sirve tanto para letras oscuras
+   sobre el cuadro claro como para letras blancas sobre el escenario. */
+function capRecorte(v, z){
+  const W = v.videoWidth, H = v.videoHeight;
   const sx = Math.round(z.x * W), sy = Math.round(z.y * H), sw = Math.max(8, Math.round(z.w * W)), sh = Math.max(8, Math.round(z.h * H));
-  const k = Math.max(1, Math.min(4, 900 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
+  const k = Math.max(1, Math.min(4, 640 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
   const c = cap.lienzo || (cap.lienzo = document.createElement('canvas')); c.width = cw; c.height = ch;
   const g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
-  const im = g.getImageData(0, 0, cw, ch), d = im.data, firma = new Uint8Array(256);
-  for(let i = 0, p = 0; i < d.length; i += 4, p++){
-    const r = d[i], gr = d[i+1], b = d[i+2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
-    const tinta = mx > 195 && mx - mn < 60;
-    d[i] = d[i+1] = d[i+2] = tinta ? 0 : 255;
-    if(tinta) firma[((p % cw) * 16 / cw | 0) * 16 + ((p / cw | 0) * 16 / ch | 0)]++;
+  const im = g.getImageData(0, 0, cw, ch), d = im.data, N = cw * ch;
+  const lum = new Uint8Array(N), hist = new Uint32Array(256), rosa = new Uint16Array(cw), rojo = new Uint16Array(cw);
+  for(let i = 0, p = 0; p < N; i += 4, p++){
+    const r = d[i], gr = d[i+1], b = d[i+2], L = (r * 299 + gr * 587 + b * 114) / 1000 | 0;
+    lum[p] = L; hist[L]++;
+    const x = p % cw;
+    if(r > 170 && b > 170 && gr < Math.min(r, b) - 25) rosa[x]++;
+    else if(r > 170 && gr < 110 && b < 110) rojo[x]++;
   }
-  g.putImageData(im, 0, 0);
-  return {c, firma};
+  let suma = 0; for(let i = 0; i < 256; i++) suma += i * hist[i];
+  let sB = 0, wB = 0, mejor = 0, umbral = 128;
+  for(let t = 0; t < 256; t++){
+    wB += hist[t]; if(!wB) continue; const wF = N - wB; if(!wF) break;
+    sB += t * hist[t]; const mB = sB / wB, mF = (suma - sB) / wF, v2 = wB * wF * (mB - mF) * (mB - mF);
+    if(v2 > mejor){ mejor = v2; umbral = t; }
+  }
+  let claros = 0; for(let p = 0; p < N; p++) if(lum[p] > umbral) claros++;
+  const tintaClara = claros < N / 2, firma = new Uint16Array(256), oh = Math.max(8, Math.round(ch * 0.6));
+  firma.area = cw * oh;
+  for(let i = 0, p = 0; p < N; i += 4, p++){
+    const tinta = tintaClara ? lum[p] > umbral : lum[p] <= umbral;
+    d[i] = d[i+1] = d[i+2] = tinta ? 0 : 255;
+    if(tinta && p < oh * cw) firma[((p % cw) * 32 / cw | 0) * 8 + ((p / cw | 0) * 8 / oh | 0)]++;
+  }
+  /* Al lector solo le pasa la mitad de arriba (nombre y PC): menos ruido y más rápido. */
+  const o = document.createElement('canvas'); o.width = cw; o.height = oh;
+  o.getContext('2d').putImageData(im, 0, 0, 0, 0, cw, oh);
+  const minA = Math.max(3, cw * 0.02);
+  return {c:o, firma, escudos:capGrupos(rosa, cw, minA), bolas:capGrupos(rojo, cw, minA)};
 }
 function capIgual(a, b){
   if(!a || !b) return false;
-  let dif = 0, tot = 0; for(let i = 0; i < 256; i++){ dif += Math.abs(a[i] - b[i]); tot += a[i] + b[i]; }
-  return dif <= Math.max(20, tot * 0.04);
+  if(a.area !== b.area) return false;
+  let dif = 0; for(let i = 0; i < 256; i++) dif += Math.abs(a[i] - b[i]);
+  return dif <= a.area * 0.003;
 }
 function capMiniatura(v){
   const c = $('#capVer'); if(!c || !v.videoWidth) return;
-  const h = Math.min(260, Math.round(120 * v.videoHeight / v.videoWidth)); if(c.height !== h) c.height = h;
-  const g = c.getContext('2d'), z = cap.zona;
+  const h = Math.min(540, Math.round(c.width * v.videoHeight / v.videoWidth)); if(c.height !== h) c.height = h;
+  const g = c.getContext('2d');
   g.drawImage(v, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
-  g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+  for(const [k, col] of [['riv', '#ffd23f'], ['yo', '#4fb3ff']]){
+    const z = cap.zonas[k];
+    g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+    g.strokeStyle = col; g.lineWidth = k === cap.marca ? 2.5 : 1.5; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+  }
 }
 async function capTick(){
   const v = cap.vid;
@@ -2367,24 +2471,38 @@ async function capTick(){
   cap.ocupado = true;
   try{
     capMiniatura(v);
-    const {c, firma} = capRecorte(v);
-    let res = cap.res;
-    if(!capIgual(firma, cap.firma)){
-      const {data} = await cap.worker.recognize(c);
-      res = {texto:(data.text || '').trim(), m:capBuscar(data.text)};
-      cap.firma = firma; cap.res = res;
+    for(const lado of ['riv', 'yo']){
+      const s = cap.l[lado], rc = capRecorte(v, cap.zonas[lado]);
+      if(!capIgual(rc.firma, s.firma)){
+        const {data} = await cap.worker.recognize(rc.c);
+        s.res = {texto:(data.text || '').trim()}; s.firma = rc.firma;
+      }
+      capLeido(lado, s, rc);
     }
-    capLeido(res);
+    capTexto();
   }catch(e){ console.warn('captura', e); }
   finally{ cap.ocupado = false; }
 }
-function capLeido(res){
-  const m = res && res.m, ahora = Date.now();
-  if(!m){ cap.cand = null; cap.n = 0; capTexto(null, res && res.texto ? `Leído: «${res.texto.replace(/\s+/g, ' ').slice(0, 40)}» (no se parece a ningún Pokémon)` : 'No se ve ningún nombre en el recuadro.'); return; }
-  capTexto(null, `Leído: «${m.t}» → ${espDe(m.id).n}`);
-  if(m.k === cap.cand) cap.n++; else { cap.cand = m.k; cap.n = 1; }
-  const hueco = ahora - cap.visto; cap.visto = ahora;
-  if(cap.n === 2) capAplicar(m, hueco);
+/* Tu Pokémon se busca primero entre tus tres; el rival, en toda la Pokédex. */
+function capIndiceMio(){
+  return trio().map((p, i) => ({k:claveNombre(p.n), id:p.id, r:i, i}));
+}
+function capLeido(lado, s, rc){
+  const m = s.res && s.res.texto ? capBuscar(s.res.texto, lado === 'riv' ? capIndice() : capIndiceMio().concat(capIndice().map(x => ({...x, r:x.r + 100})))) : null;
+  s.ult = m ? espDe(m.id).n : s.res && s.res.texto ? '¿' + s.res.texto.replace(/\s+/g, ' ').slice(0, 24) + '?' : '';
+  /* Escudos: solo si se ve el recuadro (al menos una Poké Ball) y salen 0, 1 o 2. */
+  const esc = rc.bolas >= 1 && rc.escudos <= 2 ? rc.escudos : null;
+  if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
+  if(!m){ s.cand = null; s.n = 0; }
+  else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; } }
+  if(lado === 'riv'){
+    const ahora = Date.now();
+    if(m){ const hueco = ahora - cap.visto; cap.visto = ahora; if(s.n === 2) capAplicar(m, hueco); }
+    if(s.escN === 2 && rivalAct() && cb.suEsc !== s.esc){ foto(); cb.suEsc = s.esc; guardarCb(); repintarCombate(); }
+  } else {
+    if(m && s.n === 2) capMio(m, s, rc.bolas);
+    if(s.escN === 2 && cb.misEsc !== s.esc){ foto(); cb.misEsc = s.esc; guardarCb(); repintarCombate(); }
+  }
 }
 /* Pone el rival leído: si ya está en el combate, salta a su hueco; si no, al primero libre.
    Si los tres están ocupados o no se ha visto ningún rival en 30 s, empieza otro combate. */
@@ -2400,7 +2518,18 @@ function capAplicar(m, hueco){
   ponerRival(m.id);
   capTexto(`Rival ${cb.slot + 1}: ${espDe(m.id).n}`);
 }
-/* Arrastrar sobre la miniatura marca la zona del nombre. */
+/* Tu Pokémon en juego: si es uno de tus tres, lo marca como «En juego» (y arranca el reloj de cambio). */
+function capMio(m, s, bolas){
+  const T = trio(), i = T.findIndex(p => claveNombre(p.n) === m.k);
+  if(i < 0){ capTexto(`Tu ${espDe(m.id).n} no está en tu equipo de ${liga().n}: cámbialo a la izquierda.`); return; }
+  const antes = s.bolas; if(bolas >= 1) s.bolas = bolas;
+  if(i === cb.act) return;
+  /* Si te queda una Poké Ball menos, el anterior ha caído: no hay reloj de cambio. */
+  const cayo = antes != null && bolas >= 1 && bolas < antes;
+  if(cb.r.some(Boolean) && !cayo) cb.cambio = Date.now() + pe.timer * 1000;
+  cb.act = i; guardarCb(); repintarCombate();
+}
+/* Arrastrar sobre la miniatura marca el recuadro elegido. */
 let capArr = null;
 document.addEventListener('pointerdown', ev => {
   if(ev.target.id !== 'capVer') return;
@@ -2413,12 +2542,12 @@ document.addEventListener('pointermove', ev => {
   const {r, x0, y0} = capArr, cl = n => Math.max(0, Math.min(1, n));
   const x1 = cl((ev.clientX - r.left) / r.width), y1 = cl((ev.clientY - r.top) / r.height);
   if(Math.abs(x1 - x0) < .03 || Math.abs(y1 - y0) < .01) return;
-  cap.zona = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
+  cap.zonas[cap.marca] = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
   if(cap.vid) capMiniatura(cap.vid);
 });
 document.addEventListener('pointerup', () => {
-  if(!capArr) return; capArr = null; cap.firma = null;
-  try{ localStorage.setItem(LSCAP, JSON.stringify(cap.zona)); }catch(e){}
+  if(!capArr) return; capArr = null; cap.l[cap.marca].firma = null;
+  try{ localStorage.setItem(LSCAP, JSON.stringify(cap.zonas)); }catch(e){}
 });
 
 /* ───────── Ficha de detalle (columna derecha) ───────── */
@@ -2815,7 +2944,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ if(cp.dataset.cap === 'on') capIniciar(); else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(cap.vid); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

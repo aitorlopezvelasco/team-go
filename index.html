@@ -2293,10 +2293,11 @@ const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓ
 const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  zonas:{riv:{x:.52, y:.035, w:.46, h:.075}, yo:{x:.02, y:.035, w:.46, h:.075}}, l:{riv:capLado(), yo:capLado()}};
+  zonas:{riv:{x:.52, y:.035, w:.46, h:.075}, yo:{x:.02, y:.035, w:.46, h:.075}}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
   if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo);
+  if(g.manual) cap.manual = g.manual;
 }catch(e){}
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 /* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
@@ -2348,12 +2349,13 @@ function capHTML(){
     <li>En el portátil, instala <a href="https://github.com/Genymobile/scrcpy/releases/latest" target="_blank" rel="noopener">scrcpy</a> (o <code>winget install Genymobile.scrcpy</code>).</li>
     <li>Conecta el móvil por USB, acepta en el móvil «¿Permitir depuración USB?» y escribe <code>scrcpy</code> en una terminal: verás el móvil en una ventana. No la minimices.</li>
     <li>Pulsa aquí «Leer el combate del móvil», elige la ventana de scrcpy y <b>Compartir</b>.</li>
-    <li>La primera vez, en la miniatura, arrastra un recuadro sobre el cuadro blanco de arriba a la derecha (nombre, PC y escudos del rival). Luego pulsa «Marcar el tuyo» y haz lo mismo con el de la izquierda. Se guarda.</li></ol>
+    <li>Los cuadros blancos de arriba (el tuyo y el del rival) se buscan solos. Si alguno no cuadra, pulsa «Ajustar recuadros» y márcalo a mano.</li></ol>
     <p>Si el rival le ha puesto mote, no se puede reconocer: escríbelo a mano como siempre. Las formas regionales y los oscuros salen como la versión más jugada en la liga; corrige con el buscador o con <kbd>S</kbd>.</p></details>`;
   if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el combate del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
   const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480" title="Arrastra para marcar el recuadro ${CAP_LADOS[cap.marca]}"></canvas>
     <div class="cap-txt"><div class="mini" role="group" aria-label="Qué recuadro marcas al arrastrar">${Object.keys(CAP_LADOS).map(k => `<button type="button" data-cap="marca" data-l="${k}" aria-pressed="${cap.marca === k}">${k === 'riv' ? 'Marcar el del rival' : 'Marcar el tuyo'}</button>`).join('')}</div>
-    <small>Arrastra sobre la imagen un recuadro encima del cuadro blanco ${CAP_LADOS[cap.marca]}: el del rival sale en amarillo y el tuyo en azul. Se guarda.</small></div></div>` : '';
+    <small>Los cuadros blancos de arriba se buscan solos (rival en amarillo, tú en azul). Si alguno no cuadra, arrastra sobre la imagen un recuadro encima del cuadro ${CAP_LADOS[cap.marca]}.</small>
+    ${cap.manual.riv || cap.manual.yo ? '<div class="mini"><button type="button" data-cap="auto">Volver a buscarlos solos</button></div>' : ''}</div></div>` : '';
   return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
     <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
 }
@@ -2369,12 +2371,15 @@ function capTexto(est){
 function cargarScript(src){
   return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error(src)); document.head.appendChild(s); });
 }
+/* Un lector por lado, para leer los dos cuadros a la vez. */
 async function capWorker(){
-  if(cap.worker) return cap.worker;
   if(!window.Tesseract) await cargarScript(TESS_JS);
-  const w = await Tesseract.createWorker('eng', 1);
-  await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:CAP_LETRAS, preserve_interword_spaces:'1'});
-  return cap.worker = w;
+  await Promise.all(['riv', 'yo'].map(async lado => {
+    if(cap.workers[lado]) return;
+    const w = await Tesseract.createWorker('eng', 1);
+    await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:CAP_LETRAS, preserve_interword_spaces:'1'});
+    cap.workers[lado] = w;
+  }));
 }
 async function capIniciar(){
   if(cap.on) return;
@@ -2390,7 +2395,7 @@ async function capIniciar(){
   catch(e){ capParar('No se pudo cargar el lector de texto. ¿Hay conexión?'); return; }
   if(!cap.on) return;
   capTexto('Leyendo la pantalla…');
-  clearInterval(cap.t); cap.t = setInterval(capTick, 600);
+  clearInterval(cap.t); cap.t = setInterval(capTick, 300);
 }
 function capParar(motivo){
   clearInterval(cap.t); cap.t = 0;
@@ -2411,11 +2416,11 @@ function capGrupos(col, cw, minAncho){
 /* Recorta un recuadro, cuenta escudos y Poké Balls por color y deja el texto en negro sobre blanco.
    El umbral (Otsu) se elige solo, y la tinta es el lado minoritario: sirve tanto para letras oscuras
    sobre el cuadro claro como para letras blancas sobre el escenario. */
-function capRecorte(v, z){
+function capRecorte(v, z, lado){
   const W = v.videoWidth, H = v.videoHeight;
   const sx = Math.round(z.x * W), sy = Math.round(z.y * H), sw = Math.max(8, Math.round(z.w * W)), sh = Math.max(8, Math.round(z.h * H));
   const k = Math.max(1, Math.min(4, 640 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
-  const c = cap.lienzo || (cap.lienzo = document.createElement('canvas')); c.width = cw; c.height = ch;
+  const c = cap['lienzo' + lado] || (cap['lienzo' + lado] = document.createElement('canvas')); c.width = cw; c.height = ch;
   const g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
   const im = g.getImageData(0, 0, cw, ch), d = im.data, N = cw * ch;
   const lum = new Uint8Array(N), hist = new Uint32Array(256), rosa = new Uint16Array(cw), rojo = new Uint16Array(cw);
@@ -2460,25 +2465,64 @@ function capMiniatura(v){
   g.drawImage(v, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
   for(const [k, col] of [['riv', '#ffd23f'], ['yo', '#4fb3ff']]){
-    const z = cap.zonas[k];
+    const z = capZona(k);
     g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
     g.strokeStyle = col; g.lineWidth = k === cap.marca ? 2.5 : 1.5; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
   }
 }
+/* Busca solos los dos cuadros claros de arriba (tuyo a la izquierda, del rival a la derecha).
+   Mira el 30 % de arriba de la imagen reducida: filas donde más de la mitad de cada lado es gris claro
+   y poco saturado, sin que el centro también lo sea (eso sería la barra de título de la ventana). */
+function capDetectar(v){
+  const W = 240, H = Math.max(40, Math.round(W * v.videoHeight / v.videoWidth)), alto = Math.round(H * 0.3);
+  const c = cap.lienzoDet || (cap.lienzoDet = document.createElement('canvas')); c.width = W; c.height = alto;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, 0, 0, v.videoWidth, v.videoHeight * 0.3, 0, 0, W, alto);
+  const d = g.getImageData(0, 0, W, alto).data, claro = new Uint8Array(W * alto);
+  for(let i = 0, p = 0; p < claro.length; i += 4, p++){
+    const r = d[i], gr = d[i+1], b = d[i+2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
+    claro[p] = mx > 195 && mx - mn < 45 ? 1 : 0;
+  }
+  const frac = (y, x0, x1) => { let n = 0; for(let x = x0; x < x1; x++) n += claro[y * W + x]; return n / (x1 - x0); };
+  const res = {};
+  for(const [lado, x0, x1] of [['yo', 0, W / 2 | 0], ['riv', W / 2 | 0, W]]){
+    let mejor = null, ini = -1;
+    for(let y = 0; y <= alto; y++){
+      const ok = y < alto && frac(y, x0, x1) > 0.45 && frac(y, W * 0.47 | 0, W * 0.53 | 0) < 0.6;
+      if(ok && ini < 0) ini = y;
+      if(!ok && ini >= 0){ if(ini > 1 && y - ini >= Math.max(4, H * 0.025) && (!mejor || y - ini > mejor.h)) mejor = {y:ini, h:y - ini}; ini = -1; }
+    }
+    if(!mejor) continue;
+    let a = -1, b = -1;
+    for(let x = x0; x < x1; x++){
+      let n = 0; for(let y = mejor.y; y < mejor.y + mejor.h; y++) n += claro[y * W + x];
+      if(n / mejor.h > 0.4){ if(a < 0) a = x; b = x; }
+    }
+    if(a < 0 || b - a < W * 0.2) continue;
+    const m = 0.01;
+    res[lado] = {x:Math.max(0, a / W - m), y:Math.max(0, mejor.y / H - m), w:Math.min(1, (b - a + 1) / W + 2 * m), h:(mejor.h / H) + 2 * m};
+  }
+  return res;
+}
+/* Zona que se lee de cada lado: la marcada a mano si la hay; si no, la encontrada sola. */
+const capZona = lado => cap.manual[lado] ? cap.zonas[lado] : (cap.auto[lado] || cap.zonas[lado]);
 async function capTick(){
   const v = cap.vid;
   if(!cap.on || cap.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo()) return;
   cap.ocupado = true;
   try{
+    const det = capDetectar(v);
+    for(const lado of ['riv', 'yo']) if(det[lado]){ const a = cap.auto[lado], z = det[lado];
+      if(!a || Math.abs(a.x - z.x) + Math.abs(a.y - z.y) + Math.abs(a.w - z.w) + Math.abs(a.h - z.h) > 0.02) cap.auto[lado] = z; }
     capMiniatura(v);
-    for(const lado of ['riv', 'yo']){
-      const s = cap.l[lado], rc = capRecorte(v, cap.zonas[lado]);
+    const rcs = {};
+    await Promise.all(['riv', 'yo'].map(async lado => {
+      const s = cap.l[lado], rc = rcs[lado] = capRecorte(v, capZona(lado), lado);
       if(!capIgual(rc.firma, s.firma)){
-        const {data} = await cap.worker.recognize(rc.c);
+        const {data} = await cap.workers[lado].recognize(rc.c);
         s.res = {texto:(data.text || '').trim()}; s.firma = rc.firma;
       }
-      capLeido(lado, s, rc);
-    }
+    }));
+    for(const lado of ['riv', 'yo']) capLeido(lado, cap.l[lado], rcs[lado]);
     capTexto();
   }catch(e){ console.warn('captura', e); }
   finally{ cap.ocupado = false; }
@@ -2494,7 +2538,9 @@ function capLeido(lado, s, rc){
   const esc = rc.bolas >= 1 && rc.escudos <= 2 ? rc.escudos : null;
   if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
   if(!m){ s.cand = null; s.n = 0; }
-  else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; } }
+  else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
+    /* Si el nombre se lee exacto, no hace falta esperar a la segunda lectura. */
+    if(s.n === 1 && m.s === 0 && m.t.length >= 4) s.n = 2; }
   if(lado === 'riv'){
     const ahora = Date.now();
     if(m){ const hueco = ahora - cap.visto; cap.visto = ahora; if(s.n === 2) capAplicar(m, hueco); }
@@ -2542,12 +2588,13 @@ document.addEventListener('pointermove', ev => {
   const {r, x0, y0} = capArr, cl = n => Math.max(0, Math.min(1, n));
   const x1 = cl((ev.clientX - r.left) / r.width), y1 = cl((ev.clientY - r.top) / r.height);
   if(Math.abs(x1 - x0) < .03 || Math.abs(y1 - y0) < .01) return;
+  cap.manual[cap.marca] = true;
   cap.zonas[cap.marca] = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
   if(cap.vid) capMiniatura(cap.vid);
 });
 document.addEventListener('pointerup', () => {
   if(!capArr) return; capArr = null; cap.l[cap.marca].firma = null;
-  try{ localStorage.setItem(LSCAP, JSON.stringify(cap.zonas)); }catch(e){}
+  try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({manual:cap.manual}, cap.zonas))); }catch(e){}
 });
 
 /* ───────── Ficha de detalle (columna derecha) ───────── */
@@ -2944,7 +2991,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(cap.vid); } else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({manual:{}}, cap.zonas))); }catch(e){} pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(cap.vid); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

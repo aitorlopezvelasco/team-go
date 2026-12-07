@@ -287,6 +287,18 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .sug button:first-child,.sug button:hover,.sug button:focus-visible{background:var(--sup2)}
 .sug button .rkn{margin-left:auto;font:800 15px var(--f-tit);color:var(--tinta2);white-space:nowrap}
 .sug small{color:var(--tinta2);font-weight:500}
+.cap{display:flex;flex-direction:column;gap:6px}
+.cap .fila{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.cap .bs{flex:0 1 auto;min-height:40px}
+.cap-est{color:var(--tinta2)}
+.cap-ay{font-size:13px;color:var(--tinta2)}
+.cap-ay summary{cursor:pointer;font-weight:600}
+.cap-ay ol{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.cap-ay p{margin:4px 0 0}
+.cap.on{flex-direction:row;align-items:flex-start;gap:12px;padding:10px;border:1px solid var(--linea);border-radius:14px;background:var(--sup)}
+#capVer{width:120px;border-radius:8px;background:#000;cursor:crosshair;touch-action:none;flex:none}
+.cap-txt{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
+.cap-txt small{color:var(--tinta2)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px}
 .slots button.nuevo{background:var(--sup);border-style:dashed;align-items:center;text-align:center;padding:4px 8px}
 .slots button.nuevo:disabled{opacity:.45}
@@ -2004,6 +2016,7 @@ function panelCombate(){
       <input id="cBus" type="search" autocomplete="off" spellcheck="false" placeholder="Rival: escribe su nombre (medi, galv, stun g…) y pulsa Enter" aria-label="Buscar el Pokémon rival" aria-controls="cSug">
       <div class="sug" id="cSug" role="listbox" aria-label="Sugerencias"></div>
     </div>
+    <div id="cCap">${capHTML()}</div>
     <div id="cCab">${cabCombateHTML()}</div>
     <div id="cCuerpo" class="cmb">${cuerpo || cuerpoCombateHTML()}</div>
   </section>`;
@@ -2210,6 +2223,203 @@ function alternarOscuro(){
 }
 function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); guardarCb(); repintarCombate(); }
 function nuevoCombate(){ foto(); cb = {slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0}; guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
+
+/* ───────── Modo combate: leer el rival de la pantalla del móvil ─────────
+   El móvil se duplica en el PC (scrcpy) y aquí se comparte esa ventana con getDisplayMedia.
+   Cada 0,6 s se recorta la zona donde sale el nombre del rival, se lee con tesseract.js
+   (OCR dentro del navegador: la imagen no sale del ordenador) y se busca el nombre más
+   parecido en la Pokédex. Si dos lecturas seguidas coinciden, se rellena el rival solo. */
+const LSCAP = 'teamgo.captura';
+const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
+const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑáéíóúñü♀♂.\'- ';
+const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, firma:null, res:null,
+  cand:null, n:0, visto:0, leido:'', zona:{x:.5, y:.06, w:.48, h:.14}, idx:null};
+try{ Object.assign(cap.zona, JSON.parse(localStorage.getItem(LSCAP)) || {}); }catch(e){}
+const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+/* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
+const claveNombre = s => norm(String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
+  .replace(/^(Mega|Primal|Primigenio)[- ]+/i, '').replace(/\s+(Female|Male|Hembra|Macho)\b/gi, '')).replace(/ /g, '');
+function capIndice(){
+  const v = indiceBus(); if(cap.idx && cap.idx.de === v) return cap.idx.v;
+  const m = new Map();
+  for(const x of v) for(const nom of [x.e.n, x.e.en]){
+    const k = claveNombre(nom); if(k.length < 3) continue;
+    const o = m.get(k); if(!o || x.r < o.r) m.set(k, {k, id:x.e.id, r:x.r});
+  }
+  cap.idx = {de:v, v:[...m.values()]}; return cap.idx.v;
+}
+function distancia(a, b, tope){
+  if(Math.abs(a.length - b.length) > tope) return tope + 1;
+  let p = Array.from({length:b.length + 1}, (_, j) => j);
+  for(let i = 1; i <= a.length; i++){
+    const q = [i]; let min = i;
+    for(let j = 1; j <= b.length; j++){ q[j] = Math.min(p[j] + 1, q[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); if(q[j] < min) min = q[j]; }
+    if(min > tope) return tope + 1; p = q;
+  }
+  return p[b.length];
+}
+/* Del texto leído, el Pokémon más parecido (o null si nada se parece lo bastante). */
+function capBuscar(texto){
+  const idx = capIndice(), trozos = new Set();
+  for(const l of String(texto || '').split('\n')){
+    const w = l.split(/\s+/).map(x => norm(x).replace(/ /g, '')).filter(x => x.length >= 2);
+    if(w.length) trozos.add(w.join(''));
+    w.forEach((x, i) => { trozos.add(x); if(w[i+1]) trozos.add(x + w[i+1]); });
+  }
+  let mejor = null;
+  for(const t of trozos){
+    if(t.length < 3) continue;
+    const tope = t.length <= 3 ? 0 : t.length <= 5 ? 1 : t.length <= 8 ? 2 : 3;
+    for(const x of idx){
+      const d = distancia(t, x.k, tope); if(d > tope) continue;
+      const s = d / Math.max(t.length, x.k.length);
+      if(!mejor || s < mejor.s || (s === mejor.s && x.r < mejor.r)) mejor = {...x, s, t};
+    }
+  }
+  return mejor;
+}
+function capHTML(){
+  if(!capSoportada()) return '';
+  const ayuda = `<details class="cap-ay"><summary>Cómo se prepara (una vez)</summary><ol>
+    <li>En el Pixel: <b>Ajustes → Información del teléfono</b> y toca 7 veces <b>Número de compilación</b>. Después, <b>Ajustes → Sistema → Opciones para desarrolladores</b> y activa <b>Depuración USB</b>.</li>
+    <li>En el portátil, descarga <a href="https://github.com/Genymobile/scrcpy/releases/latest" target="_blank" rel="noopener">scrcpy</a> (el archivo <i>scrcpy-win64….zip</i>) y descomprímelo.</li>
+    <li>Conecta el móvil por USB, acepta en el móvil «¿Permitir depuración USB?» y abre <b>scrcpy.exe</b>: verás el móvil en una ventana. No la minimices.</li>
+    <li>Pulsa aquí «Leer el rival del móvil», elige la ventana de scrcpy y <b>Compartir</b>.</li>
+    <li>La primera vez, en la miniatura, arrastra un recuadro sobre el nombre del Pokémon rival (arriba a la derecha). Se guarda.</li></ol>
+    <p>Si el rival le ha puesto mote, no se puede reconocer: escríbelo a mano como siempre. Las formas regionales y los oscuros salen como la versión más jugada en la liga; corrige con el buscador o con <kbd>S</kbd>.</p></details>`;
+  if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el rival del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
+  return `<div class="cap on"><canvas id="capVer" width="120" height="240" title="Arrastra para marcar dónde sale el nombre del rival"></canvas>
+    <div class="cap-txt"><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(cap.leido)}</small>
+    <small>Arrastra sobre la imagen para marcar dónde sale el nombre del rival. Se rellena solo; si se equivoca, corrige escribiendo y <kbd>Z</kbd> deshace.</small>
+    <div class="fila"><button type="button" class="bs" data-cap="off">Dejar de leer</button></div></div></div>`;
+}
+function pintarCap(){ const c = $('#cCap'); if(c) c.innerHTML = capHTML(); }
+function capTexto(est, leido){
+  if(est != null){ cap.est = est; const e = $('#capEst'); if(e) e.textContent = est; }
+  if(leido != null){ cap.leido = leido; const l = $('#capLeido'); if(l) l.textContent = leido; }
+}
+function cargarScript(src){
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error(src)); document.head.appendChild(s); });
+}
+async function capWorker(){
+  if(cap.worker) return cap.worker;
+  if(!window.Tesseract) await cargarScript(TESS_JS);
+  const w = await Tesseract.createWorker('eng', 1);
+  await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:CAP_LETRAS, preserve_interword_spaces:'1'});
+  return cap.worker = w;
+}
+async function capIniciar(){
+  if(cap.on) return;
+  cargarDex(); cargarMovs(); cargarLigaX(st.liga);
+  let s;
+  try{ s = await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5, displaySurface:'window'}, audio:false, selfBrowserSurface:'exclude'}); }
+  catch(e){ cap.est = 'No se ha compartido ninguna ventana.'; pintarCap(); return; }
+  cap.stream = s; cap.vid = document.createElement('video'); cap.vid.muted = true; cap.vid.playsInline = true; cap.vid.srcObject = s;
+  s.getVideoTracks()[0].addEventListener('ended', () => capParar('La ventana ha dejado de compartirse.'));
+  try{ await cap.vid.play(); }catch(e){}
+  Object.assign(cap, {on:true, firma:null, res:null, cand:null, n:0, visto:Date.now(), leido:'', est:'Cargando el lector de texto…'}); pintarCap();
+  try{ await capWorker(); }
+  catch(e){ capParar('No se pudo cargar el lector de texto. ¿Hay conexión?'); return; }
+  if(!cap.on) return;
+  capTexto('Leyendo la pantalla…');
+  clearInterval(cap.t); cap.t = setInterval(capTick, 600);
+}
+function capParar(motivo){
+  clearInterval(cap.t); cap.t = 0;
+  if(cap.stream) cap.stream.getTracks().forEach(t => t.stop());
+  Object.assign(cap, {on:false, stream:null, vid:null, est:typeof motivo === 'string' ? motivo : ''});
+  pintarCap();
+}
+/* Recorta la zona, la amplía y deja el texto claro (el nombre sale en blanco) en negro sobre blanco. */
+function capRecorte(v){
+  const W = v.videoWidth, H = v.videoHeight, z = cap.zona;
+  const sx = Math.round(z.x * W), sy = Math.round(z.y * H), sw = Math.max(8, Math.round(z.w * W)), sh = Math.max(8, Math.round(z.h * H));
+  const k = Math.max(1, Math.min(4, 900 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
+  const c = cap.lienzo || (cap.lienzo = document.createElement('canvas')); c.width = cw; c.height = ch;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
+  const im = g.getImageData(0, 0, cw, ch), d = im.data, firma = new Uint8Array(256);
+  for(let i = 0, p = 0; i < d.length; i += 4, p++){
+    const r = d[i], gr = d[i+1], b = d[i+2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
+    const tinta = mx > 195 && mx - mn < 60;
+    d[i] = d[i+1] = d[i+2] = tinta ? 0 : 255;
+    if(tinta) firma[((p % cw) * 16 / cw | 0) * 16 + ((p / cw | 0) * 16 / ch | 0)]++;
+  }
+  g.putImageData(im, 0, 0);
+  return {c, firma};
+}
+function capIgual(a, b){
+  if(!a || !b) return false;
+  let dif = 0, tot = 0; for(let i = 0; i < 256; i++){ dif += Math.abs(a[i] - b[i]); tot += a[i] + b[i]; }
+  return dif <= Math.max(20, tot * 0.04);
+}
+function capMiniatura(v){
+  const c = $('#capVer'); if(!c || !v.videoWidth) return;
+  const h = Math.min(260, Math.round(120 * v.videoHeight / v.videoWidth)); if(c.height !== h) c.height = h;
+  const g = c.getContext('2d'), z = cap.zona;
+  g.drawImage(v, 0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+  g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+}
+async function capTick(){
+  const v = cap.vid;
+  if(!cap.on || cap.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo()) return;
+  cap.ocupado = true;
+  try{
+    capMiniatura(v);
+    const {c, firma} = capRecorte(v);
+    let res = cap.res;
+    if(!capIgual(firma, cap.firma)){
+      const {data} = await cap.worker.recognize(c);
+      res = {texto:(data.text || '').trim(), m:capBuscar(data.text)};
+      cap.firma = firma; cap.res = res;
+    }
+    capLeido(res);
+  }catch(e){ console.warn('captura', e); }
+  finally{ cap.ocupado = false; }
+}
+function capLeido(res){
+  const m = res && res.m, ahora = Date.now();
+  if(!m){ cap.cand = null; cap.n = 0; capTexto(null, res && res.texto ? `Leído: «${res.texto.replace(/\s+/g, ' ').slice(0, 40)}» (no se parece a ningún Pokémon)` : 'No se ve ningún nombre en el recuadro.'); return; }
+  capTexto(null, `Leído: «${m.t}» → ${espDe(m.id).n}`);
+  if(m.k === cap.cand) cap.n++; else { cap.cand = m.k; cap.n = 1; }
+  const hueco = ahora - cap.visto; cap.visto = ahora;
+  if(cap.n === 2) capAplicar(m, hueco);
+}
+/* Pone el rival leído: si ya está en el combate, salta a su hueco; si no, al primero libre.
+   Si los tres están ocupados o no se ha visto ningún rival en 30 s, empieza otro combate. */
+function capAplicar(m, hueco){
+  const i = cb.r.findIndex(r => r && claveNombre(espDe(r.id).n) === m.k);
+  if(i > -1){
+    if(i !== cb.slot){ cb.slot = i; guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
+    return;
+  }
+  if(cb.r.some(Boolean) && (cb.r.every(Boolean) || hueco > 30000)){
+    foto(); cb = {slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0};
+  } else if(cb.r[cb.slot]) cb.slot = cb.r.findIndex(r => !r);
+  ponerRival(m.id);
+  capTexto(`Rival ${cb.slot + 1}: ${espDe(m.id).n}`);
+}
+/* Arrastrar sobre la miniatura marca la zona del nombre. */
+let capArr = null;
+document.addEventListener('pointerdown', ev => {
+  if(ev.target.id !== 'capVer') return;
+  const r = ev.target.getBoundingClientRect();
+  capArr = {r, x0:(ev.clientX - r.left) / r.width, y0:(ev.clientY - r.top) / r.height};
+  ev.target.setPointerCapture(ev.pointerId); ev.preventDefault();
+});
+document.addEventListener('pointermove', ev => {
+  if(!capArr) return;
+  const {r, x0, y0} = capArr, cl = n => Math.max(0, Math.min(1, n));
+  const x1 = cl((ev.clientX - r.left) / r.width), y1 = cl((ev.clientY - r.top) / r.height);
+  if(Math.abs(x1 - x0) < .03 || Math.abs(y1 - y0) < .01) return;
+  cap.zona = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
+  if(cap.vid) capMiniatura(cap.vid);
+});
+document.addEventListener('pointerup', () => {
+  if(!capArr) return; capArr = null; cap.firma = null;
+  try{ localStorage.setItem(LSCAP, JSON.stringify(cap.zona)); }catch(e){}
+});
 
 /* ───────── Ficha de detalle (columna derecha) ───────── */
 let det = null;
@@ -2605,6 +2815,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ if(cp.dataset.cap === 'on') capIniciar(); else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

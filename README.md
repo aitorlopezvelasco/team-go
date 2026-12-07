@@ -84,6 +84,16 @@ node tools/build.js
 node tools/test-sim.js
 ```
 
+### Leer el rival de la pantalla del móvil
+
+En el modo combate, el botón **📱 Leer el rival del móvil** rellena los rivales solo mientras juegas:
+
+1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB).
+2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
+3. La primera vez, arrastra sobre la miniatura un recuadro encima del nombre del Pokémon rival. Se guarda en el navegador (`teamgo.captura`).
+
+Cada 0,6 s se recorta ese recuadro, se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el nombre más parecido en la Pokédex. Con dos lecturas iguales seguidas pone al rival en el primer hueco libre, o salta a su hueco si ya había salido. Si los tres huecos están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate. Los motes del rival no se pueden reconocer, y las formas regionales y los oscuros salen como la versión más jugada en la liga: se corrige con el buscador, <kbd>S</kbd> o <kbd>Z</kbd>.
+
 ### Qué buscar
 
 - **Lista de caza**: los del top 40 de las ligas activas que no tienes, primero los ★, y dónde conseguirlos ahora (incursiones, huevos, tareas, Team GO Rocket, eventos y salvajes con el clima que los potencia), con avisos de Caramelos XL, MT Élite, megaevolución o legendario.

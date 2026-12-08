@@ -360,6 +360,8 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .tuj-m{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n p" "s p";gap:0 10px;align-items:center;padding:6px 4px;border-top:1px dashed var(--linea);font-size:15px;font-weight:700}
 .tuj-m span{grid-area:n} .tuj-m small{grid-area:s;font-weight:500;font-size:12.5px;color:var(--tinta2)} .tuj-m b{grid-area:p;font:900 22px/1 var(--f-tit)}
 .tuj-m.sel b{color:var(--liga)}
+.formas{display:flex;flex-direction:column;gap:6px}
+.formas button{text-align:left;min-height:38px;border-radius:10px;border:1.5px dashed var(--aviso);background:color-mix(in srgb,var(--aviso) 10%,var(--sup));padding:6px 10px;font-size:14px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
 .cgrid .caja{margin:0;padding:12px 14px}
 .cgrid .caja>h3{font-size:18px;margin-bottom:6px}
@@ -2085,6 +2087,7 @@ function cuerpoCombateHTML(){
     <div class="movs" role="group" aria-label="Ataque rápido">${o.f.map(id => movBoton(e, id, 'f', id === r.f, !!r.visto[id], ++num, o.u[id])).join('')}</div>
     <div class="movs" role="group" aria-label="Ataques cargados">${o.c.map(id => movBoton(e, id, 'c', r.c.includes(id), !!r.visto[id], ++num, o.u[id])).join('')}</div>
     <p class="ley" style="margin:0">Marcados: los más probables según PvPoke (% de uso). Pulsa el que veas para confirmarlo (o <kbd>Mayús</kbd> + número). * = MT Élite.</p>
+    ${formasHTML(r, e)}
   </div>`;
   if(!T.length) return h + `<div class="aviso">Aún no tienes equipo en ${esc(liga().n)}. Marca tus ✓ en el top 40 para ver con quién jugar.</div>`;
   const misL = T.map(p => ({p, A:luchMio(p)})).filter(x => x.A);
@@ -2152,6 +2155,28 @@ function jugadaHTML(x, B, r, e){
     <div class="jug-c"><h3>Tú <small>${esc(x.p.n)} · rápido: ${esc(A.f.n)} (+${A.f.g} E)</small></h3>${yo}
       <p class="ley" style="margin:2px 0 0">% = vida que le quitas sin escudo. Sus escudos: <b>${cb.suEsc}</b>.</p></div>
   </div>`;
+}
+/* El juego enseña igual el nombre de todas las formas («Stunfisk» normal y de Galar). Si el rival tira
+   un ataque que esta forma no puede aprender, es otra: se ofrecen las demás con los ataques que las delatan. */
+function otrasFormas(r){
+  const e = EX.esp[r.id]; if(!e) return [];
+  const k = claveNombre(e.n), yo = baseId(r.id), osc = esOscuro(r.id), mios = new Set((e.f || []).concat(e.c || []));
+  return Object.values(EX.esp).filter(x => !esOscuro(x.id) && x.id !== yo && !/_mega|_primal/.test(x.id) && claveNombre(x.n) === k)
+    .map(x => { const id = osc && EX.esp[x.id + '_shadow'] ? x.id + '_shadow' : x.id, o = EX.esp[id];
+      return {id, n:o.n, delatan:(o.c || []).concat(o.f || []).filter(m => !mios.has(m) && MVX(m))}; })
+    .filter(x => x.delatan.length);
+}
+const o4 = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' o ' + a[a.length - 1];
+function formasHTML(r, e){
+  const fs = otrasFormas(r); if(!fs.length) return '';
+  return `<div class="formas">${fs.map(f => `<button type="button" data-cb="forma" data-id="${esc(f.id)}"><b>¿Ha tirado ${esc(o4(f.delatan.slice(0, 4).map(m => MVX(m).n)))}?</b> Entonces es ${esc(f.n)}: pulsa aquí</button>`).join('')}</div>`;
+}
+function cambiarForma(r, id){
+  if(!EX.esp[id]) return;
+  const m = movsProbables(id); Object.assign(r, {id, f:m.f, c:m.c, visto:{}});
+  recientes = [id].concat(recientes.filter(x => x !== id)).slice(0, 12);
+  try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
+  det = {k:'p', id}; pintarDer();
 }
 function motivo(x, B){
   const res = mult(B.f.t, x.p.t) < 1, se = [x.p.f].concat(x.p.c).find(id => MVX(id) && mult(MVX(id).t, B.t) > 1);
@@ -2258,6 +2283,7 @@ function accionCb(a, b){
   if(!r) return;
   foto();
   if(a === 'osc') alternarOscuro();
+  else if(a === 'forma') cambiarForma(r, b.dataset.id);
   else if(a === 'rap') r.rap++;
   else if(a === 'en') r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1)));
   else if(a === 'lanzo'){ const m = MVX(b.dataset.m); if(m) r.gasto += Math.min(m.e, energiaRiv(r, luchRiv(r))); r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }

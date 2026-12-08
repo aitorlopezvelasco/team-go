@@ -2319,7 +2319,7 @@ const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓ
 const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)', cen:'del centro (cargados del rival y anuncio del primero)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}, cen:{x:.05, y:.3, w:.9, h:.25}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
+  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
   if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo); if(g.cen) Object.assign(cap.zonas.cen, g.cen);
@@ -2404,7 +2404,7 @@ async function capWorker(){
   await Promise.all(['riv', 'yo', 'cen'].map(async lado => {
     if(cap.workers[lado]) return;
     const w = await Tesseract.createWorker('eng', 1);
-    await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:CAP_LETRAS, preserve_interword_spaces:'1'});
+    await w.setParameters({tessedit_pageseg_mode:lado === 'cen' ? '7' : '6', tessedit_char_whitelist:CAP_LETRAS + '¡!', preserve_interword_spaces:'1'});
     cap.workers[lado] = w;
   }));
 }
@@ -2546,15 +2546,35 @@ function capRecorteCentro(v, z){
   const k = Math.max(0.5, Math.min(2, 640 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
   const c = cap.lienzoCen || (cap.lienzoCen = document.createElement('canvas')); c.width = cw; c.height = ch;
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
-  const im = g.getImageData(0, 0, cw, ch), d = im.data, N = cw * ch, firma = new Uint16Array(256);
-  firma.area = N; let tinta = 0;
-  for(let i = 0, p = 0; p < N; i += 4, p++){
-    const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), t = mx > 215 && mx - mn < 50;
-    d[i] = d[i+1] = d[i+2] = t ? 0 : 255;
-    if(t){ tinta++; firma[((p % cw) * 32 / cw | 0) * 8 + ((p / cw | 0) * 8 / ch | 0)]++; }
+  const im0 = g.getImageData(0, 0, cw, ch), d0 = im0.data;
+  /* El aviso va en una franja gris translúcida (gris medio, poco saturado). Se busca esa franja:
+     sin ella no hay aviso y no se gasta el lector; con ella, se lee solo lo de dentro (las nubes quedan fuera). */
+  const x0 = cw * 0.1 | 0, x1 = cw * 0.9 | 0;
+  let mejor = null, ini = -1, fin = -1;
+  for(let y = 0; y <= ch; y++){
+    let n = 0;
+    if(y < ch) for(let x = x0; x < x1; x++){ const i = (y * cw + x) * 4, mx = Math.max(d0[i], d0[i+1], d0[i+2]), mn = Math.min(d0[i], d0[i+1], d0[i+2]); if(mx >= 120 && mx <= 205 && mx - mn < 40) n++; }
+    const ok = y < ch && n / (x1 - x0) > 0.25;
+    if(ok){ if(ini < 0) ini = y; fin = y; }
+    else if(ini >= 0 && (y - fin > Math.max(4, ch * 0.08) || y === ch)){ const h = fin - ini + 1; if(!mejor || h > mejor.h) mejor = {y:ini, h}; ini = -1; }
   }
-  g.putImageData(im, 0, 0);
-  return {c, firma, tinta:tinta / N};
+  if(!mejor || mejor.h < Math.max(6, ch * 0.2)) return {c, firma:null, tinta:0};
+  const by = mejor.y, bh = mejor.h, im = g.getImageData(0, by, cw, bh), d = im.data, N = cw * bh, firma = new Uint16Array(256);
+  firma.area = N; let tinta = 0;
+  /* Lo que queda fuera de la franja (esquinas redondeadas, nubes) no cuenta: solo el interior. */
+  let bx0 = cw, bx1 = 0;
+  for(let x = 0; x < cw; x++){ let n = 0; for(let y = 0; y < bh; y++){ const i = (y * cw + x) * 4, mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]); if(mx >= 120 && mx <= 205 && mx - mn < 40) n++; }
+    if(n / bh > 0.3){ if(x < bx0) bx0 = x; bx1 = x; } }
+  const mX = Math.round(bh * 0.25), mY = Math.round(bh * 0.12);
+  for(let i = 0, p = 0; p < N; i += 4, p++){
+    const x = p % cw, y = p / cw | 0, dentro = x > bx0 + mX && x < bx1 - mX && y > mY && y < bh - mY;
+    const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), t = dentro && mx > 215 && mx - mn < 50;
+    d[i] = d[i+1] = d[i+2] = t ? 0 : 255;
+    if(t){ tinta++; firma[(x * 32 / cw | 0) * 8 + (y * 8 / bh | 0)]++; }
+  }
+  const o = cap.lienzoCen2 || (cap.lienzoCen2 = document.createElement('canvas')); o.width = cw; o.height = bh;
+  o.getContext('2d').putImageData(im, 0, 0);
+  return {c:o, firma, tinta:tinta / N};
 }
 /* Ataques cargados que puede tener el rival en juego (también los de sus otras formas). */
 function capIndiceMovs(r){
@@ -2573,13 +2593,18 @@ async function capTickCentro(){
   try{
     const rc = capRecorteCentro(v, cap.zonas.cen);
     /* Sin apenas blanco no hay texto: no se gasta el lector. */
-    if(rc.tinta < 0.002 || rc.tinta > 0.35){ s.cand = null; s.n = 0; return; }
-    if(capIgual(rc.firma, s.firma)) return;
-    s.firma = rc.firma;
-    const {data} = await cap.workers.cen.recognize(rc.c), texto = (data.text || '').trim();
+    if(!rc.firma || rc.tinta < 0.002 || rc.tinta > 0.5){ s.cand = null; s.n = 0; s.firma = null; return; }
+    /* Si la franja no ha cambiado se reutiliza lo leído (cuenta como segunda lectura igual). */
+    if(!capIgual(rc.firma, s.firma)){ s.firma = rc.firma; const {data} = await cap.workers.cen.recognize(rc.c); s.texto = (data.text || '').trim(); }
+    const texto = s.texto;
     if(!texto) return;
     const r = rivalAct(), ahora = Date.now();
-    const mv = r ? capBuscar(texto, capIndiceMovs(r)) : null;
+    /* «¡Swampert ha usado Hidrocañón!»: sale también con tus ataques. Si quien lo usa es tu Pokémon, no cuenta. */
+    const plano = texto.replace(/\s+/g, ' '), u = plano.match(/^(.*?)\b(ha usado|has used|used)\b(.*)$/i);
+    let quien = null, ataque = plano;
+    if(u){ quien = capBuscar(u[1], capIndice()); ataque = u[3]; }
+    if(quien && quien.k === cap.l.yo.cand && !(r && claveNombre(espDe(r.id).n) === quien.k)) return;
+    const mv = r ? capBuscar(ataque, capIndiceMovs(r)) : null;
     if(mv){
       if(mv.id === s.cand) s.n++; else { s.cand = mv.id; s.n = 1; }
       if((s.n >= 2 || (mv.s === 0 && mv.t.length >= 4)) && !(s.ultMov === mv.id && ahora - s.ultT < 6000)){

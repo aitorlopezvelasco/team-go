@@ -2316,13 +2316,13 @@ function nuevoCombate(){ foto(); cb = {slot:0, r:[null, null, null], act:0, misE
 const LSCAP = 'teamgo.captura';
 const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
 const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑáéíóúñü♀♂.\'- ';
-const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)'};
+const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)', cen:'del centro (cargados del rival y anuncio del primero)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
+  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}, cen:{x:.05, y:.3, w:.9, h:.25}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
-  if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo);
+  if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo); if(g.cen) Object.assign(cap.zonas.cen, g.cen);
   /* Zonas guardadas antes de que se buscaran solas: las marcó la persona, se respetan. */
   cap.manual = g.manual || {riv:!!g.riv, yo:!!g.yo};
 }catch(e){}
@@ -2380,8 +2380,8 @@ function capHTML(){
     <p>Si el rival le ha puesto mote, no se puede reconocer: escríbelo a mano como siempre. Las formas regionales y los oscuros salen como la versión más jugada en la liga; corrige con el buscador o con <kbd>S</kbd>.</p></details>`;
   if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el combate del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
   const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480" title="Arrastra para marcar el recuadro ${CAP_LADOS[cap.marca]}"></canvas>
-    <div class="cap-txt"><div class="mini" role="group" aria-label="Qué recuadro marcas al arrastrar">${Object.keys(CAP_LADOS).map(k => `<button type="button" data-cap="marca" data-l="${k}" aria-pressed="${cap.marca === k}">${k === 'riv' ? 'Marcar el del rival' : 'Marcar el tuyo'}</button>`).join('')}</div>
-    <small>Los cuadros blancos de arriba se buscan solos (rival en amarillo, tú en azul). Si alguno no cuadra, arrastra sobre la imagen un recuadro encima del cuadro ${CAP_LADOS[cap.marca]}.</small>
+    <div class="cap-txt"><div class="mini" role="group" aria-label="Qué recuadro marcas al arrastrar">${Object.keys(CAP_LADOS).map(k => `<button type="button" data-cap="marca" data-l="${k}" aria-pressed="${cap.marca === k}">${{riv:'Marcar el del rival', yo:'Marcar el tuyo', cen:'Marcar el centro'}[k]}</button>`).join('')}</div>
+    <small>Los cuadros blancos de arriba se buscan solos (rival en amarillo, tú en azul; el centro, en verde, es donde sale el nombre del cargado del rival y el anuncio del primer Pokémon). Si alguno no cuadra, arrastra sobre la imagen un recuadro encima del cuadro ${CAP_LADOS[cap.marca]}.</small>
     ${cap.manual.riv || cap.manual.yo ? '<div class="mini"><button type="button" data-cap="auto">Volver a buscarlos solos</button></div>' : ''}</div></div>` : '';
   return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
     <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
@@ -2401,7 +2401,7 @@ function cargarScript(src){
 /* Un lector por lado, para leer los dos cuadros a la vez. */
 async function capWorker(){
   if(!window.Tesseract) await cargarScript(TESS_JS);
-  await Promise.all(['riv', 'yo'].map(async lado => {
+  await Promise.all(['riv', 'yo', 'cen'].map(async lado => {
     if(cap.workers[lado]) return;
     const w = await Tesseract.createWorker('eng', 1);
     await w.setParameters({tessedit_pageseg_mode:'6', tessedit_char_whitelist:CAP_LETRAS, preserve_interword_spaces:'1'});
@@ -2423,9 +2423,10 @@ async function capIniciar(){
   if(!cap.on) return;
   capTexto('Leyendo la pantalla…');
   clearInterval(cap.t); cap.t = setInterval(capTick, 300);
+  clearInterval(cap.tc); cap.cen = {}; cap.tc = setInterval(capTickCentro, 250);
 }
 function capParar(motivo){
-  clearInterval(cap.t); cap.t = 0;
+  clearInterval(cap.t); cap.t = 0; clearInterval(cap.tc); cap.tc = 0;
   if(cap.stream) cap.stream.getTracks().forEach(t => t.stop());
   Object.assign(cap, {on:false, stream:null, vid:null, est:typeof motivo === 'string' ? motivo : ''});
   pintarCap();
@@ -2491,8 +2492,8 @@ function capMiniatura(v){
   const g = c.getContext('2d');
   g.drawImage(v, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
-  for(const [k, col] of [['riv', '#ffd23f'], ['yo', '#4fb3ff']]){
-    const z = capZona(k);
+  for(const [k, col] of [['riv', '#ffd23f'], ['yo', '#4fb3ff'], ['cen', '#5be37d']]){
+    const z = k === 'cen' ? cap.zonas.cen : capZona(k);
     g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
     g.strokeStyle = col; g.lineWidth = k === cap.marca ? 2.5 : 1.5; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
   }
@@ -2537,6 +2538,74 @@ function capDetectar(v){
 }
 /* Zona que se lee de cada lado: la marcada a mano si la hay; si no, la encontrada sola. */
 const capZona = lado => cap.manual[lado] ? cap.zonas[lado] : (cap.auto[lado] || cap.zonas[lado]);
+/* ───── Zona del centro: nombre del cargado que te tira el rival y Pokémon que anuncia al empezar ─────
+   Ese texto sale en blanco grande sobre el escenario: se queda solo con lo blanco y poco saturado. */
+function capRecorteCentro(v, z){
+  const W = v.videoWidth, H = v.videoHeight;
+  const sx = Math.round(z.x * W), sy = Math.round(z.y * H), sw = Math.max(8, Math.round(z.w * W)), sh = Math.max(8, Math.round(z.h * H));
+  const k = Math.max(0.5, Math.min(2, 640 / sw)), cw = Math.round(sw * k), ch = Math.round(sh * k);
+  const c = cap.lienzoCen || (cap.lienzoCen = document.createElement('canvas')); c.width = cw; c.height = ch;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
+  const im = g.getImageData(0, 0, cw, ch), d = im.data, N = cw * ch, firma = new Uint16Array(256);
+  firma.area = N; let tinta = 0;
+  for(let i = 0, p = 0; p < N; i += 4, p++){
+    const mx = Math.max(d[i], d[i+1], d[i+2]), mn = Math.min(d[i], d[i+1], d[i+2]), t = mx > 215 && mx - mn < 50;
+    d[i] = d[i+1] = d[i+2] = t ? 0 : 255;
+    if(t){ tinta++; firma[((p % cw) * 32 / cw | 0) * 8 + ((p / cw | 0) * 8 / ch | 0)]++; }
+  }
+  g.putImageData(im, 0, 0);
+  return {c, firma, tinta:tinta / N};
+}
+/* Ataques cargados que puede tener el rival en juego (también los de sus otras formas). */
+function capIndiceMovs(r){
+  const e = r && EX.esp[r.id]; if(!e) return [];
+  const v = [], visto = new Set();
+  const mete = (id, forma) => { if(visto.has(id)) return; visto.add(id); const m = MVX(id); if(!m) return;
+    for(const nom of [m.n, m.en]) if(nom){ const k = norm(nom).replace(/ /g, ''); if(k.length >= 3) v.push({k, id, r:forma ? 1 : 0, forma}); } };
+  (e.c || []).forEach(id => mete(id, null));
+  otrasFormas(r).forEach(f => (EX.esp[f.id].c || []).forEach(id => mete(id, f.id)));
+  return v;
+}
+async function capTickCentro(){
+  const v = cap.vid, s = cap.cen;
+  if(!cap.on || s.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo() || !cap.workers.cen) return;
+  s.ocupado = true;
+  try{
+    const rc = capRecorteCentro(v, cap.zonas.cen);
+    /* Sin apenas blanco no hay texto: no se gasta el lector. */
+    if(rc.tinta < 0.002 || rc.tinta > 0.35){ s.cand = null; s.n = 0; return; }
+    if(capIgual(rc.firma, s.firma)) return;
+    s.firma = rc.firma;
+    const {data} = await cap.workers.cen.recognize(rc.c), texto = (data.text || '').trim();
+    if(!texto) return;
+    const r = rivalAct(), ahora = Date.now();
+    const mv = r ? capBuscar(texto, capIndiceMovs(r)) : null;
+    if(mv){
+      if(mv.id === s.cand) s.n++; else { s.cand = mv.id; s.n = 1; }
+      if((s.n >= 2 || (mv.s === 0 && mv.t.length >= 4)) && !(s.ultMov === mv.id && ahora - s.ultT < 6000)){
+        s.ultMov = mv.id; s.ultT = ahora; capCargado(r, mv);
+      }
+      return;
+    }
+    /* Anuncio del primer Pokémon: solo al empezar (sin rivales, o 20 s sin ver ninguno). */
+    if(cb.r.some(Boolean) && ahora - cap.visto < 20000) return;
+    const m = capBuscar(texto, capIndice());
+    if(!m || m.k === cap.l.yo.cand) return;
+    if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
+    if(s.n >= 2 || (m.s === 0 && m.t.length >= 4)){ const hueco = ahora - cap.visto; cap.visto = ahora; capAplicar(m, hueco); s.cand = null; s.n = 0; }
+  }catch(e){ console.warn('captura centro', e); }
+  finally{ s.ocupado = false; }
+}
+/* El rival ha tirado un cargado: se marca como visto, se le descuenta la energía y, si es de otra forma, se cambia. */
+function capCargado(r, mv){
+  foto();
+  if(mv.forma && mv.forma !== r.id) cambiarForma(r, mv.forma);
+  const B = luchRiv(r), m = MVX(mv.id);
+  if(B && m) r.gasto += Math.min(m.e, energiaRiv(r, B));
+  r.visto[mv.id] = 1; if(!r.c.includes(mv.id)) r.c = [mv.id].concat(r.c.filter(x => x !== mv.id)).slice(0, 2);
+  guardarCb(); repintarCombate();
+  capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
+}
 async function capTick(){
   const v = cap.vid;
   if(!cap.on || cap.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo()) return;
@@ -2625,7 +2694,7 @@ document.addEventListener('pointermove', ev => {
   if(cap.vid) capMiniatura(cap.vid);
 });
 document.addEventListener('pointerup', () => {
-  if(!capArr) return; capArr = null; cap.l[cap.marca].firma = null;
+  if(!capArr) return; capArr = null; (cap.l[cap.marca] || cap.cen).firma = null;
   try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({manual:cap.manual}, cap.zonas))); }catch(e){}
 });
 

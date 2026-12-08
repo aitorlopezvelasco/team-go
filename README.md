@@ -98,6 +98,14 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 - Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que te quede una Poké Ball menos, que es que el anterior ha caído).
 - Los escudos tuyos y suyos se actualizan.
 
+**Zona del centro** (verde en «Ajustar recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
+
+- Si coincide con un cargado del rival en juego (o de sus otras formas), se marca como visto, se le descuenta la energía y, si es de otra forma regional, se cambia a esa forma.
+- Si al empezar (sin rivales, o 20 s sin ver ninguno) coincide con un Pokémon, se pone como primer rival antes de que salga su cuadro.
+
+El ataque rápido del rival no se puede leer: el juego no escribe su nombre.
+
+
 Los motes del rival no se pueden reconocer, y las formas regionales y los oscuros salen como la versión más jugada en la liga: se corrige con el buscador, <kbd>S</kbd> o <kbd>Z</kbd>.
 
 Arriba del todo, el panel de combate enseña en grande **Te puede tirar** (cada cargado del rival, cuántos rápidos le faltan, cuánta vida te quita y si **escudas** o **aguantas**) y **Tú** (qué cargado tirar ahora según sus escudos y cuánto le quita cada uno).

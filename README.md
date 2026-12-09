@@ -11,6 +11,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/plantilla.html` | La app completa (HTML, CSS y JavaScript) sin datos. | Sí: aquí están `LIGAS` y el `CALENDARIO`. |
 | `tools/build.js` | Descarga el meta de PvPoke, el Team GO Rocket y el radar, y genera `index.html`, `sw.js` y `datos/`. | No |
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
+| `tools/test-consejo.js` | Prueba el consejero «Qué hacer ahora» del modo combate con situaciones típicas. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
 | `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
@@ -67,6 +68,7 @@ En la cabecera se ve siempre la fecha del meta, de las alineaciones Rocket y del
 
 Escribe el rival en cuanto lo veas en el móvil y pulsa <kbd>Enter</kbd> (búsqueda por prefijos, sin tildes, en castellano o inglés: «medi», «galv», «stun g»). Al momento ves:
 
+0. **Qué hacer ahora**, en grande arriba: una orden («Escuda su Hidrocañón», «No escudes su cebo», «Cambia a X ya», «Quédate y que caiga», «Tira Puño Hielo ya») y debajo hasta tres avisos más. Sale de comparar **la vida que te queda** con lo que te quita cada cargado suyo, su energía estimada, los escudos de los dos, los Pokémon que te quedan a ti y a él, el reloj de cambio y si tu cambio es la única respuesta a otro rival que ya ha enseñado. Lo decide el bloque `//<CONSEJO>` de la plantilla (se prueba con `node tools/test-consejo.js`).
 1. **Gana / Igualado / Pierde** para cada uno de tus tres, con 0, 1 y 2 escudos, y el resultado de PvPoke cuando lo publica (que manda en el veredicto).
 2. **La recomendación**: «Quédate con X» o «Cambia a Y (lo resiste / le pega súper eficaz)».
 3. **Su energía**: cuántos rápidos le faltan para cada cargado. Cuenta sus rápidos con <kbd>Espacio</kbd> y la app avisa «Su Rayo Hielo puede llegar YA». Ajusta con «± E» si entró con energía.
@@ -104,6 +106,14 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 - Si al empezar (sin rivales, o 20 s sin ver ninguno) coincide con un Pokémon, se pone como primer rival antes de que salga su cuadro.
 
 El ataque rápido del rival no se puede leer: el juego no escribe su nombre.
+
+**Vida y energía estimadas.** El juego no enseña números de vida ni la energía del rival, así que con la pantalla compartida se estiman:
+
+- **Energía (suya y tuya):** por el tiempo que lleva cada uno en el campo con su ataque rápido (solo cuenta mientras se ven los dos recuadros de arriba y no hay aviso de cargado), en un rango [mín, máx]. Se vuelve a contar desde cero tras cada cargado. «+1 rápido» y «± E» la corrigen.
+- **Vida (tuya y suya):** se le restan los rápidos estimados y los cargados que salen en la franja gris (los suyos y los tuyos). Un cargado solo resta si en 6 s el que lo recibe no ha gastado escudo. Si le queda una Poké Ball menos, el que estaba ha caído.
+- Los botones 100 / 75 / 50 / 25 del panel corrigen la vida a ojo cuando no cuadra con la barra del juego.
+
+Sin la pantalla compartida, la energía es la que cuentas con <kbd>Espacio</kbd> y la vida se corrige con esos botones (y con «Ha lanzado…» más los escudos).
 
 
 Los motes del rival no se pueden reconocer, y las formas regionales y los oscuros salen como la versión más jugada en la liga: se corrige con el buscador, <kbd>S</kbd> o <kbd>Z</kbd>.

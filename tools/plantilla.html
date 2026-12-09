@@ -2612,12 +2612,19 @@ async function capTickCentro(){
       }
       return;
     }
-    /* Anuncio del primer Pokémon: solo al empezar (sin rivales, o 20 s sin ver ninguno). */
-    if(cb.r.some(Boolean) && ahora - cap.visto < 20000) return;
-    const m = capBuscar(texto, capIndice());
-    if(!m || m.k === cap.l.yo.cand) return;
+    /* «¡Adelante, Skarmory!»: sale al entrar cada Pokémon, el tuyo y el del rival, en la misma franja.
+       Si es uno de tus tres (y no es el rival que ya está), es el tuyo; si no, el del rival. */
+    const ad = plano.match(/adelante[,.]?\s*(.+)$/i);
+    if(!ad && cb.r.some(Boolean) && ahora - cap.visto < 20000) return;
+    const m = capBuscar(ad ? ad[1] : plano, capIndice());
+    if(!m) return;
     if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
-    if(s.n >= 2 || (m.s === 0 && m.t.length >= 4)){ const hueco = ahora - cap.visto; cap.visto = ahora; capAplicar(m, hueco); s.cand = null; s.n = 0; }
+    if(!(s.n >= 2 || (m.s === 0 && m.t.length >= 4))) return;
+    if(s.ultAd === m.k && ahora - s.ultAdT < 8000) return;
+    s.ultAd = m.k; s.ultAdT = ahora; s.cand = null; s.n = 0;
+    const esMio = trio().some(p => claveNombre(p.n) === m.k), yaRival = cb.r.some(x => x && claveNombre(espDe(x.id).n) === m.k);
+    if(esMio && !yaRival){ capMio(m, cap.l.yo, cap.l.yo.bolasAhora); capTexto(`Sales con ${espDe(m.id).n}`); return; }
+    const hueco = ahora - cap.visto; cap.visto = ahora; capAplicar(m, hueco);
   }catch(e){ console.warn('captura centro', e); }
   finally{ s.ocupado = false; }
 }
@@ -2661,6 +2668,7 @@ function capLeido(lado, s, rc){
   const m = s.res && s.res.texto ? capBuscar(s.res.texto, lado === 'riv' ? capIndice() : capIndiceMio().concat(capIndice().map(x => ({...x, r:x.r + 100})))) : null;
   s.ult = m ? espDe(m.id).n : s.res && s.res.texto ? '¿' + s.res.texto.replace(/\s+/g, ' ').slice(0, 24) + '?' : '';
   /* Escudos: solo si se ve el recuadro (al menos una Poké Ball) y salen 0, 1 o 2. */
+  if(rc.bolas >= 1) s.bolasAhora = rc.bolas;
   const esc = rc.bolas >= 1 && rc.escudos <= 2 ? rc.escudos : null;
   if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
   if(!m){ s.cand = null; s.n = 0; }

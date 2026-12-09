@@ -107,7 +107,9 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 
 El ataque rápido del rival no se puede leer: el juego no escribe su nombre.
 
-**Vida y energía estimadas.** El juego no enseña números de vida ni la energía del rival, así que con la pantalla compartida se estiman:
+**Barras de vida.** Encima de cada Pokémon flota su barra (marco claro, relleno verde turquesa, un trozo naranja con el daño que se está restando y el resto oscuro). En cada lectura se buscan en la franja del 25 % al 72 % de la altura: la de la izquierda es la tuya y la de la derecha la del rival; las barritas de tu reserva se descartan por estrechas y no se leen durante los avisos de cargado. Vida = relleno ÷ ancho de la barra; con dos lecturas parecidas seguidas pasa a ser la vida real y deja de estimarse.
+
+**Vida y energía estimadas.** La energía del rival no se ve, y la vida tampoco cuando no se encuentra la barra, así que con la pantalla compartida se estiman:
 
 - **Energía (suya y tuya):** por el tiempo que lleva cada uno en el campo con su ataque rápido (solo cuenta mientras se ven los dos recuadros de arriba y no hay aviso de cargado), en un rango [mín, máx]. Se vuelve a contar desde cero tras cada cargado. «+1 rápido» y «± E» la corrigen.
 - **Vida (tuya y suya):** se le restan los rápidos estimados y los cargados que salen en la franja gris (los suyos y los tuyos). Un cargado solo resta si en 6 s el que lo recibe no ha gastado escudo. Si le queda una Poké Ball menos, el que estaba ha caído.

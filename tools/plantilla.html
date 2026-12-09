@@ -2295,11 +2295,11 @@ function consejoHTML(vals, act, r, B){
     ${top ? `<div class="cons-top"><span class="cons-i" aria-hidden="true">${ICO_C[top.k]}</span><div><b>${esc(top.t)}</b><small>${esc(top.d)}</small></div></div>` : '<div class="cons-top"><div><b>Sin novedad</b><small>Sigue con tus rápidos.</small></div></div>'}
     ${L.slice(1, 4).map(o => `<div class="cons-l"><span aria-hidden="true">${ICO_C[o.k]}</span> <b>${esc(o.t)}</b> <small>${esc(o.d)}</small></div>`).join('')}
     <div class="cons-est">
-      <span>Tu ${esc(act.p.n)}: <b>≈ ${pct(s.yo.vida)}</b> de vida${miEn ? ` · ≈ ${Math.round((miEn[0] + miEn[1]) / 2)} E` : ''}</span>${vb('vida', s.yo.vida)}
-      <span>Su ${esc(B.n)}: <b>≈ ${pct(s.riv.vida)}</b> · ${enTxt}</span>${vb('suVida', s.riv.vida)}
+      <span>Tu ${esc(act.p.n)}: <b>${vidaLeida('yo', act.i, Date.now()) ? '' : '≈ '}${pct(s.yo.vida)}</b> de vida${miEn ? ` · ≈ ${Math.round((miEn[0] + miEn[1]) / 2)} E` : ''}</span>${vb('vida', s.yo.vida)}
+      <span>Su ${esc(B.n)}: <b>${vidaLeida('riv', r, Date.now()) ? '' : '≈ '}${pct(s.riv.vida)}</b> · ${enTxt}</span>${vb('suVida', s.riv.vida)}
       <span>Escudos ${cb.misEsc}–${cb.suEsc} · le quedan ${s.riv.vivos} más</span>
     </div>
-    <p class="ley" style="margin:0">La vida y la energía no se leen de la pantalla: se estiman por el tiempo en el campo, sus rápidos y los cargados que se ven (y si se escudan). Si no cuadra con el juego, corrige la vida con los botones (en %) o la energía con «+1 rápido» y «± E».</p>
+    <p class="ley" style="margin:0">${vidaLeida('riv', r, Date.now()) || vidaLeida('yo', act.i, Date.now()) ? 'La vida se lee de las barras de la pantalla. ' : 'La vida se lee de las barras cuando se ven; si no, se estima. '}La energía no se ve: se estima por el tiempo en el campo y los cargados que salen. Si no cuadra, corrige con los botones (vida en %) o con «+1 rápido» y «± E».</p>
   </div>`;
 }
 /* Un cargado acaba de salir: en 6 s se mira si el que lo recibe ha gastado un escudo; si no, se le resta la vida. */
@@ -2315,6 +2315,7 @@ function resolverPend(ahora){
     const escAhora = p.q === 'riv' ? cb.misEsc : cb.suEsc;
     if(escAhora < p.esc){ cambio = true; return false; }
     if(ahora - p.t < 6000) return true;
+    if(vidaLeida(p.q === 'riv' ? 'yo' : 'riv', p.q === 'riv' ? p.i : cb.r[p.s], ahora)) return false;
     if(p.q === 'riv') cb.vida[p.i] = Math.max(0.01, cb.vida[p.i] - p.d);
     else { const o = cb.r[p.s]; if(o) o.vida = Math.max(0.01, o.vida - p.d); }
     cambio = true; return false;
@@ -2322,6 +2323,7 @@ function resolverPend(ahora){
   return cambio;
 }
 /* ¿Se está jugando? Se ven los dos recuadros de arriba y no hay un aviso de cargado en pantalla. */
+const vidaLeida = (lado, x, ahora) => lado === 'yo' ? ahora - ((cb.vidaT || [])[x] || 0) < 3000 : !!x && ahora - (x.vidaT || 0) < 3000;
 const enJuego = ahora => cap.on && ahora - (cap.panelesT || 0) < 1500 && ahora - (cap.bannerT || 0) > 1500;
 const memoLucha = {k:'', v:null};
 function luchaAct(p, r){
@@ -2341,8 +2343,9 @@ function seguir(){
       const {A, B} = L, n0 = rapidosRiv(r, B).med, m0 = rapidosMio(cb.act, A).med;
       r.tAct = (r.tAct || 0) + dt; cb.miT[cb.act] = (cb.miT[cb.act] || 0) + dt;
       const dn = rapidosRiv(r, B).med - n0, dm = rapidosMio(cb.act, A).med - m0;
-      if(dn > 0) cb.vida[cb.act] = Math.max(0.01, cb.vida[cb.act] - dn * danoGolpe(B, A, B.f) / A.hp);
-      if(dm > 0) r.vida = Math.max(0.01, r.vida - dm * danoGolpe(A, B, A.f) / B.hp);
+      /* Si la barra de vida se está leyendo de la pantalla, manda ella y no se estima. */
+      if(dn > 0 && !vidaLeida('yo', cb.act, ahora)) cb.vida[cb.act] = Math.max(0.01, cb.vida[cb.act] - dn * danoGolpe(B, A, B.f) / A.hp);
+      if(dm > 0 && !vidaLeida('riv', r, ahora)) r.vida = Math.max(0.01, r.vida - dm * danoGolpe(A, B, A.f) / B.hp);
       if(dn > 0 || dm > 0) segC.sucio = true;
     }
   }
@@ -2774,6 +2777,70 @@ function capDetectar(v){
   }
   return res;
 }
+/* ───── Barras de vida: flotan encima de cada Pokémon (la tuya a la izquierda, la del rival a la derecha) ─────
+   Marco claro con el relleno verde turquesa (amarillo o rojo con poca vida), un trozo naranja con el daño
+   que se está restando y el resto oscuro. Se busca cada fila con un tramo de relleno y se sigue hacia la
+   derecha (naranja y oscuro) hasta el marco: vida = relleno / ancho total. Las barritas de los Pokémon
+   en reserva (abajo a la derecha) son mucho más estrechas y se descartan por el ancho. */
+const capRelleno = (r, g, b) => (g > 200 && r < 120 && b > 120 && b < 235) || (r > 200 && g > 200 && b < 110) || (r > 210 && g < 90 && b < 90);
+const capNaranja = (r, g, b) => r > 220 && g > 105 && g < 195 && b < 70;
+function capBarras(v){
+  const W = 360, H = Math.max(80, Math.round(W * v.videoHeight / v.videoWidth)), y0 = Math.round(H * 0.25), alto = Math.round(H * 0.47);
+  const c = cap.lienzoBar || (cap.lienzoBar = document.createElement('canvas')); c.width = W; c.height = alto;
+  const g = c.getContext('2d', {willReadFrequently:true});
+  g.drawImage(v, 0, v.videoHeight * 0.25, v.videoWidth, v.videoHeight * 0.47, 0, 0, W, alto);
+  const d = g.getImageData(0, 0, W, alto).data, filas = {yo:[], riv:[]};
+  for(let y = 0; y < alto; y++){
+    let x = 0;
+    while(x < W){
+      const i = (y * W + x) * 4;
+      if(!capRelleno(d[i], d[i+1], d[i+2])){ x++; continue; }
+      const ini = x;
+      while(x < W){ const j = (y * W + x) * 4; if(!capRelleno(d[j], d[j+1], d[j+2])) break; x++; }
+      const finR = x;
+      /* Hacia la derecha: naranja y oscuro, con hasta 2 píxeles de transición sueltos, hasta el marco claro. */
+      let fin = x, otros = 0, marco = false;
+      while(x < W){ const j = (y * W + x) * 4, r = d[j], gg = d[j+1], b = d[j+2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+        if(capNaranja(r, gg, b) || (mx < 170 && !capRelleno(r, gg, b))){ fin = ++x; otros = 0; continue; }
+        if(mx > 180 && mx - mn < 40){ marco = true; fin = x; break; }
+        if(capRelleno(r, gg, b) || ++otros > 2) break;
+        x++;
+      }
+      if(!marco){ x = Math.max(x, ini + 1); continue; }
+      const total = fin - ini;
+      if(total >= W * 0.18 && total <= W * 0.45 && finR - ini >= 1){
+        const cx = (ini + fin) / 2 / W, lado = cx < 0.42 ? 'yo' : cx > 0.58 ? 'riv' : null;
+        if(lado) filas[lado].push({y, v:(finR - ini) / total, total});
+      }
+      x = Math.max(x, ini + 1);
+    }
+  }
+  /* La barra son varias filas seguidas casi iguales: se toma la mediana del grupo más alto. */
+  const res = {};
+  for(const lado of ['yo', 'riv']){
+    const f = filas[lado]; if(f.length < 2) continue;
+    let mejor = [], grupo = [f[0]];
+    for(let k = 1; k <= f.length; k++){
+      if(k < f.length && f[k].y - f[k-1].y <= 1 && Math.abs(f[k].total - f[k-1].total) <= 3) grupo.push(f[k]);
+      else { if(grupo.length > mejor.length) mejor = grupo; if(k < f.length) grupo = [f[k]]; }
+    }
+    if(mejor.length < 2) continue;
+    const vs = mejor.map(o => o.v).sort((a, b) => a - b);
+    res[lado] = vs[vs.length >> 1];
+  }
+  return res;
+}
+/* Dos lecturas parecidas seguidas (±4 %) y se toma como la vida real. */
+function capVida(lado, val, ahora){
+  const s = cap.l[lado];
+  if(val == null){ s.vidaC = null; return; }
+  if(s.vidaC != null && Math.abs(val - s.vidaC) <= 0.04){
+    const r = rivalAct(), v = Math.max(0.01, Math.min(1, val));
+    if(lado === 'yo' && !cb.caido[cb.act]){ if(Math.abs(cb.vida[cb.act] - v) >= 0.01){ cb.vida[cb.act] = v; segC.sucio = true; } cb.vidaT = cb.vidaT || [0,0,0]; cb.vidaT[cb.act] = ahora; }
+    if(lado === 'riv' && r && !r.caido){ if(Math.abs(r.vida - v) >= 0.01){ r.vida = v; segC.sucio = true; } r.vidaT = ahora; }
+  }
+  s.vidaC = val;
+}
 /* Zona que se lee de cada lado: la marcada a mano si la hay; si no, la encontrada sola. */
 const capZona = lado => cap.manual[lado] ? cap.zonas[lado] : (cap.auto[lado] || cap.zonas[lado]);
 /* ───── Zona del centro: nombre del cargado que te tira el rival y Pokémon que anuncia al empezar ─────
@@ -2900,6 +2967,8 @@ async function capTick(){
   try{
     const det = capDetectar(v);
     if(det.riv && det.yo) cap.panelesT = Date.now();
+    /* Barras de vida (no durante los avisos de cargado: ahí la pantalla cambia). */
+    if(Date.now() - (cap.bannerT || 0) > 800){ const bv = capBarras(v), ah = Date.now(); capVida('yo', bv.yo, ah); capVida('riv', bv.riv, ah); }
     for(const lado of ['riv', 'yo']) if(det[lado]){ const a = cap.auto[lado], z = det[lado];
       if(!a || Math.abs(a.x - z.x) + Math.abs(a.y - z.y) + Math.abs(a.w - z.w) + Math.abs(a.h - z.h) > 0.02) cap.auto[lado] = z; }
     capMiniatura(v);

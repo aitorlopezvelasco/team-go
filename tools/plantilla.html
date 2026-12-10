@@ -1171,17 +1171,26 @@ function consejo(s){
 }
 /* La vida de cada Pokémon solo baja. max = la vida más baja que se ha confirmado (barra leída o corrección a mano).
    fuente: 'lect' (barra de la pantalla), 'man' (la corriges tú: manda) o 'est' (estimación por tiempo o por un cargado).
-   Una lectura con más vida de la que quedaba es imposible (lectura errónea): se descarta (ok = false).
+   Una lectura suelta con más vida de la que quedaba es errónea y se descarta (ok = false). Pero una mala lectura
+   no puede bloquearlo todo:
+   - Una bajada grande (más de un 25 %) no se da por buena a la primera: hacen falta 3 lecturas seguidas que coincidan.
+   - Si la barra insiste en un valor más alto (lecturas que coinciden durante 2,5 s), la baja anterior era una
+     lectura errónea: se corrige a lo que dice la barra (corrige = true).
+   o = {vida, max, pend:{v, t0, n} | null}; t = momento de la lectura (ms). Devuelve {vida, max, pend, ok, corrige}.
    Las estimaciones nunca suben la vida ni fijan el máximo; una lectura posterior las corrige. */
-const VIDA_TOL = 0.03;
-function vidaNueva(o, v, fuente){
-  const max = o.max == null ? 1 : o.max, x = Math.max(0, Math.min(1, v));
-  if(fuente === 'man') return {vida:x, max:x, ok:true};
-  if(fuente === 'lect'){
-    if(x > max + VIDA_TOL) return {vida:o.vida, max, ok:false};
-    const y = Math.min(x, max); return {vida:y, max:y, ok:true};
+const VIDA_TOL = 0.03, VIDA_SALTO = 0.25, VIDA_INSISTE = 2500;
+function vidaNueva(o, v, fuente, t){
+  const max = o.max == null ? 1 : o.max, x = Math.max(0, Math.min(1, v)), pend = o.pend || null;
+  if(fuente === 'man') return {vida:x, max:x, pend:null, ok:true};
+  if(fuente !== 'lect') return {vida:Math.min(x, max), max, pend, ok:true};
+  const ahora = t || 0, igual = pend && Math.abs(pend.v - x) <= 0.04;
+  const sigue = igual ? {v:x, t0:pend.t0, n:pend.n + 1} : {v:x, t0:ahora, n:1};
+  if(x > max + VIDA_TOL){
+    if(igual && sigue.n >= 4 && ahora - pend.t0 >= VIDA_INSISTE) return {vida:x, max:x, pend:null, ok:true, corrige:true};
+    return {vida:o.vida, max, pend:sigue, ok:false};
   }
-  return {vida:Math.min(x, max), max, ok:true};
+  if(max - x > VIDA_SALTO && sigue.n < 3) return {vida:o.vida, max, pend:sigue, ok:false, espera:true};
+  const y = Math.min(x, max); return {vida:y, max:y, pend:null, ok:true};
 }
 
 /* Estrategia del combate entero, con todo lo que se ha visto. JavaScript puro (tools/test-consejo.js la prueba).
@@ -2264,9 +2273,17 @@ function normCb(){
 normCb();
 /* Toda la vida pasa por aquí: nunca sube salvo que la corrijas tú. lado 'yo' → x = índice; 'riv' → x = rival. */
 function ponVida(lado, x, v, fuente){
-  if(lado === 'yo'){ const n = vidaNueva({vida:cb.vida[x], max:cb.vMax[x]}, v, fuente); if(n.ok){ cb.vida[x] = n.vida; cb.vMax[x] = n.max; } return n.ok; }
+  const t = Date.now();
+  if(lado === 'yo'){
+    cb.vPend = cb.vPend || [null, null, null];
+    const n = vidaNueva({vida:cb.vida[x], max:cb.vMax[x], pend:cb.vPend[x]}, v, fuente, t);
+    cb.vPend[x] = n.pend; if(n.ok){ cb.vida[x] = n.vida; cb.vMax[x] = n.max; }
+    return n.ok || (n.espera ? null : false);
+  }
   if(!x) return false;
-  const n = vidaNueva({vida:x.vida, max:x.vMax}, v, fuente); if(n.ok){ x.vida = n.vida; x.vMax = n.max; } return n.ok;
+  const n = vidaNueva({vida:x.vida, max:x.vMax, pend:x.vPend}, v, fuente, t);
+  x.vPend = n.pend; if(n.ok){ x.vida = n.vida; x.vMax = n.max; }
+  return n.ok || (n.espera ? null : false);
 }
 let recientes = []; try{ recientes = JSON.parse(localStorage.getItem(LSR)) || []; }catch(e){}
 let hist = [];

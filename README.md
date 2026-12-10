@@ -12,6 +12,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/build.js` | Descarga el meta de PvPoke, el Team GO Rocket y el radar, y genera `index.html`, `sw.js` y `datos/`. | No |
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `tools/test-consejo.js` | Prueba el consejero «Qué hacer ahora» del modo combate con situaciones típicas. | No |
+| `tools/test-historial.js` | Prueba el historial de combates: combinar copias (Drive), resumen y CSV. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
 | `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
@@ -177,6 +178,26 @@ El token se guarda solo en el navegador de cada dispositivo (`localStorage`) y s
 
 La copia en la cuenta de Claude (`window.claude`) sigue funcionando igual, pero solo dentro de un Artifact de Claude, no en GitHub Pages.
 
+## Historial de combates (y copia en Google Drive)
+
+En el modo combate, cada combate se apunta solo en cuanto sale el primer rival: los rivales que van saliendo, sus ataques y los tuyos, los escudos de cada uno, los cambios, quién cae, la vida de los dos en cada momento y lo que te aconsejaba la app (para ver luego si le hiciste caso). Al acabar sale **Resultado: 🏆 Gané / Perdí**: se marca solo si caen tus tres o los suyos; si no, púlsalo tú.
+
+El botón **📒 Historial** (encima del tablero) enseña el resumen: victorias, los rivales que más te cuestan, tus leads y equipos, los escudos que gastas de media y los últimos combates (se puede cambiar el resultado o borrar uno). **Descargar JSON** guarda todo; **Descargar CSV** abre en Excel o Google Sheets (una fila por combate). Se guarda en este navegador (`localStorage`, clave `teamgo.historial`, hasta 500 combates).
+
+### Copia automática en Google Drive
+
+La app sube el historial a un archivo **Team GO - historial de combates.json** de tu Drive después de cada combate (si lo usas en dos dispositivos, se combinan). Usa el permiso `drive.file`: solo puede ver y cambiar los archivos que crea ella, no el resto de tu Drive. Hace falta, una vez, un **ID de cliente OAuth** de Google (gratis):
+
+1. Entra en [console.cloud.google.com](https://console.cloud.google.com) con tu cuenta de Google y crea un proyecto («Team GO»).
+2. *APIs y servicios* → *Biblioteca* → busca **Google Drive API** → **Habilitar**.
+3. *APIs y servicios* → **Pantalla de consentimiento de OAuth** (o *Google Auth Platform*): tipo **Externo**, nombre «Team GO», tu correo. En **Público / Usuarios de prueba**, añade tu propio correo.
+4. *Credenciales* (o *Clientes*) → **Crear credenciales** → **ID de cliente de OAuth** → tipo **Aplicación web**. En **Orígenes de JavaScript autorizados** añade la dirección de la app en GitHub Pages, solo el origen: `https://aitorlopezvelasco.github.io`. Guarda.
+5. Copia el **ID de cliente** (acaba en `.apps.googleusercontent.com`). En la app: **📒 Historial** → **Copia en Google Drive** → pégalo → **Conectar con Google Drive** y acepta en la ventana de Google.
+
+El permiso que da Google dura una hora. Si caduca, los combates se quedan guardados y aparece **☁️ Subir a Drive**: un clic y se suben (Google exige ese clic para volver a dar permiso). El ID de cliente no es secreto y se guarda en el navegador; no se guarda ninguna contraseña.
+
+Para analizarlo, ábrelo en Drive o pídele a Claude (con Google Drive conectado) que lea ese archivo. Cada combate lleva `ev`, la lista de lo que pasó: `s` = segundos desde el inicio, `k` = qué pasó (`rivalSale`, `cargadoRival`, `cargadoMio`, `escudoMio`, `escudoRival`, `cambias`, `sacas`, `caeMio`, `caeRival`, `consejo`…), `vYo`/`vRiv` = vida en %, `esc` = escudos [tuyos, suyos].
+
 ## Lo único que hay que tocar: el calendario
 
 PvPoke publica los rankings, pero no qué ligas están activas cada semana. Eso está en `tools/plantilla.html`, en el bloque `CALENDARIO` (busca esa palabra). Una línea por semana, fechas en UTC:
@@ -204,6 +225,7 @@ La sección *Team Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, S
 ```
 node tools/build.js
 node tools/test-sim.js
+node tools/test-historial.js
 npx serve .        # o: python -m http.server
 ```
 

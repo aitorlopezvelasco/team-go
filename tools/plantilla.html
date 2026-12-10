@@ -457,6 +457,20 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .det .puestos{display:flex;flex-wrap:wrap;gap:4px}
 .det ul{margin:0;padding-left:18px;font-size:13.5px}
 .dlg-ancho{width:min(720px,calc(100% - 24px))}
+.res-cb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px;font-size:13px;color:var(--tinta2)}
+.res-cb button{min-height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--linea);background:var(--sup2);font-size:13px;font-weight:700;color:var(--tinta)}
+.res-cb button[aria-pressed="true"]{background:var(--liga);color:var(--liga-tinta);border-color:var(--liga)}
+.recientes .hist-b{font-weight:800;color:var(--tinta)} .recientes .hist-b.pend{border-color:var(--liga)}
+.hist-res{font-size:15px;margin:0 0 4px}
+#dlgHist h3{font-size:14px;margin:16px 0 6px}
+.hist-t{width:100%;border-collapse:collapse;font-size:13.5px}
+.hist-t th,.hist-t td{padding:4px 6px;border-bottom:1px solid var(--linea);text-align:right}
+.hist-t th:first-child,.hist-t td:first-child{text-align:left}
+.hist-t th{font-size:12px;color:var(--tinta2);font-weight:700}
+.hist-l{display:flex;flex-direction:column;gap:6px;max-height:320px;overflow:auto}
+.hist-c{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;padding:6px 0;border-bottom:1px solid var(--linea)}
+.hist-c>span:nth-child(2){flex:1 1 260px}
+.hist-c .mini{margin:0} .hist-f{font-size:12px;color:var(--tinta2);flex-basis:100%}
 .qr{display:flex;justify-content:center;padding:10px;background:#fff;border-radius:14px}
 .qr svg{width:min(340px,70vw);height:auto}
 .enl-sync{width:100%;font-size:12.5px;border-radius:10px;border:1px solid var(--linea);background:var(--sup2);padding:8px;color:var(--tinta);resize:none}
@@ -579,6 +593,10 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 <dialog id="dlgSync" class="dlg-ancho" aria-labelledby="tSync">
   <h2 id="tSync">Sincronizar</h2>
   <div id="syncCuerpo"></div>
+</dialog>
+<dialog id="dlgHist" class="dlg-ancho" aria-labelledby="tHist">
+  <h2 id="tHist">Historial de combates</h2>
+  <div id="histCuerpo"></div>
 </dialog>
 <dialog id="dlgImp" aria-labelledby="tImp">
   <h2 id="tImp">Traer marcas y equipos</h2>
@@ -1270,6 +1288,53 @@ function plan(p){
   return {lineas:out, siguiente, guardaEsc};
 }
 //</CONSEJO>
+
+//<HISTORIAL>
+/* Historial de combates: funciones puras (las prueba tools/test-historial.js).
+   Un combate = {id, ini, fin, liga, ligaN, res:'gana'|'pierde'|null, equipo:[{n, rapido, cargados, vida, cayo}],
+   rivales:[{n, rapido, cargados, vistos, vida, cayo}], lead:{yo, rival}, escudos:{yo, rival}, ev:[…]}; borrado:true = borrado
+   (se guarda la marca para que no vuelva al combinar con Drive). */
+function unirHist(a, b){
+  const m = new Map();
+  for(const c of [].concat(a || [], b || [])){
+    if(!c || !c.id) continue;
+    const o = m.get(c.id);
+    if(!o || c.borrado || (!o.borrado && String(c.fin || '') > String(o.fin || ''))) m.set(c.id, c);
+  }
+  return [...m.values()].sort((x, y) => String(x.ini || '').localeCompare(String(y.ini || '')));
+}
+function resumenHist(L){
+  L = (L || []).filter(c => c && !c.borrado);
+  const g = L.filter(c => c.res === 'gana').length, p = L.filter(c => c.res === 'pierde').length;
+  const por = clave => {
+    const m = {};
+    for(const c of L) for(const n of new Set(clave(c).filter(Boolean))){
+      const o = m[n] = m[n] || {n, c:0, g:0, p:0}; o.c++;
+      if(c.res === 'gana') o.g++; else if(c.res === 'pierde') o.p++;
+    }
+    return Object.values(m);
+  };
+  /* Los que más te cuestan: más derrotas que victorias primero, luego los que más salen. */
+  const dif = (a, b) => (b.p - b.g) - (a.p - a.g) || b.c - a.c || a.n.localeCompare(b.n);
+  return {total:L.length, g, p, sin:L.length - g - p,
+    rivales:por(c => (c.rivales || []).map(r => r.n)).sort(dif),
+    leads:por(c => [c.lead && c.lead.yo]).sort((a, b) => b.c - a.c),
+    equipos:por(c => [(c.equipo || []).map(x => x.n).join(' / ')]).sort((a, b) => b.c - a.c),
+    /* Escudos que gastaste de media: en las que ganaste y en las que perdiste. */
+    escudos:['gana', 'pierde'].map(r => { const x = L.filter(c => c.res === r && c.escudos); return x.length ? x.reduce((s, c) => s + 2 - c.escudos.yo, 0) / x.length : null; })};
+}
+function csvHist(L){
+  const q = v => { const s = v == null ? '' : String(v); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const cab = ['fecha', 'liga', 'resultado', 'duracion_s', 'mi_equipo', 'mi_lead', 'rivales', 'rival_lead', 'mis_escudos_final', 'sus_escudos_final', 'mis_caidos', 'sus_caidos', 'cargados_rival_vistos', 'eventos'];
+  const filas = (L || []).filter(c => c && !c.borrado).map(c => [
+    c.ini, c.ligaN || c.liga, c.res === 'gana' ? 'victoria' : c.res === 'pierde' ? 'derrota' : '', c.dur,
+    (c.equipo || []).map(x => x.n).join(' / '), c.lead && c.lead.yo, (c.rivales || []).map(r => r.n).join(' / '), c.lead && c.lead.rival,
+    c.escudos && c.escudos.yo, c.escudos && c.escudos.rival,
+    (c.equipo || []).filter(x => x.cayo).length, (c.rivales || []).filter(r => r.cayo).length,
+    (c.rivales || []).map(r => r.n + ': ' + (r.vistos || []).join(', ')).join(' | '), (c.ev || []).length]);
+  return [cab].concat(filas).map(f => f.map(q).join(';')).join('\n');
+}
+//</HISTORIAL>
 
 //<QR>
 /* Generador de códigos QR mínimo: modo byte, corrección M, versiones 1–40, máscara elegida por penalización.
@@ -2264,13 +2329,13 @@ function sugHTML(lista, attr){
 /* vMax: la vida más baja confirmada de cada uno (la vida solo baja: ver vidaNueva); elegir: momento en que te han
    debilitado al que estaba en juego y tienes que sacar otro (0 = no). */
 const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0});
-let cb = cbVacio();
+let cb = cbVacio(), regPrev = null;
 try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
 function normCb(){
   const v = cbVacio(); for(const k of Object.keys(v)) if(cb[k] == null) cb[k] = v[k];
   for(const r of cb.r) if(r){ if(r.vida == null) r.vida = 1; if(r.vMax == null) r.vMax = r.vida; if(r.tAct == null) r.tAct = 0; if(r.tRef == null) r.tRef = 0; if(r.caido == null) r.caido = 0; }
 }
-normCb();
+normCb(); regPrev = estadoReg();
 /* Toda la vida pasa por aquí: nunca sube salvo que la corrijas tú. lado 'yo' → x = índice; 'riv' → x = rival. */
 function ponVida(lado, x, v, fuente){
   const t = Date.now();
@@ -2287,7 +2352,7 @@ function ponVida(lado, x, v, fuente){
 }
 let recientes = []; try{ recientes = JSON.parse(localStorage.getItem(LSR)) || []; }catch(e){}
 let hist = [];
-const guardarCb = () => { try{ sessionStorage.setItem('teamgo.combate', JSON.stringify(cb)); }catch(e){} };
+const guardarCb = () => { regDiff(); try{ sessionStorage.setItem('teamgo.combate', JSON.stringify(cb)); }catch(e){} };
 const foto = () => { hist.push(JSON.stringify(cb)); if(hist.length > 60) hist.shift(); };
 const rivalAct = () => cb.r[cb.slot];
 function movsProbables(id){
@@ -2381,7 +2446,7 @@ function panelCombate(){
 /* Solo los recientes: los tres rivales del combate están en el tablero de arriba. */
 function cabCombateHTML(){
   const rec = recientes.filter(id => espDe(id)).slice(0, 10);
-  return rec.length ? `<div class="recientes"><span>Recientes (van al hueco del rival elegido):</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}</div>` : '';
+  return `<div class="recientes">${histBotones()}${rec.length ? `<span>Recientes (van al hueco del rival elegido):</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}` : ''}</div>`;
 }
 function movBoton(e, id, k, sel, visto, num, uso){
   const m = MVX(id); if(!m) return '';
@@ -2493,12 +2558,14 @@ function mandoHTML(D){
   let top, mas = [];
   if(!T.length) top = {k:'info', t:'Sin equipo', d:`Marca tus ✓ en el top 40 de ${liga().n} para ver con quién jugar.`};
   else if(cb.elegir && P && P.siguiente) top = {k:'saca', t:`Saca a ${P.siguiente.n}`, d:P.siguiente.d};
-  else if(cb.caido.every(Boolean)) top = {k:'info', t:'Combate terminado', d:'Pulsa «↺ Nuevo combate» (N) para el siguiente.'};
+  else if(cb.caido.every(Boolean)) top = {k:'info', t:'Combate terminado', d:'Queda guardado en el historial. Pulsa «↺ Nuevo combate» (N) para el siguiente.'};
+  else if(cb.r.every(o => o && o.caido)) top = {k:'info', t:'¡Has ganado!', d:'Queda guardado en el historial. Pulsa «↺ Nuevo combate» (N) para el siguiente.'};
   else if(!r) top = {k:'espera', t:'Esperando al rival', d:cap.on ? 'Se rellena solo al leer «¡Adelante, …!» o su recuadro de arriba.' : 'Escríbelo abajo y pulsa Enter, o pulsa «Leer el combate del móvil».'};
   else if(r.caido) top = {k:'espera', t:`Su ${espDe(r.id).n} ha caído`, d:'Espera a ver a quién saca.'};
   else if(!B || !act) top = {k:'info', t:'Cargando…', d:''};
   else { top = L[0] || {k:'aguanta', t:'Sigue con tus rápidos', d:'Nada urgente ahora mismo.'}; mas = L.slice(1, 4); }
   const est = P ? P.lineas : [];
+  regConsejo(top);
   return `<div class="mando">
     <div class="accion k-${top.k}" aria-live="polite">
       <div class="acc-top"><span class="acc-i" aria-hidden="true">${ICO_C[top.k] || ''}</span><div><b>${esc(top.t)}</b>${top.d ? `<small>${esc(top.d)}</small>` : ''}</div></div>
@@ -2507,7 +2574,7 @@ function mandoHTML(D){
     <div class="estr"><h3>Estrategia</h3>
       ${est.length ? est.map(o => `<div class="estr-l k-${o.k}"><b>${esc(o.t)}</b><small>${esc(o.d)}</small></div>`).join('') : '<p class="ley" style="margin:0">Aparece en cuanto se ve el primer rival.</p>'}
     </div>
-  </div>${tableroHTML(D)}`;
+  </div>${tableroHTML(D)}${resHTML()}`;
 }
 /* Barra de vida como la del juego (verde, amarilla, roja). ≈ si es estimada (no leída de la pantalla). */
 function barraVida(v, leida, caido){
@@ -2560,6 +2627,7 @@ function enVuelo(q, r, m){
   const A = luchMio(p), B = luchRiv(r); if(!A || !B) return;
   const d = q === 'riv' ? danoGolpe(B, A, m) / A.hp : danoGolpe(A, B, m) / B.hp;
   cb.pend.push({q, i:cb.act, s:cb.slot, d, esc:q === 'riv' ? cb.misEsc : cb.suEsc, t:Date.now()});
+  regEv(q === 'riv' ? 'cargadoRival' : 'cargadoMio', {m:m.n, dano:Math.round(d * 100)});
 }
 function resolverPend(ahora){
   let cambio = false;
@@ -2734,6 +2802,7 @@ function accionCb(a, b){
   if(a === 'suEsc' || a === 'misEsc'){ foto(); cb[a] = +b.dataset.n; guardarCb(); repintarCombate(); return; }
   if(a === 'deshacer'){ deshacer(); return; }
   if(a === 'nuevo'){ nuevoCombate(); return; }
+  if(a === 'res'){ cb.res = cb.res === b.dataset.v ? null : b.dataset.v; guardarCb(); archivar(); repintarCombate(); return; }
   if(!r) return;
   foto();
   if(a === 'osc') alternarOscuro();
@@ -2759,8 +2828,253 @@ function alternarOscuro(){
   const otro = esOscuro(r.id) ? baseId(r.id) : baseId(r.id) + '_shadow';
   if(EX.esp[otro]){ r.id = otro; det = {k:'p', id:otro}; pintarDer(); }
 }
-function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); normCb(); guardarCb(); repintarCombate(); }
-function nuevoCombate(){ foto(); cb = cbVacio(); guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
+function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); normCb(); regPrev = null; guardarCb(); repintarCombate(); }
+function nuevoCombate(){ foto(); nuevoCb(); guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
+
+/* ───────── Historial de combates (y copia en Google Drive) ─────────
+   Cada combate se apunta solo mientras juegas: rivales que salen, cargados suyos y tuyos, escudos, cambios, KOs,
+   la vida de los dos en cada momento y lo que te aconsejaba la app. Se guarda en este navegador (teamgo.historial)
+   al acabar, al empezar otro o al marcar el resultado; si conectas Google Drive, se sube además a un archivo
+   «Team GO - historial de combates.json» de tu Drive (la app solo ve los archivos que crea ella). */
+const LSH = 'teamgo.historial', LSDRV = 'teamgo.drive', HIST_MAX = 500, EV_MAX = 400;
+const NOMBRE_DRV = 'Team GO - historial de combates.json';
+let historial = []; try{ historial = JSON.parse(localStorage.getItem(LSH)) || []; }catch(e){}
+const nMovH = id => (MVX(id) || {}).n || id;
+const nPkH = id => (espDe(id) || {}).n || id;
+const horaCorta = t => new Date(t).toLocaleTimeString('es-ES', {hour:'2-digit', minute:'2-digit'});
+function idCb(){
+  if(!cb.ini) cb.ini = Date.now();
+  if(!cb.id) cb.id = cb.ini.toString(36) + Math.random().toString(36).slice(2, 6);
+}
+function estadoReg(){
+  return {r:cb.r.map(o => o ? o.id : null), rc:cb.r.map(o => o ? !!o.caido : false), act:cb.act, elegir:!!cb.elegir,
+    me:cb.misEsc, se:cb.suEsc, caido:cb.caido.map(Boolean), visto:cb.r.map(o => o ? Object.keys(o.visto || {}).filter(k => o.visto[k]) : [])};
+}
+/* Un momento del combate, con la foto de cómo estaba: quién en juego, vida (%) y escudos [tuyos, suyos]. */
+function regEv(k, o){
+  idCb(); cb.ev = cb.ev || [];
+  if(cb.ev.length >= EV_MAX) return;
+  const r = rivalAct(), p = trio()[cb.act];
+  cb.ev.push(Object.assign({s:Math.round((Date.now() - cb.ini) / 100) / 10, k}, o,
+    {yo:p ? p.n : null, riv:r ? nPkH(r.id) : null, vYo:Math.round((cb.vida[cb.act] || 0) * 100), vRiv:r ? Math.round((r.vida || 0) * 100) : null, esc:[cb.misEsc, cb.suEsc]}));
+}
+/* Se llama en cada guardado: compara con el anterior y apunta lo que ha cambiado. */
+function regDiff(){
+  const a = regPrev, b = estadoReg(); regPrev = b;
+  if(!a) return;
+  const T = trio();
+  for(let i = 0; i < 3; i++){
+    if(b.r[i] && b.r[i] !== a.r[i]) regEv(a.r[i] ? 'rivalCorregido' : 'rivalSale', {n:nPkH(b.r[i]), hueco:i + 1});
+    else if(b.r[i]) for(const m of b.visto[i]) if(!a.visto[i].includes(m)) regEv('rivalMovimiento', {n:nPkH(b.r[i]), m:nMovH(m), tipo:cb.r[i].f === m ? 'rápido' : 'cargado'});
+    if(b.r[i] && b.rc[i] && !a.rc[i]) regEv('caeRival', {n:nPkH(b.r[i])});
+    if(b.caido[i] && !a.caido[i]) regEv('caeMio', {n:T[i] ? T[i].n : null});
+  }
+  if(b.act !== a.act) regEv(a.caido[a.act] || a.elegir ? 'sacas' : 'cambias', {n:T[b.act] ? T[b.act].n : null, antes:T[a.act] ? T[a.act].n : null});
+  if(b.me < a.me) regEv('escudoMio', {});
+  if(b.se < a.se) regEv('escudoRival', {});
+  if(terminado() && !cb.arch){ cb.arch = 1; archivar(); }
+}
+/* El consejo principal: se apunta cuando cambia (sin contar los segundos que van bajando). */
+function regConsejo(top){
+  if(!top || !cb.r.some(Boolean)) return;
+  const k = top.k + '|' + String(top.t).replace(/\d+/g, '#');
+  if(k === cb.ultCons) return;
+  cb.ultCons = k; regEv('consejo', {tipo:top.k, t:top.t, d:top.d});
+}
+const terminado = () => cb.caido.every(Boolean) || cb.r.every(o => o && o.caido);
+const resAuto = () => cb.caido.every(Boolean) ? 'pierde' : cb.r.every(o => o && o.caido) ? 'gana' : null;
+function nuevoCb(){ archivar(); cb = cbVacio(); regPrev = estadoReg(); }
+/* Guarda (o actualiza) el combate en curso en el historial. */
+function archivar(){
+  if(!cb.r.some(Boolean)) return;
+  idCb();
+  const T = trio(), L = liga(), ev = cb.ev || [];
+  const reg = {id:cb.id, v:1, ini:new Date(cb.ini).toISOString(), fin:new Date().toISOString(), dur:Math.round((Date.now() - cb.ini) / 1000),
+    liga:st.liga, ligaN:L ? L.n : st.liga, res:cb.res || resAuto(), resManual:!!cb.res,
+    equipo:T.map((p, i) => ({n:p.n, id:p.id, rapido:nMovH(p.f), cargados:(p.c || []).slice(0, 2).map(nMovH), vida:Math.round((cb.vida[i] || 0) * 100), cayo:!!cb.caido[i]})),
+    rivales:cb.r.filter(Boolean).map(o => ({n:nPkH(o.id), id:o.id, rapido:o.f ? nMovH(o.f) : null, cargados:(o.c || []).map(nMovH),
+      vistos:Object.keys(o.visto || {}).filter(k => o.visto[k]).map(nMovH), vida:Math.round((o.vida || 0) * 100), cayo:!!o.caido})),
+    lead:{yo:(ev.find(e => e.yo) || {}).yo || (T[cb.act] || {}).n || null, rival:nPkH((cb.r.find(Boolean) || {}).id)},
+    escudos:{yo:cb.misEsc, rival:cb.suEsc}, ev};
+  historial = unirHist(historial.filter(c => c.id !== reg.id), [reg]);
+  guardarHistLocal();
+  drvAuto();
+}
+function guardarHistLocal(){
+  if(historial.length > HIST_MAX) historial = historial.slice(-HIST_MAX);
+  for(let i = 0; i < 5; i++){
+    try{ localStorage.setItem(LSH, JSON.stringify(historial)); return; }
+    catch(e){ /* Sin sitio: se quitan los movimientos de los combates más antiguos (el resumen se queda). */
+      const viejos = historial.filter(c => c.ev && c.ev.length).slice(0, 50); if(!viejos.length) return;
+      for(const c of viejos) c.ev = []; }
+  }
+}
+addEventListener('pagehide', () => { if(cb.r.some(Boolean)) archivar(); });
+
+function resHTML(){
+  if(!cb.r.some(Boolean)) return '';
+  const r = cb.res || resAuto();
+  return `<div class="res-cb"><span>Resultado${cb.res ? '' : r ? ' (automático)' : ''}:</span>
+    <button type="button" data-cb="res" data-v="gana" aria-pressed="${r === 'gana'}">🏆 Gané</button>
+    <button type="button" data-cb="res" data-v="pierde" aria-pressed="${r === 'pierde'}">Perdí</button>
+    <small>Se guarda en el historial para analizar tus combates.</small></div>`;
+}
+function histBotones(){
+  const n = historial.filter(c => !c.borrado).length;
+  return `<button type="button" class="hist-b" data-e="historial" title="Tus combates guardados, resumen y copia en Google Drive">📒 Historial${n ? ' (' + n + ')' : ''}</button>`
+    + (drv.on && drv.pend ? `<button type="button" class="hist-b pend" data-e="hDrvSubir" title="Hay combates sin subir a Google Drive">☁️ Subir a Drive</button>` : '');
+}
+const pintarCabCb = () => { const c = $('#cCab'); if(c) c.innerHTML = cabCombateHTML(); };
+
+/* Diálogo: resumen, últimos combates, Google Drive y exportar. */
+function abrirHist(){
+  const d = $('#dlgHist'); pintarHist(); if(!d.open) d.showModal();
+  if(drv.cid) cargarGis().catch(() => {});
+}
+function pintarHist(){
+  const L = historial.filter(c => !c.borrado), R = resumenHist(L), pc = (a, b) => b ? Math.round(a / b * 100) + ' %' : '–';
+  const tabla = (titulo, filas) => filas.length ? `<h3>${titulo}</h3><table class="hist-t"><tr><th></th><th>Combates</th><th>Gané</th><th>Perdí</th></tr>${filas.map(o => `<tr><td>${esc(o.n)}</td><td>${o.c}</td><td>${o.g}</td><td>${o.p}</td></tr>`).join('')}</table>` : '';
+  const ult = L.slice(-30).reverse();
+  const fecha = t => new Date(t).toLocaleString('es-ES', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+  $('#histCuerpo').innerHTML = (L.length ? `
+    <p class="hist-res"><b>${R.total}</b> combate${R.total === 1 ? "" : "s"} · <b>${R.g}</b> ganados · <b>${R.p}</b> perdidos${R.sin ? ` · ${R.sin} sin resultado` : ''} · <b>${pc(R.g, R.g + R.p)}</b> de victorias</p>
+    ${R.escudos[0] != null || R.escudos[1] != null ? `<p class="ley">Escudos que gastas de media: ${R.escudos.map((x, i) => `${i ? 'cuando pierdes' : 'cuando ganas'} ${x == null ? '–' : x.toFixed(1).replace('.', ',')}`).join(' · ')}.</p>` : ''}
+    ${tabla('Rivales que más te cuestan', R.rivales.filter(o => o.p > 0).slice(0, 8))}
+    ${tabla('Tus leads', R.leads.slice(0, 6))}
+    ${tabla('Tus equipos', R.equipos.slice(0, 5))}
+    <h3>Últimos combates</h3><div class="hist-l">${ult.map(c => `<div class="hist-c">
+      <span class="hist-f">${esc(fecha(c.ini))} · ${esc(c.ligaN || c.liga)}</span>
+      <span>${esc((c.equipo || []).map(x => x.n).join(', '))} <b>contra</b> ${esc((c.rivales || []).map(r => r.n).join(', '))}</span>
+      <span class="mini"><button type="button" data-e="hRes" data-id="${esc(c.id)}" data-v="gana" aria-pressed="${c.res === 'gana'}" title="Gané">🏆</button><button type="button" data-e="hRes" data-id="${esc(c.id)}" data-v="pierde" aria-pressed="${c.res === 'pierde'}" title="Perdí">✗</button><button type="button" data-e="hBorrar" data-id="${esc(c.id)}" title="Borrar este combate (pulsa dos veces)">🗑</button></span>
+    </div>`).join('')}</div>` : '<p>Aún no hay combates guardados. Se apuntan solos en el modo combate en cuanto sale el primer rival.</p>')
+    + drvHTML()
+    + `<div class="fila"><button class="bs" type="button" data-e="hJson">Descargar JSON</button><button class="bs" type="button" data-e="hCsv">Descargar CSV (Excel)</button><button class="bs" type="button" data-e="cerrar">Cerrar</button></div>`;
+}
+function descargar(nombre, texto, tipo){
+  const b = new Blob([texto], {type:tipo});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const paraDrive = () => ({app:'Team GO', v:1, actualizado:new Date().toISOString(),
+  leeme:'Historial de combates de Team GO. Cada combate: equipo, rivales, resultado y ev = lo que pasó (s = segundos desde el inicio; vYo/vRiv = vida en %; esc = escudos [tuyos, suyos]; consejo = lo que aconsejaba la app).',
+  combates:historial});
+function accionHist(a, b){
+  const hoy = new Date().toISOString().slice(0, 10);
+  if(a === 'hJson'){ descargar(`team-go-historial-${hoy}.json`, JSON.stringify(paraDrive(), null, 1), 'application/json'); return true; }
+  if(a === 'hCsv'){ descargar(`team-go-historial-${hoy}.csv`, '﻿' + csvHist(historial), 'text/csv'); return true; }
+  if(a === 'hRes'){
+    const c = historial.find(x => x.id === b.dataset.id); if(!c) return true;
+    c.res = c.res === b.dataset.v ? null : b.dataset.v; c.resManual = !!c.res; c.fin = new Date().toISOString();
+    if(cb.id === c.id){ cb.res = c.res; guardarCb(); repintarCombate(); }
+    guardarHistLocal(); drvAuto(); pintarHist(); return true;
+  }
+  if(a === 'hBorrar'){
+    if(!b.dataset.ok){ b.dataset.ok = 1; b.textContent = '¿Borrar?'; return true; }
+    const i = historial.findIndex(x => x.id === b.dataset.id); if(i < 0) return true;
+    historial[i] = {id:historial[i].id, ini:historial[i].ini, fin:new Date().toISOString(), borrado:true};
+    guardarHistLocal(); drvAuto(); pintarHist(); pintarCabCb(); return true;
+  }
+  if(a === 'hDrvConectar'){ conectarDrive(); return true; }
+  if(a === 'hDrvSubir'){ subirDriveYa(); return true; }
+  if(a === 'hDrvOff'){ drv.on = 0; drv.pend = 0; drvTok = null; try{ sessionStorage.removeItem('teamgo.driveTok'); }catch(e){} estadoDrv('Desactivado. El archivo sigue en tu Drive.'); pintarHist(); pintarCabCb(); return true; }
+  return false;
+}
+
+/* Google Drive: inicio de sesión de Google en el navegador (Google Identity Services) con el permiso
+   «drive.file», que solo deja ver y cambiar los archivos que crea esta app. Hace falta un «ID de cliente OAuth»
+   tuyo (Google Cloud, gratis; lo explica el README). El permiso dura una hora: si caduca, los combates quedan
+   pendientes y aparece «☁️ Subir a Drive» (Google necesita un clic tuyo para volver a darlo). */
+let drv = {}; try{ drv = JSON.parse(localStorage.getItem(LSDRV)) || {}; }catch(e){}
+let drvTok = null, drvExp = 0, drvT = 0;
+try{ const t = JSON.parse(sessionStorage.getItem('teamgo.driveTok')); if(t && t.e > Date.now()){ drvTok = t.t; drvExp = t.e; } }catch(e){}
+const guardarDrv = () => { try{ localStorage.setItem(LSDRV, JSON.stringify(drv)); }catch(e){} };
+const tokOk = () => !!drvTok && Date.now() < drvExp;
+function estadoDrv(t){ drv.est = t; guardarDrv(); const el = $('#hDrvEst'); if(el) el.textContent = t; }
+function drvHTML(){
+  return `<details class="caja pleg" style="margin-top:14px"${drv.on ? '' : ' open'}><summary><h3>Copia en Google Drive${drv.on ? ' · activada' : ''}</h3></summary>
+    <p class="ley" style="margin-top:0">Sube el historial a <b>${esc(NOMBRE_DRV)}</b> en tu Drive después de cada combate, para analizarlo desde el PC o pedirle a Claude que lo revise. La app solo puede ver los archivos que crea ella. Necesita un <b>ID de cliente OAuth</b> de Google (gratis, 5 minutos; lo explica el README).</p>
+    <div class="ivs" style="grid-template-columns:1fr"><label>ID de cliente OAuth<input id="hDrvCid" autocomplete="off" spellcheck="false" placeholder="123456789-abc….apps.googleusercontent.com" value="${esc(drv.cid || '')}"></label></div>
+    <div class="fila"><button class="bp" type="button" data-e="hDrvConectar">${drv.on ? 'Subir ahora' : 'Conectar con Google Drive'}</button>${drv.on ? '<button class="bs" type="button" data-e="hDrvOff">Desactivar</button>' : ''}</div>
+    <p class="ley" id="hDrvEst" role="status">${esc(drv.est || '')}${drv.fileId ? ` <a href="https://drive.google.com/file/d/${encodeURIComponent(drv.fileId)}/view" target="_blank" rel="noopener">Abrir en Drive</a>` : ''}</p></details>`;
+}
+let gisP = null;
+function cargarGis(){
+  if(window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return gisP = gisP || new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = ok; s.onerror = () => { gisP = null; ko(new Error('no se ha podido cargar el inicio de sesión de Google')); };
+    document.head.appendChild(s);
+  });
+}
+function pedirToken(){
+  return new Promise((ok, ko) => {
+    const cli = google.accounts.oauth2.initTokenClient({client_id:drv.cid, scope:'https://www.googleapis.com/auth/drive.file',
+      callback:r => {
+        if(!r || r.error){ ko(new Error((r && (r.error_description || r.error)) || 'Google no ha dado permiso')); return; }
+        drvTok = r.access_token; drvExp = Date.now() + (Math.max(120, +r.expires_in || 3600) - 60) * 1000;
+        try{ sessionStorage.setItem('teamgo.driveTok', JSON.stringify({t:drvTok, e:drvExp})); }catch(e){}
+        ok();
+      },
+      error_callback:e => ko(new Error(e && e.type === 'popup_closed' ? 'has cerrado la ventana de Google' : e && e.type === 'popup_failed_to_open' ? 'el navegador ha bloqueado la ventana de Google' : 'Google no ha dado permiso'))});
+    cli.requestAccessToken({prompt:drv.ok ? '' : 'consent'});
+  });
+}
+async function conectarDrive(){
+  const i = $('#hDrvCid'), cid = i ? i.value.trim() : drv.cid;
+  if(!/^[\w-]+\.apps\.googleusercontent\.com$/.test(cid || '')){ estadoDrv('Pega el ID de cliente (acaba en .apps.googleusercontent.com).'); return; }
+  if(cid !== drv.cid){ drv.cid = cid; drv.ok = 0; drv.fileId = null; drvTok = null; }
+  guardarDrv(); subirDriveYa();
+}
+async function subirDriveYa(){
+  if(!drv.cid){ abrirHist(); return; }
+  try{
+    if(!tokOk()){ estadoDrv('Esperando el permiso de Google…'); await cargarGis(); await pedirToken(); drv.ok = 1; }
+    drv.on = 1; guardarDrv();
+    if(await subirDrive()) toast('Historial subido a Google Drive.');
+  }catch(e){ estadoDrv('No se ha podido conectar: ' + e.message + '.'); }
+  if($('#dlgHist').open) pintarHist();
+  pintarCabCb();
+}
+function drvAuto(){
+  if(!drv.on || !drv.cid) return;
+  clearTimeout(drvT); drvT = setTimeout(() => subirDrive().then(pintarCabCb), 1500);
+}
+async function drvApi(metodo, url, cuerpo, tipo){
+  const r = await fetch(url, {method:metodo, headers:Object.assign({Authorization:'Bearer ' + drvTok}, tipo ? {'Content-Type':tipo} : {}), body:cuerpo});
+  if(r.status === 401){ drvTok = null; throw new Error('el permiso de Google ha caducado: pulsa «☁️ Subir a Drive»'); }
+  if(!r.ok){ let m = 'error ' + r.status; try{ m = (await r.json()).error.message || m; }catch(e){} const er = new Error(m); er.status = r.status; throw er; }
+  return r;
+}
+/* Baja el archivo de Drive, lo combina con el de aquí (por combate, gana el más reciente) y lo vuelve a subir. */
+async function subirDrive(){
+  if(!tokOk()){ drv.pend = 1; guardarDrv(); return false; }
+  const API = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
+  estadoDrv('Subiendo a Drive…');
+  try{
+    if(!drv.fileId){
+      const q = encodeURIComponent(`name='${NOMBRE_DRV}' and trashed=false`);
+      const l = await (await drvApi('GET', `${API}?q=${q}&spaces=drive&fields=files(id)&orderBy=modifiedTime desc`)).json();
+      if(l.files && l.files[0]) drv.fileId = l.files[0].id;
+    }
+    if(drv.fileId){
+      try{
+        const rem = await (await drvApi('GET', `${API}/${encodeURIComponent(drv.fileId)}?alt=media`)).json();
+        historial = unirHist(historial, rem && Array.isArray(rem.combates) ? rem.combates : []); guardarHistLocal();
+      }catch(e){ if(e.status === 404) drv.fileId = null; else if(!(e instanceof SyntaxError)) throw e; }
+    }
+    const cuerpo = JSON.stringify(paraDrive(), null, 1);
+    if(drv.fileId) await drvApi('PATCH', `${UP}/${encodeURIComponent(drv.fileId)}?uploadType=media`, cuerpo, 'application/json');
+    else {
+      const fd = new FormData();
+      fd.append('metadata', new Blob([JSON.stringify({name:NOMBRE_DRV, mimeType:'application/json', description:'Historial de combates de Team GO'})], {type:'application/json'}));
+      fd.append('file', new Blob([cuerpo], {type:'application/json'}));
+      drv.fileId = (await (await drvApi('POST', `${UP}?uploadType=multipart&fields=id`, fd)).json()).id;
+    }
+    drv.pend = 0; drv.subido = Date.now();
+    { const n = historial.filter(c => !c.borrado).length; estadoDrv(`Subido a las ${horaCorta(Date.now())}: ${n} combate${n === 1 ? "" : "s"}.`); }
+    return true;
+  }catch(e){ drv.pend = 1; estadoDrv('No se ha podido subir: ' + e.message + '.'); return false; }
+}
 
 /* ───────── Modo combate: leer el combate de la pantalla del móvil ─────────
    El móvil se duplica en el PC (scrcpy) y aquí se comparte esa ventana con getDisplayMedia.
@@ -3271,7 +3585,7 @@ function capAplicar(m, hueco){
     return;
   }
   if(cb.r.some(Boolean) && (cb.r.every(Boolean) || hueco > 30000)){
-    foto(); cb = cbVacio();
+    foto(); nuevoCb();
   } else if(cb.r[cb.slot]) cb.slot = cb.r.findIndex(r => !r);
   ponerRival(m.id);
   capTexto(`Rival ${cb.slot + 1}: ${espDe(m.id).n}`);
@@ -3726,6 +4040,8 @@ function accionE(a, b){
   if(a === 'exportar'){ exportarArchivo(); return; }
   if(a === 'imp'){ aplicarImport(b.dataset.m); return; }
   if(a === 'gistGuardar'){ guardarGistForm(); return; }
+  if(a === 'historial'){ abrirHist(); return; }
+  if(a.startsWith('h') && accionHist(a, b)) return;
   if(a === 'gistOlvidar'){ gist = {}; try{ localStorage.removeItem(LSG); }catch(e){} abrirSync(); return; }
 }
 document.addEventListener('input', ev => {

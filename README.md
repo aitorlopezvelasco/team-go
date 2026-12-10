@@ -68,14 +68,15 @@ En la cabecera se ve siempre la fecha del meta, de las alineaciones Rocket y del
 
 Escribe el rival en cuanto lo veas en el móvil y pulsa <kbd>Enter</kbd> (búsqueda por prefijos, sin tildes, en castellano o inglés: «medi», «galv», «stun g»). Al momento ves:
 
-0. **Qué hacer ahora**, en grande arriba: una orden («Escuda su Hidrocañón», «No escudes su cebo», «Cambia a X ya», «Quédate y que caiga», «Tira Puño Hielo ya») y debajo hasta tres avisos más. Sale de comparar **la vida que te queda** con lo que te quita cada cargado suyo, su energía estimada, los escudos de los dos, los Pokémon que te quedan a ti y a él, el reloj de cambio y si tu cambio es la única respuesta a otro rival que ya ha enseñado. Lo decide el bloque `//<CONSEJO>` de la plantilla (se prueba con `node tools/test-consejo.js`).
-1. **Gana / Igualado / Pierde** para cada uno de tus tres, con 0, 1 y 2 escudos, y el resultado de PvPoke cuando lo publica (que manda en el veredicto).
-2. **La recomendación**: «Quédate con X» o «Cambia a Y (lo resiste / le pega súper eficaz)».
-3. **Su energía**: cuántos rápidos le faltan para cada cargado. Cuenta sus rápidos con <kbd>Espacio</kbd> y la app avisa «Su Rayo Hielo puede llegar YA». Ajusta con «± E» si entró con energía.
-4. **Escudos**: si escudar el cargado que viene (súper eficaz, cebo barato o el fuerte, si te deja KO).
-5. **Qué cargado tirar** tú y si te conviene el cebo o el fuerte.
-6. **De tus ✓**, los tres que mejor le ganan (plegado).
-7. **Temporizador de cambio** (45 s por defecto, configurable: compruébalo en el juego).
+La pantalla está ordenada de arriba abajo por importancia (en el ordenador el combate ocupa también el sitio de la ficha, salvo en pantallas de más de 1700 px):
+
+1. **Qué hacer**, en grande: una orden («Escuda su Hidrocañón», «No escudes su cebo», «Cambia a X ya», «Juega este enfrentamiento», «Saca a X», «Tira Puño Hielo ya») y debajo hasta tres avisos más. Sale de comparar **la vida que te queda** con lo que te quita cada cargado suyo, su energía estimada, los escudos de los dos, los Pokémon que os quedan, el reloj de cambio y la estrategia de al lado. Lo decide el bloque `//<CONSEJO>` de la plantilla.
+2. **Estrategia**, al lado, con todo lo visto en el combate (función `plan`): cómo vais de escudos y cuándo gastarlos, a quién le quedan qué Pokémon (y cuántos sin ver), el reloj de cambio y, si tu cierre cae de un golpe contra un rival que sigue vivo (por ejemplo, un súper eficaz que le quita más del 100 %), «No dejes a X para el final»: se reserva tu último escudo para él o se aconseja sacarlo antes. Cuando te debilitan un Pokémon, dice a quién sacar.
+3. **Tablero**: tus tres y sus tres con su barra de vida (≈ si es estimada), quién está en juego, Gana/Pierde contra el rival en juego, los escudos de cada lado, el reloj de cambio y botones para corregir la vida o marcar un KO a mano.
+4. **Te puede tirar / Tus cargados**: cuántos rápidos le faltan para cada cargado, lo que te quita y si escudarlo; qué cargado tirar tú.
+5. Los ataques del rival (para confirmar los vistos) y, plegado, el resto: resultados con 0, 1 y 2 escudos, segundos del temporizador y tus ✓ que mejor le ganan.
+
+**Reglas que respeta:** la vida solo baja (una lectura de la barra con más vida de la que quedaba se descarta; la corrección a mano sí manda); el cambio tiene un temporizador (45 s por defecto): si aún no puedes cambiar y no vas a llegar vivo al final, no te lo propone; sacar a otro porque te han debilitado no gasta el cambio. Se prueba con `node tools/test-consejo.js`.
 
 Los movimientos del rival salen preseleccionados según el % de uso de PvPoke; pulsa el que veas para confirmarlo. Los de MT Élite llevan `*`.
 
@@ -97,7 +98,8 @@ En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, 
 Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). Si el nombre sale exacto se aplica a la primera; si no, hacen falta dos lecturas iguales. El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Los escudos se cuentan por color: hexágonos rosas = escudos que quedan. Con dos lecturas iguales seguidas:
 
 - El rival va al primer hueco libre, o salta a su hueco si ya había salido. Si los tres están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate.
-- Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que te quede una Poké Ball menos, que es que el anterior ha caído).
+- Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que el anterior haya caído).
+- **Tus Poké Balls** (arriba a la izquierda): si te queda una menos, te han debilitado al que estaba en juego. Se marca como caído y arriba sale «Saca a X» (a quién de los otros dos sacar) hasta que entra el siguiente. Lo mismo con las del rival.
 - Los escudos tuyos y suyos se actualizan.
 
 **Zona del centro** (verde en «Ajustar recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
@@ -107,7 +109,7 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 
 El ataque rápido del rival no se puede leer: el juego no escribe su nombre.
 
-**Barras de vida.** Encima de cada Pokémon flota su barra (marco claro, relleno verde turquesa, un trozo naranja con el daño que se está restando y el resto oscuro). En cada lectura se buscan en la franja del 25 % al 72 % de la altura: la de la izquierda es la tuya y la de la derecha la del rival; las barritas de tu reserva se descartan por estrechas y no se leen durante los avisos de cargado. Vida = relleno ÷ ancho de la barra; con dos lecturas parecidas seguidas pasa a ser la vida real y deja de estimarse.
+**Barras de vida.** Encima de cada Pokémon flota su barra (marco claro, relleno verde turquesa, un trozo naranja con el daño que se está restando y el resto oscuro). En cada lectura se buscan en la franja del 25 % al 72 % de la altura: la de la izquierda es la tuya y la de la derecha la del rival; las barritas de tu reserva se descartan por estrechas y no se leen durante los avisos de cargado. Vida = relleno ÷ ancho de la barra; con dos lecturas parecidas seguidas pasa a ser la vida real y deja de estimarse. **La vida solo baja:** si una lectura da más de la que quedaba confirmada (+3 % de margen), es errónea y se descarta (el tablero cuenta cuántas). Tampoco se lee durante 1,5 s después de un cambio ni si el recuadro de arriba enseña a otro Pokémon del combate.
 
 **Vida y energía estimadas.** La energía del rival no se ve, y la vida tampoco cuando no se encuentra la barra, así que con la pantalla compartida se estiman:
 

@@ -44,14 +44,21 @@ for(const [n, prep, comp] of casos){
 }
 
 /* La vida solo baja: lecturas imposibles fuera. */
-const V = (o, v, f) => vidaNueva(o, v, f);
+const V = (o, v, f, t) => vidaNueva(o, v, f, t);
 const casosVida = [
-  ['Una lectura más baja se acepta y fija el máximo', () => { const r = V({vida:1, max:1}, 0.7, 'lect'); return r.ok && r.vida === 0.7 && r.max === 0.7; }],
-  ['Con un 70 % confirmado, leer un 85 % es imposible: se descarta', () => { const r = V({vida:0.7, max:0.7}, 0.85, 'lect'); return !r.ok && r.vida === 0.7; }],
-  ['Un ruido de ±2 % no sube la vida', () => { const r = V({vida:0.7, max:0.7}, 0.72, 'lect'); return r.ok && r.vida === 0.7; }],
+  ['Una lectura más baja se acepta y fija el máximo', () => { const r = V({vida:1, max:1}, 0.8, 'lect', 0); return r.ok && r.vida === 0.8 && r.max === 0.8; }],
+  ['Con un 70 % confirmado, una lectura suelta de 85 % se descarta', () => { const r = V({vida:0.7, max:0.7}, 0.85, 'lect', 0); return !r.ok && r.vida === 0.7; }],
+  ['Un ruido de ±2 % no sube la vida', () => { const r = V({vida:0.7, max:0.7}, 0.72, 'lect', 0); return r.ok && r.vida === 0.7; }],
   ['La estimación no sube por encima de lo leído', () => { const r = V({vida:0.5, max:0.5}, 0.8, 'est'); return r.vida === 0.5 && r.max === 0.5; }],
-  ['Si la estimación se pasó, la barra la corrige (sin superar lo leído)', () => { const r = V({vida:0.3, max:0.6}, 0.55, 'lect'); return r.ok && r.vida === 0.55; }],
+  ['Si la estimación se pasó, la barra la corrige (sin superar lo leído)', () => { const r = V({vida:0.3, max:0.6}, 0.55, 'lect', 0); return r.ok && r.vida === 0.55; }],
   ['Tu corrección a mano manda', () => { const r = V({vida:0.3, max:0.3}, 0.75, 'man'); return r.vida === 0.75 && r.max === 0.75; }],
+  ['Una bajada brusca suelta (50 % → 1 %) no se cree a la primera', () => { const r = V({vida:0.5, max:0.5}, 0.01, 'lect', 0); return !r.ok && r.vida === 0.5; }],
+  ['La bajada brusca se acepta si se repite 3 veces (un cargado de verdad)', () => {
+    let o = {vida:0.8, max:0.8}; for(const t of [0, 300, 600]){ const r = V(o, 0.2, 'lect', t); o = {vida:r.vida, max:r.max, pend:r.pend}; } return o.vida === 0.2; }],
+  ['Si una mala lectura dejó 1 % y la barra insiste en 50 % durante 2,5 s, se corrige', () => {
+    let o = {vida:0.01, max:0.01}, cor = false; for(let t = 0; t <= 3000; t += 300){ const r = V(o, 0.5, 'lect', t); cor = cor || !!r.corrige; o = {vida:r.vida, max:r.max, pend:r.pend}; } return o.vida === 0.5 && cor; }],
+  ['Lecturas altas que no coinciden entre sí no corrigen nada', () => {
+    let o = {vida:0.3, max:0.3}; [0.6, 0.9, 0.5, 0.8, 0.6, 0.95, 0.7].forEach((v, i) => { const r = V(o, v, 'lect', i * 500); o = {vida:r.vida, max:r.max, pend:r.pend}; }); return o.vida === 0.3; }],
 ];
 for(const [n, f] of casosVida){ const b = f(); if(b) ok++; console.log(`${b ? '✓' : '✗'} ${n}`); }
 

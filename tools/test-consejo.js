@@ -3,7 +3,7 @@
    Uso: node tools/test-consejo.js   (no necesita datos/) */
 const fs = require('fs'), path = require('path');
 const plantilla = fs.readFileSync(path.join(__dirname, 'plantilla.html'), 'utf8');
-const consejo = new Function(plantilla.split('//<CONSEJO>')[1].split('//</CONSEJO>')[0] + '; return consejo;')();
+const {consejo, plan, vidaNueva} = new Function(plantilla.split('//<CONSEJO>')[1].split('//</CONSEJO>')[0] + '; return {consejo, plan, vidaNueva};')();
 
 /* Base: Medicham (tú) contra Swampert. Su Hidrocañón cuesta 40 E y te quita el 55 %; Terremoto, 65 E y 70 %. */
 const base = () => ({
@@ -27,6 +27,14 @@ const casos = [
   ['Si el único que gana es tu respuesta a otro rival, lo avisa', s => { s.v = 300; s.alt[0].guarda = 'Galvantula'; return s; }, o => o.some(x => x.k === 'cambia' && /Galvantula/.test(x.d))],
   ['Con poca vida y el enfrentamiento perdido, su cargado letal no se escuda', s => { s.v = 300; s.yo.vida = 0.4; s.riv.en = [44, 50]; return s; }, o => o[0].k === 'noesc'],
   ['Su último Pokémon sin escudos', s => { s.riv.vivos = 0; s.riv.esc = 0; return s; }, o => o.some(x => /último/.test(x.t))],
+  ['Cambio bloqueado 40 s y duras menos: no cuenta con el cambio', s => { s.v = 300; s.cambio = {listo:false, seg:40}; s.yo.vida = 0.6; s.riv.rapS = 1; return s; },
+    o => o.some(x => x.k === 'quedate' && /no llegarás a cambiar/.test(x.d)) && !o.some(x => /Cambia a/.test(x.t))],
+  ['Cambio bloqueado 5 s y aguantas: avisa de que podrás cambiar', s => { s.v = 300; s.cambio = {listo:false, seg:5}; s.riv.rapS = 1; return s; },
+    o => o.some(x => /En 5 s podrás cambiar a Azumarill/.test(x.t))],
+  ['Último escudo reservado para el cierre y este no gana: no lo gastes', s => { s.v = 400; s.yo.esc = 1; s.riv.en = [44, 50]; s.yo.vida = 0.5; s.guardaEsc = {para:'Registeel', d:'Galvantula le deja KO de un golpe'}; return s; },
+    o => o[0].k === 'noesc' && /Registeel/.test(o[0].d)],
+  ['Último escudo reservado, pero este gana: sí escuda', s => { s.yo.esc = 1; s.riv.en = [44, 50]; s.yo.vida = 0.5; s.yo.valioso = true; s.guardaEsc = {para:'Registeel', d:'x'}; return s; },
+    o => o[0].k === 'esc'],
 ];
 let ok = 0;
 for(const [n, prep, comp] of casos){
@@ -34,5 +42,44 @@ for(const [n, prep, comp] of casos){
   if(bien) ok++;
   console.log(`${bien ? '✓' : '✗'} ${n}\n    → ${o.map(x => `[${x.k}] ${x.t}: ${x.d}`).join('\n      ')}`);
 }
-console.log(`\n${ok} de ${casos.length} correctos.`);
-process.exit(ok === casos.length ? 0 : 1);
+
+/* La vida solo baja: lecturas imposibles fuera. */
+const V = (o, v, f) => vidaNueva(o, v, f);
+const casosVida = [
+  ['Una lectura más baja se acepta y fija el máximo', () => { const r = V({vida:1, max:1}, 0.7, 'lect'); return r.ok && r.vida === 0.7 && r.max === 0.7; }],
+  ['Con un 70 % confirmado, leer un 85 % es imposible: se descarta', () => { const r = V({vida:0.7, max:0.7}, 0.85, 'lect'); return !r.ok && r.vida === 0.7; }],
+  ['Un ruido de ±2 % no sube la vida', () => { const r = V({vida:0.7, max:0.7}, 0.72, 'lect'); return r.ok && r.vida === 0.7; }],
+  ['La estimación no sube por encima de lo leído', () => { const r = V({vida:0.5, max:0.5}, 0.8, 'est'); return r.vida === 0.5 && r.max === 0.5; }],
+  ['Si la estimación se pasó, la barra la corrige (sin superar lo leído)', () => { const r = V({vida:0.3, max:0.6}, 0.55, 'lect'); return r.ok && r.vida === 0.55; }],
+  ['Tu corrección a mano manda', () => { const r = V({vida:0.3, max:0.3}, 0.75, 'man'); return r.vida === 0.75 && r.max === 0.75; }],
+];
+for(const [n, f] of casosVida){ const b = f(); if(b) ok++; console.log(`${b ? '✓' : '✗'} ${n}`); }
+
+/* Estrategia del combate entero. */
+const basePlan = () => ({
+  esc:{yo:2, riv:2}, cambio:{listo:true, seg:0}, eligiendo:false, sinVer:1,
+  rivs:[{n:'Swampert', vivo:true, act:true, vida:1}, {n:'Galvantula', vivo:true, act:false, vida:1}],
+  mios:[
+    {n:'Medicham', vida:1, vivo:true, act:true, orden:0, v:520, guarda:null, golpes:[{r:'Swampert', m:'Terremoto', d:0.7, ef:1}, {r:'Galvantula', m:'Planta Feroz', d:0.5, ef:1}]},
+    {n:'Azumarill', vida:1, vivo:true, act:false, orden:1, v:600, guarda:null, golpes:[{r:'Swampert', m:'Terremoto', d:0.35, ef:1}, {r:'Galvantula', m:'Trueno', d:0.8, ef:2}]},
+    {n:'Skarmory', vida:1, vivo:true, act:false, orden:2, v:300, guarda:null, golpes:[{r:'Swampert', m:'Hidrocañón', d:0.4, ef:1}, {r:'Galvantula', m:'Trueno', d:1.3, ef:1.6}]}]
+});
+const casosPlan = [
+  ['Tu cierre cae de un golpe: avisa y reserva un escudo', p => p, o => o.lineas.some(x => /No dejes a Skarmory para el final/.test(x.t) && /Galvantula/.test(x.d)) && o.guardaEsc && o.guardaEsc.para === 'Skarmory'],
+  ['Te debilitan y queda uno frágil: saca antes al frágil', p => { p.eligiendo = true; p.mios[0].vivo = false; p.mios[0].act = false; p.mios[2].v = 480; return p; },
+    o => o.siguiente && o.siguiente.n === 'Skarmory'],
+  ['Te debilitan y ninguno es frágil: saca al que gana', p => { p.eligiendo = true; p.mios[0].vivo = false; p.mios[0].act = false; p.mios[2].golpes[1].d = 0.6; return p; },
+    o => o.siguiente && o.siguiente.n === 'Azumarill'],
+  ['Si el que te tumba ya ha caído, no hay aviso', p => { p.rivs[1].vivo = false; p.mios.forEach(m => m.golpes = m.golpes.filter(g => g.r !== 'Galvantula')); return p; },
+    o => !o.lineas.some(x => /para el final/.test(x.t)) && !o.guardaEsc],
+  ['Con el cambio bloqueado lo dice', p => { p.cambio = {listo:false, seg:30}; return p; }, o => o.lineas.some(x => /Cambio en 30 s/.test(x.t))],
+  ['Escudos por detrás: no gastarlos en perdidos', p => { p.esc.yo = 1; return p; }, o => o.lineas.some(x => /vas por detrás/.test(x.t))],
+];
+for(const [n, prep, comp] of casosPlan){
+  const o = plan(prep(basePlan())), b = comp(o);
+  if(b) ok++;
+  console.log(`${b ? '✓' : '✗'} ${n}\n    → ${o.siguiente ? `[saca] ${o.siguiente.n}: ${o.siguiente.d}\n      ` : ''}${o.lineas.map(x => `[${x.k}] ${x.t}: ${x.d}`).join('\n      ')}`);
+}
+const total = casos.length + casosVida.length + casosPlan.length;
+console.log(`\n${ok} de ${total} correctos.`);
+process.exit(ok === total ? 0 : 1);

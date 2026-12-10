@@ -337,20 +337,6 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .vcar .esc3 .pierde{background:color-mix(in srgb,var(--mal) 18%,var(--sup));color:var(--mal)}
 .vcar .pv{font-size:11.5px;color:var(--tinta2)}
 .vcar .enj{position:absolute;right:8px;top:10px;font:800 11px/1 var(--f-tit);letter-spacing:.08em;text-transform:uppercase;background:var(--liga);color:var(--liga-tinta);border-radius:5px;padding:4px 5px 3px}
-.rec{margin:0;padding:12px 14px;border-radius:14px;font-size:17px;font-weight:700;line-height:1.35;background:color-mix(in srgb,var(--liga) 14%,var(--sup));border:1px solid color-mix(in srgb,var(--liga) 50%,var(--sup))}
-.rec.mal{background:color-mix(in srgb,var(--mal) 12%,var(--sup));border-color:color-mix(in srgb,var(--mal) 45%,var(--sup))}
-.rec small{display:block;font-weight:500;font-size:13.5px;color:var(--tinta2)}
-.cons{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;border:2px solid var(--linea);background:var(--sup)}
-.cons-top{display:flex;gap:12px;align-items:center}
-.cons-i{font-size:34px;line-height:1}
-.cons-top b{display:block;font:900 28px/1.05 var(--f-tit);text-transform:uppercase;letter-spacing:.01em}
-.cons-top small{display:block;margin-top:3px;font-size:14.5px;color:var(--tinta2)}
-.cons.k-esc{border-color:var(--aviso)} .cons.k-esc .cons-top b{color:var(--aviso)}
-.cons.k-tira .cons-top b,.cons.k-aguanta .cons-top b,.cons.k-noesc .cons-top b{color:var(--bien)} .cons.k-tira{border-color:var(--bien)}
-.cons.k-cambia{border-color:var(--liga)} .cons.k-ojo{border-color:var(--mal)} .cons.k-ojo .cons-top b{color:var(--mal)}
-.cons-l{font-size:15px;padding-top:6px;border-top:1px solid var(--linea)} .cons-l small{color:var(--tinta2);font-size:13.5px}
-.cons-est{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13.5px;padding-top:6px;border-top:1px solid var(--linea)}
-.cons-est .mini{margin:0;display:inline-flex;gap:3px} .cons-est .mini button{min-height:28px;padding:0 7px;font-size:12.5px}
 .vcar .caido{position:absolute;top:6px;right:8px;font-size:12px;font-weight:800;color:var(--mal)}
 .jug{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
 .jug-c{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;border:1px solid var(--linea);background:var(--sup)}
@@ -372,6 +358,65 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .tuj-m{display:grid;grid-template-columns:1fr auto;grid-template-areas:"n p" "s p";gap:0 10px;align-items:center;padding:6px 4px;border-top:1px dashed var(--linea);font-size:15px;font-weight:700}
 .tuj-m span{grid-area:n} .tuj-m small{grid-area:s;font-weight:500;font-size:12.5px;color:var(--tinta2)} .tuj-m b{grid-area:p;font:900 22px/1 var(--f-tit)}
 .tuj-m.sel b{color:var(--liga)}
+.rec{margin:0;padding:12px 14px;border-radius:14px;font-size:17px;font-weight:700;line-height:1.35;background:color-mix(in srgb,var(--liga) 14%,var(--sup));border:1px solid color-mix(in srgb,var(--liga) 50%,var(--sup))}
+.rec.mal{background:color-mix(in srgb,var(--mal) 12%,var(--sup));border-color:color-mix(in srgb,var(--mal) 45%,var(--sup))}
+.rec small{display:block;font-weight:500;font-size:13.5px;color:var(--tinta2)}
+.mando{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:stretch}
+@media (max-width:760px){.mando{grid-template-columns:1fr}}
+.accion{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:16px;border:3px solid var(--linea);background:var(--sup)}
+.acc-top{display:flex;gap:14px;align-items:center}
+.acc-i{font-size:44px;line-height:1}
+.acc-top b{display:block;font:900 34px/1.02 var(--f-tit);text-transform:uppercase;letter-spacing:.01em}
+.acc-top small{display:block;margin-top:5px;font-size:15.5px;line-height:1.35;color:var(--tinta2)}
+.acc-l{display:flex;gap:8px;align-items:flex-start;font-size:15px;padding-top:7px;border-top:1px solid var(--linea)} .acc-l small{color:var(--tinta2);font-size:13.5px}
+.accion.k-esc{border-color:var(--aviso);background:color-mix(in srgb,var(--aviso) 9%,var(--sup))} .accion.k-esc .acc-top b{color:var(--aviso)}
+.accion.k-tira,.accion.k-saca{border-color:var(--bien);background:color-mix(in srgb,var(--bien) 9%,var(--sup))}
+.accion.k-tira .acc-top b,.accion.k-aguanta .acc-top b,.accion.k-noesc .acc-top b,.accion.k-saca .acc-top b{color:var(--bien)}
+.accion.k-cambia{border-color:var(--liga);background:color-mix(in srgb,var(--liga) 10%,var(--sup))} .accion.k-cambia .acc-top b{color:var(--liga)}
+.accion.k-ojo{border-color:var(--mal);background:color-mix(in srgb,var(--mal) 8%,var(--sup))} .accion.k-ojo .acc-top b{color:var(--mal)}
+.estr{display:flex;flex-direction:column;gap:0;padding:12px 14px;border-radius:16px;border:1px solid var(--linea);background:var(--sup2)}
+.estr h3{font:900 15px/1 var(--f-tit);letter-spacing:.1em;text-transform:uppercase;color:var(--tinta2);margin-bottom:6px}
+.estr-l{padding:6px 0 6px 10px;border-top:1px dashed var(--linea);border-left:4px solid transparent;font-size:14.5px}
+.estr-l:first-of-type{border-top:0}
+.estr-l b{display:block} .estr-l small{display:block;color:var(--tinta2);font-size:13px;line-height:1.35}
+.estr-l.k-ojo{border-left-color:var(--mal)} .estr-l.k-ojo b{color:var(--mal)} .estr-l.k-esc{border-left-color:var(--aviso)}
+.tablero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:16px;border:1px solid var(--linea);background:var(--sup)}
+@media (max-width:760px){.tablero{grid-template-columns:1fr}}
+.tb-lado h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:900 18px/1 var(--f-tit);text-transform:uppercase;margin-bottom:6px}
+.tb-lado h3 small{font:600 12px var(--f-txt);text-transform:none;color:var(--tinta2)}
+.tb-lado h3 .mini{margin:0;gap:3px} .tb-lado h3 .mini button{min-height:26px;padding:0 7px;font-size:12px}
+.tb-lado h3 .mini kbd{font-size:9.5px;margin-left:3px;padding:0 2px}
+.tb-lado h3 .nuevo{margin-left:auto;min-height:28px;border-radius:14px;border:1px dashed var(--linea);background:var(--sup2);padding:0 10px;font:700 12.5px var(--f-txt);text-transform:none}
+.tb-lado h3 .nuevo:disabled{opacity:.45}
+.tb-f{display:grid;grid-template-columns:minmax(0,1fr) 30px;grid-template-areas:"n x" "h x";gap:3px 6px;padding:6px 8px;border-radius:12px;border:2px solid transparent;margin-top:4px}
+.tb-f.enj{border-color:var(--liga);background:color-mix(in srgb,var(--liga) 8%,var(--sup))}
+.tb-f.sig{border-color:var(--bien);border-style:dashed}
+.tb-f.ko{opacity:.5}
+.tb-n{grid-area:n;display:flex;align-items:center;gap:8px;border:0;background:none;padding:0;text-align:left;min-height:26px;cursor:pointer;color:var(--tinta)}
+.tb-nom{flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-nom em{font:800 10.5px/1 var(--f-tit);font-style:normal;letter-spacing:.08em;text-transform:uppercase;background:var(--liga);color:var(--liga-tinta);border-radius:4px;padding:3px 4px 2px;vertical-align:middle}
+.tb-nom em.sg{background:var(--bien);color:#fff}
+.tb-nom .vac{font-weight:600;color:var(--tinta2)}
+.tb-v{font:900 15px/1 var(--f-tit);text-transform:uppercase;white-space:nowrap} .tb-v.gana{color:var(--bien)} .tb-v.igual{color:var(--aviso)} .tb-v.pierde{color:var(--mal)}
+.tb-n kbd{font-size:10px}
+.tb-x{grid-area:x;align-self:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--linea);background:var(--sup2);font:800 11px var(--f-txt);color:var(--tinta2);padding:0}
+.tb-x[aria-pressed="true"]{background:var(--mal);color:#fff;border-color:var(--mal)}
+.hp{grid-area:h;position:relative;height:18px;border-radius:9px;background:color-mix(in srgb,var(--tinta) 14%,var(--sup));overflow:hidden}
+.hp i{display:block;height:100%;background:#1cd6a0;transition:width .3s}
+.hp.med i{background:#f2c230} .hp.baja i{background:#ef4b3c}
+.hp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font:800 12.5px/1 var(--f-txt);color:var(--tinta)}
+.hp.caido span{justify-content:center;color:var(--mal)} .hp.vacia{opacity:.4}
+.tb-cen{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 8px;min-width:170px;text-align:center}
+.tb-cen small{font-size:12px;color:var(--tinta2)}
+.tb-cen .reloj{font-size:26px;white-space:nowrap}
+#cMando{display:flex;flex-direction:column;gap:10px}
+.tb-cen .corr{justify-content:center;gap:3px;margin-top:6px} .tb-cen .corr span{font-size:11.5px;color:var(--tinta2);flex-basis:100%}
+.tb-cen .corr button{min-height:26px;padding:0 6px;font-size:12px}
+.cmb-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+@media (max-width:760px){.cmb-bar{grid-template-columns:1fr}}
+.cmb-bar .cmb-ent input{height:44px;font-size:16px}
+.cmb-bar .sug{top:48px}
+.vcar{cursor:default}
 .formas{display:flex;flex-direction:column;gap:6px}
 .formas button{text-align:left;min-height:38px;border-radius:10px;border:1.5px dashed var(--aviso);background:color-mix(in srgb,var(--aviso) 10%,var(--sup));padding:6px 10px;font-size:14px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
@@ -478,6 +523,14 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
   #esc{grid-template-columns:300px minmax(0,1fr) 360px;grid-template-areas:"cab cab cab" "izq cen der"}
   .e-izq{position:static;transform:none;width:auto;box-shadow:none;z-index:auto}
   .e-cajon,.velo{display:none!important}
+}
+/* En combate la ficha se esconde y el combate ocupa también su sitio (salvo en pantallas muy anchas). */
+@media (min-width:900px) and (max-width:1699px){
+  #esc.cmbt{grid-template-columns:minmax(0,1fr);grid-template-areas:"cab" "cen"}
+  #esc.cmbt .e-der{display:none}
+}
+@media (min-width:1100px) and (max-width:1699px){
+  #esc.cmbt{grid-template-columns:300px minmax(0,1fr);grid-template-areas:"cab cab" "izq cen"}
 }
 @media (min-width:900px) and (prefers-reduced-motion:reduce){.e-izq{transition:none}}
 </style>
@@ -1010,8 +1063,11 @@ const veredicto = r => r >= 550 ? 'gana' : r > 450 ? 'igual' : 'pierde';
      yo:  {n, vida, esc, en:[mín,máx], cs:[{n, e, d}], rapD, vivos},   d = vida del rival que le quita (sin escudo)
      riv: {n, vida, esc, en:[mín,máx], g, cs:[{n, e, d, ef}], rapD, vivos, seguro},  d = vida tuya que te quita
      v: resultado del uno contra uno actual (0–1000), cambio: {listo, seg},
-     alt: [{n, v, vida, aguanta:{<nombre cargado>: fracción de SU vida actual}, guarda:<rival al que solo gana él>}]
+     alt: [{n, v, vida, aguanta:{<nombre cargado>: fracción de SU vida actual}, guarda:<rival al que solo gana él>}],
+     guardaEsc: {para, d} si plan() pide guardar tu último escudo para tu cierre
    }
+   yo.valioso = este Pokémon gana el enfrentamiento o es tu única respuesta a otro rival (merece escudo).
+   riv.rapS = segundos que tarda su ataque rápido (para saber cuánto aguantas hasta poder cambiar).
    Devuelve una lista de consejos {k, t, d} por prioridad: k = tira | esc | noesc | cambia | quedate | aguanta | ojo | info. */
 function consejo(s){
   const Y = s.yo, R = s.riv, out = [], P = x => Math.max(0, Math.round(x * 100)) + ' %';
@@ -1032,6 +1088,10 @@ function consejo(s){
   const caesIgual = Y.vida <= (R.rapD || 0) * 3;
   /* Enfrentamiento perdido y poca vida: mejor que caiga sin gastar escudo (sale el siguiente sin reloj). */
   const sacrificable = s.v < 450 && Y.vida < 0.45 && Y.vivos > 0;
+  /* Tu último escudo está reservado para tu cierre (cae de un golpe) y este Pokémon no lo necesita para ganar. */
+  const reservado = s.guardaEsc && Y.esc === 1 && Y.vivos > 0 && !Y.valioso;
+  /* Cuánto aguantas aquí con sus rápidos (segundos), para saber si llegarás a poder cambiar. */
+  const aguantoS = Y.vida / Math.max(0.001, (R.rapD || 0) / Math.max(0.5, R.rapS || 1));
 
   /* 1. Rematar: sin escudos y con un cargado que le deja KO. */
   if(R.esc === 0){
@@ -1049,6 +1109,8 @@ function consejo(s){
           mete('noesc', `No escudes su ${peor.n}`, `Te queda ≈ ${P(Y.vida)}: caerías igual con ${Math.max(1, Math.ceil(Y.vida / Math.max(R.rapD, 0.01)))} rápido(s). Guarda el escudo para el siguiente.`);
         else if(sacrificable)
           mete('noesc', `No escudes su ${peor.n}`, `Te deja KO, pero este enfrentamiento lo pierdes y te queda ≈ ${P(Y.vida)}. Guarda el escudo para el siguiente.`);
+        else if(reservado)
+          mete('noesc', `No escudes su ${peor.n}`, `Te deja KO, pero este enfrentamiento no lo ganas y tu último escudo es para ${s.guardaEsc.para} (${s.guardaEsc.d}).`);
         else mete('esc', `Escuda su ${peor.n}`, `${pre}: te quita ${P(peor.d)} y te queda ≈ ${P(Y.vida)}. Te deja KO.`);
       } else {
         const sal = s.cambio.listo && Y.vivos > 0 ? altOk.filter(a => (a.aguanta[peor.n] || 9) < 0.9).sort((a, b) => b.v - a.v)[0] : null;
@@ -1059,7 +1121,9 @@ function consejo(s){
       }
     } else if(Y.esc > 0){
       const queda = Y.vida - peor.d;
-      if(queda <= (R.rapD || 0) * 2 && !(caesIgual && Y.vivos > 0))
+      if(reservado)
+        mete('aguanta', `Aguanta su ${peor.n}`, `Te quita ${P(peor.d)} (te quedaría ≈ ${P(queda)}). Tu último escudo es para ${s.guardaEsc.para}.`);
+      else if(queda <= (R.rapD || 0) * 2 && !(caesIgual && Y.vivos > 0))
         mete('esc', `Escuda su ${peor.n}`, `${pre}: te dejaría con ≈ ${P(queda)}, casi KO.`);
       else if(esCebo(peor) && queda >= 0.25)
         mete('noesc', `No escudes su ${peor.n}`, `Es su cebo (${peor.e} E): te quedaría ≈ ${P(queda)}. Guarda el escudo para ${caro.n} (${P(caro.d)}).`);
@@ -1081,8 +1145,13 @@ function consejo(s){
       mete('cambia', `Cambia a ${mejor.n}`, `Este enfrentamiento lo pierdes (${s.v}) y ${mejor.n} le gana (${mejor.v}).` + (mejor.guarda ? ` Ojo: es tu respuesta a ${mejor.guarda}.` : ''));
     else if(s.v < 450 && Y.vida < 0.45 && Y.vivos > 0)
       mete('quedate', 'Quédate y que caiga', `Con ≈ ${P(Y.vida)} no merece la pena cambiar: gástale energía${R.esc > 0 ? ' o un escudo' : ''} y saca al siguiente sin reloj.`);
-    else if(s.v < 450 && mejor && !s.cambio.listo)
-      mete('info', `Cambia a ${mejor.n} cuando puedas`, `Aún no puedes cambiar (${s.cambio.seg} s).`);
+    else if(s.v < 450 && mejor && !s.cambio.listo){
+      /* El cambio está bloqueado: no se cuenta con él si no vas a llegar vivo al final del temporizador. */
+      if(s.cambio.seg + 2 < aguantoS)
+        mete('info', `En ${s.cambio.seg} s podrás cambiar a ${mejor.n}`, `Hasta entonces aguanta aquí (duras ≈ ${Math.round(aguantoS)} s con sus rápidos) y no gastes escudos en este.`);
+      else
+        mete('quedate', 'Juega este enfrentamiento', `No puedes cambiar hasta dentro de ${s.cambio.seg} s y aquí duras ≈ ${Math.round(aguantoS)} s: no llegarás a cambiar. Gasta tu energía en él${R.esc > 0 ? ' (o fuérzale un escudo)' : ''}.`);
+    }
   }
 
   /* 4. Tu cargado. */
@@ -1096,11 +1165,100 @@ function consejo(s){
   }
 
   /* 5. Situación de escudos y de lo que le queda. */
-  if(R.esc === 0 && Y.esc > 0) mete('info', `Ventaja de escudos (${Y.esc}–0)`, 'Ya no puede escudar: cualquier cargado tuyo entra entero.');
-  else if(Y.esc === 0 && R.esc > 0) mete('info', `Desventaja de escudos (0–${R.esc})`, 'Cebos baratos para gastárselos antes de tirar el fuerte.');
   if(R.vivos === 0) mete('info', 'Es su último Pokémon', R.esc === 0 ? 'Sin escudos: el primer cargado que le deje KO gana el combate.' : 'Si cae, ganas.');
   /* Primero lo que hay que hacer; los avisos, detrás (sin cambiar el orden dentro de cada grupo). */
   return out.filter(o => o.k !== 'info').concat(out.filter(o => o.k === 'info'));
+}
+/* La vida de cada Pokémon solo baja. max = la vida más baja que se ha confirmado (barra leída o corrección a mano).
+   fuente: 'lect' (barra de la pantalla), 'man' (la corriges tú: manda) o 'est' (estimación por tiempo o por un cargado).
+   Una lectura con más vida de la que quedaba es imposible (lectura errónea): se descarta (ok = false).
+   Las estimaciones nunca suben la vida ni fijan el máximo; una lectura posterior las corrige. */
+const VIDA_TOL = 0.03;
+function vidaNueva(o, v, fuente){
+  const max = o.max == null ? 1 : o.max, x = Math.max(0, Math.min(1, v));
+  if(fuente === 'man') return {vida:x, max:x, ok:true};
+  if(fuente === 'lect'){
+    if(x > max + VIDA_TOL) return {vida:o.vida, max, ok:false};
+    const y = Math.min(x, max); return {vida:y, max:y, ok:true};
+  }
+  return {vida:Math.min(x, max), max, ok:true};
+}
+
+/* Estrategia del combate entero, con todo lo que se ha visto. JavaScript puro (tools/test-consejo.js la prueba).
+   p = {
+     mios: [{n, vida, vivo, act, orden, v, guarda, golpes:[{r, m, d, ef}]}]
+           v = resultado contra el rival en juego (0–1000); guarda = rival al que solo gana él;
+           golpes = por cada rival vivo que se ha visto, su cargado más fuerte contra él (d = fracción de vida llena).
+     rivs: [{n, vivo, act, vida}], sinVer: rivales que aún no ha enseñado,
+     esc: {yo, riv}, cambio: {listo, seg}, eligiendo: tu Pokémon acaba de caer y tienes que sacar otro
+   }
+   Devuelve {lineas:[{k, t, d}], siguiente:{n, d} | null, guardaEsc:{para, d} | null}. */
+function plan(p){
+  const P = x => Math.max(0, Math.round(x * 100)) + ' %', out = [];
+  const vivos = p.mios.filter(x => x.vivo), banca = vivos.filter(x => !x.act);
+  /* ¿Le deja KO de un golpe algún rival vivo con la vida que tiene ahora? */
+  const fragil = x => x.golpes.filter(g => g.d >= x.vida - 0.005).sort((a, b) => b.d - a.d)[0] || null;
+  const txtF = (x, f) => `${f.r} le deja KO de un golpe con ${f.m} (${P(f.d / Math.max(x.vida, 0.01))} de su vida${f.ef > 1 ? ', súper eficaz' : ''})`;
+  let siguiente = null, guardaEsc = null;
+
+  /* 1. Te han debilitado un Pokémon: a quién sacar. */
+  if(p.eligiendo && banca.length){
+    if(banca.length === 1) siguiente = {n:banca[0].n, d:`Es el último que te queda${banca[0].v != null ? ` (contra el rival en juego: ${banca[0].v})` : ''}.`};
+    else {
+      const nota = banca.map(a => {
+        const b = banca.find(x => x !== a), fa = fragil(a), fb = fragil(b);
+        let s = a.v == null ? 500 : a.v, por = [];
+        if(fb && !fa){ s -= 250; por.push(`si lo sacas, ${b.n} queda para el final y ${txtF(b, fb)}`); }
+        if(fa && !fb){ s += 120; }
+        if(a.guarda){ s -= 80; }
+        return {a, b, s, fa, fb, por};
+      }).sort((x, y) => y.s - x.s);
+      const g = nota[0], d = [];
+      if(g.a.v != null) d.push(g.a.v >= 500 ? `gana al rival en juego (${g.a.v})` : `contra el rival en juego: ${g.a.v}`);
+      if(g.fa && !g.fb) d.push(`así no lo dejas para el final: ${txtF(g.a, g.fa)}`);
+      if(nota[1].por.length && !(g.fa && !g.fb)) d.push(`no saques a ${nota[1].a.n}: ${nota[1].por[0]}`);
+      if(g.a.guarda) d.push(`ojo: es tu respuesta a ${g.a.guarda}`);
+      siguiente = {n:g.a.n, d:d.length ? d.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : 'Es el que mejor le va.'};
+    }
+  }
+
+  /* 2. Tu cierre: el último que vas a sacar no puede caer de un golpe. */
+  const cierre = banca.length ? banca.slice().sort((a, b) => b.orden - a.orden)[0] : null;
+  if(cierre && !p.eligiendo){
+    const f = fragil(cierre);
+    if(f){
+      const otro = banca.find(x => x !== cierre);
+      let d = `${txtF(cierre, f)}.`;
+      if(p.esc.yo > 0){ d += ` Guarda un escudo para él${otro ? ` o sácalo antes que ${otro.n}` : ''}.`; guardaEsc = {para:cierre.n, d:`${f.r} le deja KO de un golpe`}; }
+      else d += otro ? ` Sin escudos: sácalo antes que ${otro.n}, contra un rival que no le pegue tan fuerte.` : ' Sin escudos: que entre cuando ese rival ya haya caído o con su energía gastada.';
+      out.push({k:'ojo', t:`No dejes a ${cierre.n} para el final`, d});
+    }
+  }
+
+  /* 3. Escudos: cuándo gastarlos. */
+  const y = p.esc.yo, r = p.esc.riv, act = vivos.find(x => x.act);
+  const gana = act && act.v != null && act.v >= 500;
+  let de;
+  if(y > r) de = {t:`Escudos ${y}–${r} (vas por delante)`, d:`Puedes gastar uno para ganar este enfrentamiento${guardaEsc && y === 1 ? '' : ' sin quedarte atrás'}.`};
+  else if(y < r) de = {t:`Escudos ${y}–${r} (vas por detrás)`, d:'No los gastes en enfrentamientos perdidos. Fuerza los suyos con tu cargado barato antes de tirar el fuerte.'};
+  else if(y === 0) de = {t:'Escudos 0–0', d:'Ya nadie escuda: cuenta la energía y lanza el cargado que deje KO primero.'};
+  else de = {t:`Escudos ${y}–${r} (igualados)`, d:gana ? 'Este enfrentamiento lo ganas: si escudas, que sea para no perderlo.' : 'Gástalo solo si salva a un Pokémon que gana o a tu respuesta a otro rival.'};
+  if(guardaEsc && y === 1) de.d += ` Tu último escudo es para ${guardaEsc.para} (${guardaEsc.d}) salvo que este Pokémon lo necesite para ganar.`;
+  out.push({k:'esc', t:de.t, d:de.d});
+
+  /* 4. Lo que le queda al rival. */
+  const rv = p.rivs.filter(x => x.vivo);
+  if(rv.length || p.sinVer){
+    const ls = rv.map(x => `${x.n}${x.act ? ' (en juego' + (x.vida < 0.995 ? ', ≈ ' + P(x.vida) : '') + ')' : x.vida < 0.995 ? ' (≈ ' + P(x.vida) + ')' : ''}`);
+    if(p.sinVer) ls.push(p.sinVer === 1 ? 'uno sin ver' : p.sinVer + ' sin ver');
+    const caidos = p.rivs.filter(x => !x.vivo).length;
+    out.push({k:'info', t:`Le quedan ${rv.length + p.sinVer}${caidos ? ` (${caidos} caído${caidos === 1 ? '' : 's'})` : ''}`, d:ls.join(' · ') + (p.sinVer && y > 0 && r === 0 ? '. Aún no sabes quién cierra: no gastes todos tus escudos.' : '.')});
+  }
+
+  /* 6. El cambio. */
+  if(banca.length && !p.eligiendo) out.push({k:'info', t:p.cambio.listo ? 'Puedes cambiar' : `Cambio en ${p.cambio.seg} s`,
+    d:p.cambio.listo ? 'Si cambias, no podrás volver a cambiar hasta que pase el temporizador.' : 'Mientras tanto, juega con el que tienes: la estrategia no cuenta con un cambio que aún no puedes hacer.'});
+  return {lineas:out, siguiente, guardaEsc};
 }
 //</CONSEJO>
 
@@ -2094,14 +2252,22 @@ function sugHTML(lista, attr){
 /* ───────── Modo combate: estado ───────── */
 /* vida: tu vida estimada (1 = llena) por cada uno de tus tres; caido: los que ya han caído;
    miT/miRef/miEn0: tiempo en el campo y energía estimada de los tuyos; pend: cargados esperando a ver si se escudan. */
-const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[]});
+/* vMax: la vida más baja confirmada de cada uno (la vida solo baja: ver vidaNueva); elegir: momento en que te han
+   debilitado al que estaba en juego y tienes que sacar otro (0 = no). */
+const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0});
 let cb = cbVacio();
 try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
 function normCb(){
   const v = cbVacio(); for(const k of Object.keys(v)) if(cb[k] == null) cb[k] = v[k];
-  for(const r of cb.r) if(r){ if(r.vida == null) r.vida = 1; if(r.tAct == null) r.tAct = 0; if(r.tRef == null) r.tRef = 0; if(r.caido == null) r.caido = 0; }
+  for(const r of cb.r) if(r){ if(r.vida == null) r.vida = 1; if(r.vMax == null) r.vMax = r.vida; if(r.tAct == null) r.tAct = 0; if(r.tRef == null) r.tRef = 0; if(r.caido == null) r.caido = 0; }
 }
 normCb();
+/* Toda la vida pasa por aquí: nunca sube salvo que la corrijas tú. lado 'yo' → x = índice; 'riv' → x = rival. */
+function ponVida(lado, x, v, fuente){
+  if(lado === 'yo'){ const n = vidaNueva({vida:cb.vida[x], max:cb.vMax[x]}, v, fuente); if(n.ok){ cb.vida[x] = n.vida; cb.vMax[x] = n.max; } return n.ok; }
+  if(!x) return false;
+  const n = vidaNueva({vida:x.vida, max:x.vMax}, v, fuente); if(n.ok){ x.vida = n.vida; x.vMax = n.max; } return n.ok;
+}
 let recientes = []; try{ recientes = JSON.parse(localStorage.getItem(LSR)) || []; }catch(e){}
 let hist = [];
 const guardarCb = () => { try{ sessionStorage.setItem('teamgo.combate', JSON.stringify(cb)); }catch(e){} };
@@ -2125,7 +2291,7 @@ function ponerRival(id){
   if(!espDe(id)) return;
   foto();
   const m = movsProbables(id);
-  cb.r[cb.slot] = {id, f:m.f, c:m.c, visto:{}, rap:0, en0:0, gasto:0, vida:1, tAct:0, tRef:0, caido:0};
+  cb.r[cb.slot] = {id, f:m.f, c:m.c, visto:{}, rap:0, en0:0, gasto:0, vida:1, vMax:1, tAct:0, tRef:0, caido:0};
   recientes = [id].concat(recientes.filter(x => x !== id)).slice(0, 12);
   try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
   det = {k:'p', id};
@@ -2181,24 +2347,24 @@ function gastoRiv(r, B, m){
 /* ───────── Modo combate: pintado ───────── */
 function panelCombate(){
   cargarDex(); cargarMovs(); cargarLigaX(st.liga);
-  const cuerpo = listo() ? '' : (errDatos() || '<div class="cargando">Cargando la Pokédex y los movimientos…</div>');
+  const ok = listo(), D = ok ? datosCombate() : null;
   return `<section id="pCombate" class="cmb">
-    <div class="cmb-ent">
-      <input id="cBus" type="search" autocomplete="off" spellcheck="false" placeholder="Rival: escribe su nombre (medi, galv, stun g…) y pulsa Enter" aria-label="Buscar el Pokémon rival" aria-controls="cSug">
-      <div class="sug" id="cSug" role="listbox" aria-label="Sugerencias"></div>
+    <div id="cMando">${ok ? mandoHTML(D) : (errDatos() || '<div class="cargando">Cargando la Pokédex y los movimientos…</div>')}</div>
+    <div class="cmb-bar">
+      <div class="cmb-ent">
+        <input id="cBus" type="search" autocomplete="off" spellcheck="false" placeholder="Rival: escribe su nombre (medi, galv, stun g…) y pulsa Enter" aria-label="Buscar el Pokémon rival" aria-controls="cSug">
+        <div class="sug" id="cSug" role="listbox" aria-label="Sugerencias"></div>
+      </div>
+      <div id="cCap">${capHTML()}</div>
     </div>
-    <div id="cCap">${capHTML()}</div>
     <div id="cCab">${cabCombateHTML()}</div>
-    <div id="cCuerpo" class="cmb">${cuerpo || cuerpoCombateHTML()}</div>
+    <div id="cCuerpo" class="cmb">${ok ? cuerpoCombateHTML(D) : ''}</div>
   </section>`;
 }
+/* Solo los recientes: los tres rivales del combate están en el tablero de arriba. */
 function cabCombateHTML(){
   const rec = recientes.filter(id => espDe(id)).slice(0, 10);
-  return `<div class="slots" role="group" aria-label="Rivales de este combate">${[0,1,2].map(i => {
-      const r = cb.r[i], e = r && espDe(r.id);
-      return `<button type="button" data-cb="slot" data-i="${i}" aria-pressed="${cb.slot === i}"><span>${e ? esc(e.n) : 'Rival ' + (i+1)}</span><small>F${i+1}${r ? (r.caido ? ' · ha caído' : r.tAct ? ` · ≈ ${pct(r.vida)} de vida` : ' · ' + r.rap + ' rápidos contados') : ' · vacío'}</small></button>`;
-    }).join('')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}><span>↺ Nuevo</span><small>combate · N</small></button></div>
-    ${rec.length ? `<div class="recientes"><span>Recientes:</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}</div>` : ''}`;
+  return rec.length ? `<div class="recientes"><span>Recientes (van al hueco del rival elegido):</span>${rec.map(id => `<button type="button" data-cb="rival" data-id="${esc(id)}">${esc(espDe(id).n)}</button>`).join('')}</div>` : '';
 }
 function movBoton(e, id, k, sel, visto, num, uso){
   const m = MVX(id); if(!m) return '';
@@ -2210,54 +2376,35 @@ function ordenMovs(e, r){
   const c = (e.c || []).slice().sort((a, b) => (u[b] || 0) - (u[a] || 0));
   return {f, c, u};
 }
-function cuerpoCombateHTML(){
-  const r = rivalAct(), T = trio();
-  if(!r) return `<div class="caja"><h3>Cómo se usa</h3><p class="ley" style="margin:0">Escribe el rival en cuanto lo veas y pulsa <kbd>Enter</kbd>. Verás al momento si tus tres le ganan, a quién cambiar, su energía y si escudar.
-    Usa <kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd> para cada rival que enseñe, <kbd>Espacio</kbd> para contar sus ataques rápidos y <kbd>N</kbd> para empezar otro combate.</p>
-    ${T.length ? `<p class="ley">Tu equipo en ${esc(liga().n)}: <b>${esc(T.map(p => p.n).join(' · '))}</b>. Cámbialo en la columna de la izquierda${esEsc() ? '' : ' (paso «Equipo»)'}.</p>` : `<p class="ley">Aún no tienes equipo en ${esc(liga().n)}: marca tus ✓ en el top 40.</p>`}</div>`;
-  const e = EX.esp[r.id], B = luchRiv(r);
+/* Debajo del tablero: el detalle (qué te puede tirar, tus cargados, los ataques del rival) y, plegado, el resto. */
+function cuerpoCombateHTML(D){
+  const {r, e, B, T, vals, act} = D;
+  if(!T.length) return `<div class="aviso">Aún no tienes equipo en ${esc(liga().n)}. Marca tus ✓ en el top 40 para ver con quién jugar.</div>`;
+  if(!r) return `<div class="caja"><h3>Cómo se usa</h3><p class="ley" style="margin:0">Pulsa «Leer el combate del móvil» y todo se rellena solo; si no, escribe el rival en cuanto lo veas y pulsa <kbd>Enter</kbd>.
+    <kbd>F1</kbd> <kbd>F2</kbd> <kbd>F3</kbd> eligen el hueco de cada rival, <kbd>Espacio</kbd> cuenta sus ataques rápidos, <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> sus escudos (0, 1, 2) y <kbd>N</kbd> empieza otro combate.</p></div>`;
   if(!e || !B) return '<div class="cargando">Cargando el rival…</div>';
   const o = ordenMovs(e, r);
   let num = 0;
   const rk = rankDe(r.id, st.liga), rkN = rankDe(baseId(r.id), st.liga), rkS = rankDe(baseId(r.id) + '_shadow', st.liga);
-  const sueleOsc = rkS && (!rkN || rkS < rkN);
-  const hayOsc = !!EX.esp[baseId(r.id) + '_shadow'];
-  let h = `<div class="caja riv">
+  const sueleOsc = rkS && (!rkN || rkS < rkN), hayOsc = !!EX.esp[baseId(r.id) + '_shadow'];
+  const rivH = `<div class="caja riv">
     <div class="cabp"><h3 data-ficha="${esc(r.id)}">${esc(e.n)}</h3>${chips(e.t)}<span class="pil">${rk ? '#' + rk + ' en ' + esc(nomLiga(liga())) : 'fuera del ranking'}</span>
       ${sueleOsc && !esOscuro(r.id) ? '<span class="pil">suele ir oscuro</span>' : ''}
       ${hayOsc ? `<span class="mini" style="margin:0"><button type="button" data-cb="osc" aria-pressed="${esOscuro(r.id)}">Oscuro <kbd>S</kbd></button></span>` : ''}
       <span class="pil">${B.cp} PC · nivel ${String(B.lv).replace('.', ',')}</span></div>
     <div class="movs" role="group" aria-label="Ataque rápido">${o.f.map(id => movBoton(e, id, 'f', id === r.f, !!r.visto[id], ++num, o.u[id])).join('')}</div>
     <div class="movs" role="group" aria-label="Ataques cargados">${o.c.map(id => movBoton(e, id, 'c', r.c.includes(id), !!r.visto[id], ++num, o.u[id])).join('')}</div>
-    <p class="ley" style="margin:0">Marcados: los más probables según PvPoke (% de uso). Pulsa el que veas para confirmarlo (o <kbd>Mayús</kbd> + número). * = MT Élite.</p>
+    <p class="ley" style="margin:0">Sus ataques: marcados los más probables según PvPoke (% de uso); ✓ = visto en el combate. Pulsa el que veas (o <kbd>Mayús</kbd> + número). * = MT Élite.</p>
     ${formasHTML(r, e)}
   </div>`;
-  if(!T.length) return h + `<div class="aviso">Aún no tienes equipo en ${esc(liga().n)}. Marca tus ✓ en el top 40 para ver con quién jugar.</div>`;
-  const misL = T.map(p => ({p, A:luchMio(p)})).filter(x => x.A);
-  const vals = misL.map((x, i) => {
-    const sims = [0,1,2].map(s => simM(x.A, B, s, s).r), pv = pvpoke(x.p.id, r.id);
-    const ahora = simM(x.A, B, cb.misEsc, cb.suEsc).r;
-    return Object.assign(x, {i, sims, pv, ahora, v:pv != null ? pv : sims[1]});
-  });
-  if(cb.act >= vals.length) cb.act = 0;
-  h += `<div class="vers">${vals.map(x => {
-    const t2 = x.p.t[1] || x.p.t[0], vd = veredicto(x.v);
-    return `<button type="button" class="vcar" data-cb="activo" data-i="${x.i}" aria-pressed="${cb.act === x.i}" style="--t1:${TIPOS[x.p.t[0]].c};--t2:${TIPOS[t2].c}" aria-label="${esc(x.p.n)}: ${TXT_V[vd]}. Pulsa si es el que tienes en juego.">
-      ${cb.act === x.i ? '<span class="enj">En juego</span>' : ''}${cb.caido[x.i] ? '<span class="caido">Ha caído</span>' : ''}
-      <h4>${esc(x.p.n)}</h4>
-      <span class="grande ${vd}">${TXT_V[vd]}</span>
+  const vers = `<div class="vers">${vals.map(x => `<div class="vcar" style="--t1:${TIPOS[x.p.t[0]].c};--t2:${TIPOS[x.p.t[1] || x.p.t[0]].c}">
+      <h4>${esc(x.p.n)}</h4><span class="grande ${veredicto(x.v)}">${TXT_V[veredicto(x.v)]}</span>
       <div class="esc3">${x.sims.map((s, k) => `<div>${k} esc.<span class="${veredicto(s)}">${s}</span></div>`).join('')}</div>
-      <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv + ' · simulador abajo' : 'Simulador (PvPoke no lo publica)'}</span>
-    </button>`;
-  }).join('')}</div>`;
-  const act = vals[cb.act] || vals[0];
-  h = consejoHTML(vals, act, r, B) + recomendacionHTML(vals, r, B) + jugadaHTML(act, B, r, e) + h;
-  h += `<div class="cgrid">${energiaHTML(r, B, e)}${escudosHTML(act, B, r)}${cambioHTML()}</div>`;
-  h += mejoresMiosHTML(B);
-  return h;
+      <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv : 'Simulador (PvPoke no lo publica)'} · ahora (${cb.misEsc}–${cb.suEsc} esc.): ${x.ahora}</span></div>`).join('')}</div>`;
+  return (act ? jugadaHTML(act, B, r, e) : '') + rivH
+    + plegable('cMas', 'Más datos del enfrentamiento', vers + energiaTxt(r, B) + cambioAjusteHTML() + mejoresMiosHTML(B));
 }
 /* ───────── Qué hacer ahora: el consejero (bloque //<CONSEJO>) con lo que se sabe del combate ───────── */
-const ICO_C = {tira:'⚡', esc:'🛡️', noesc:'🚫', cambia:'🔄', quedate:'⏳', aguanta:'💪', ojo:'⚠️', info:'ℹ️'};
 /* ¿Es x tu única respuesta a otro rival que ya ha enseñado y sigue vivo? Entonces conviene guardarlo. */
 function guardaDe(x, vivos, r){
   for(const o of cb.r){
@@ -2285,21 +2432,109 @@ function datosConsejo(vals, act, r, B){
       aguanta:Object.fromEntries(B.c.map(m => [m.n, danoGolpe(B, x.A, m) / x.A.hp / Math.max(0.01, cb.vida[x.i])])), guarda:guardaDe(x, vivos, r)}))
   };
 }
-function consejoHTML(vals, act, r, B){
-  const s = datosConsejo(vals, act, r, B), L = consejo(s), top = L[0];
-  const en = energiaRivR(r, B), mid = energiaRiv(r, B);
-  const vb = (k, v) => `<span class="mini">${[1, .75, .5, .25].map(x => `<button type="button" data-cb="${k}" data-v="${x}" aria-pressed="${Math.abs(v - x) < 0.02}" title="Corrige la vida estimada">${x * 100}</button>`).join('')}</span>`;
-  const enTxt = r.tAct ? `≈ ${mid} E <small>(${en[0]}–${en[1]})</small>` : `${mid} E`;
-  const miEn = cap.on ? energiaMiaR(act.i, act.A) : null;
-  return `<div class="cons${top ? ' k-' + top.k : ''}" aria-live="polite">
-    ${top ? `<div class="cons-top"><span class="cons-i" aria-hidden="true">${ICO_C[top.k]}</span><div><b>${esc(top.t)}</b><small>${esc(top.d)}</small></div></div>` : '<div class="cons-top"><div><b>Sin novedad</b><small>Sigue con tus rápidos.</small></div></div>'}
-    ${L.slice(1, 4).map(o => `<div class="cons-l"><span aria-hidden="true">${ICO_C[o.k]}</span> <b>${esc(o.t)}</b> <small>${esc(o.d)}</small></div>`).join('')}
-    <div class="cons-est">
-      <span>Tu ${esc(act.p.n)}: <b>${vidaLeida('yo', act.i, Date.now()) ? '' : '≈ '}${pct(s.yo.vida)}</b> de vida${miEn ? ` · ≈ ${Math.round((miEn[0] + miEn[1]) / 2)} E` : ''}</span>${vb('vida', s.yo.vida)}
-      <span>Su ${esc(B.n)}: <b>${vidaLeida('riv', r, Date.now()) ? '' : '≈ '}${pct(s.riv.vida)}</b> · ${enTxt}</span>${vb('suVida', s.riv.vida)}
-      <span>Escudos ${cb.misEsc}–${cb.suEsc} · le quedan ${s.riv.vivos} más</span>
+/* Todo lo que se sabe del combate, calculado una vez por pintado. */
+let reservaEsc = null;   // tu último escudo está reservado para este Pokémon (el cierre que cae de un golpe)
+function datosCombate(){
+  const r = rivalAct(), T = trio(); reservaEsc = null;
+  if(cb.act >= T.length) cb.act = 0;
+  const e = r && EX.esp[r.id], B = r ? luchRiv(r) : null;
+  const vals = T.map((p, i) => ({p, i, A:luchMio(p)})).filter(x => x.A).map(x => {
+    if(!B) return Object.assign(x, {sims:null, pv:null, ahora:null, v:null});
+    const sims = [0,1,2].map(s => simM(x.A, B, s, s).r), pv = pvpoke(x.p.id, r.id);
+    return Object.assign(x, {sims, pv, ahora:simM(x.A, B, cb.misEsc, cb.suEsc).r, v:pv != null ? pv : sims[1]});
+  });
+  const act = vals.find(x => x.i === cb.act) || null;
+  const P = vals.length ? plan(datosPlan(vals, r, B)) : null;
+  let s = null, L = [];
+  if(r && B && act && !r.caido && !cb.caido[act.i] && !cb.elegir){
+    s = datosConsejo(vals, act, r, B);
+    const vivos = vals.filter(x => !cb.caido[x.i]);
+    s.guardaEsc = P && P.guardaEsc && P.guardaEsc.para !== act.p.n ? P.guardaEsc : null;
+    s.yo.valioso = act.v >= 500 || !!guardaDe(act, vivos, r) || s.yo.vivos === 0;
+    reservaEsc = s.guardaEsc && cb.misEsc === 1 && s.yo.vivos > 0 && !s.yo.valioso ? s.guardaEsc.para : null;
+    L = consejo(s);
+  }
+  return {r, e, B, T, vals, act, P, s, L};
+}
+function datosPlan(vals, r, B){
+  const rivs = cb.r.map(o => o && {o, B:luchRiv(o)}).filter(Boolean), ahora = Date.now();
+  const vivosR = rivs.filter(x => !x.o.caido && x.B), vivosM = vals.filter(x => !cb.caido[x.i]);
+  return {
+    esc:{yo:cb.misEsc, riv:cb.suEsc}, cambio:{listo:cb.cambio <= ahora, seg:Math.max(0, Math.ceil((cb.cambio - ahora) / 1000))},
+    eligiendo:!!cb.elegir, sinVer:Math.max(0, 3 - rivs.length),
+    rivs:rivs.map(x => ({n:espDe(x.o.id).n, vivo:!x.o.caido, act:x.o === r, vida:x.o.vida})),
+    mios:vals.map(x => ({n:x.p.n, vida:cb.vida[x.i], vivo:!cb.caido[x.i], act:x.i === cb.act && !cb.elegir, orden:x.i, v:x.v,
+      guarda:r && B ? guardaDe(x, vivosM, r) : null,
+      golpes:vivosR.map(y => { const g = y.B.c.map(m => ({m, d:danoGolpe(y.B, x.A, m) / x.A.hp, ef:mult(m.t, x.A.t)})).sort((a, b) => b.d - a.d)[0];
+        return g && {r:y.B.n, m:g.m.n, d:g.d, ef:g.ef}; }).filter(Boolean)}))
+  };
+}
+const ICO_C = {tira:'⚡', esc:'🛡️', noesc:'🚫', cambia:'🔄', quedate:'⏳', aguanta:'💪', ojo:'⚠️', info:'ℹ️', saca:'👉', espera:'👀'};
+/* Arriba del todo: QUÉ HACER (grande) y la ESTRATEGIA del combate (va cambiando). Debajo, el tablero. */
+function mandoHTML(D){
+  const {r, B, T, act, P, L} = D;
+  let top, mas = [];
+  if(!T.length) top = {k:'info', t:'Sin equipo', d:`Marca tus ✓ en el top 40 de ${liga().n} para ver con quién jugar.`};
+  else if(cb.elegir && P && P.siguiente) top = {k:'saca', t:`Saca a ${P.siguiente.n}`, d:P.siguiente.d};
+  else if(cb.caido.every(Boolean)) top = {k:'info', t:'Combate terminado', d:'Pulsa «↺ Nuevo combate» (N) para el siguiente.'};
+  else if(!r) top = {k:'espera', t:'Esperando al rival', d:cap.on ? 'Se rellena solo al leer «¡Adelante, …!» o su recuadro de arriba.' : 'Escríbelo abajo y pulsa Enter, o pulsa «Leer el combate del móvil».'};
+  else if(r.caido) top = {k:'espera', t:`Su ${espDe(r.id).n} ha caído`, d:'Espera a ver a quién saca.'};
+  else if(!B || !act) top = {k:'info', t:'Cargando…', d:''};
+  else { top = L[0] || {k:'aguanta', t:'Sigue con tus rápidos', d:'Nada urgente ahora mismo.'}; mas = L.slice(1, 4); }
+  const est = P ? P.lineas : [];
+  return `<div class="mando">
+    <div class="accion k-${top.k}" aria-live="polite">
+      <div class="acc-top"><span class="acc-i" aria-hidden="true">${ICO_C[top.k] || ''}</span><div><b>${esc(top.t)}</b>${top.d ? `<small>${esc(top.d)}</small>` : ''}</div></div>
+      ${mas.map(o => `<div class="acc-l"><span aria-hidden="true">${ICO_C[o.k]}</span><div><b>${esc(o.t)}</b> <small>${esc(o.d)}</small></div></div>`).join('')}
     </div>
-    <p class="ley" style="margin:0">${vidaLeida('riv', r, Date.now()) || vidaLeida('yo', act.i, Date.now()) ? 'La vida se lee de las barras de la pantalla. ' : 'La vida se lee de las barras cuando se ven; si no, se estima. '}La energía no se ve: se estima por el tiempo en el campo y los cargados que salen. Si no cuadra, corrige con los botones (vida en %) o con «+1 rápido» y «± E».</p>
+    <div class="estr"><h3>Estrategia</h3>
+      ${est.length ? est.map(o => `<div class="estr-l k-${o.k}"><b>${esc(o.t)}</b><small>${esc(o.d)}</small></div>`).join('') : '<p class="ley" style="margin:0">Aparece en cuanto se ve el primer rival.</p>'}
+    </div>
+  </div>${tableroHTML(D)}`;
+}
+/* Barra de vida como la del juego (verde, amarilla, roja). ≈ si es estimada (no leída de la pantalla). */
+function barraVida(v, leida, caido){
+  if(caido) return '<div class="hp caido"><i style="width:0"></i><span>Ha caído</span></div>';
+  const c = v > 0.5 ? 'ok' : v > 0.2 ? 'med' : 'baja';
+  return `<div class="hp ${c}"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i><span>${leida ? '' : '≈ '}${pct(v)}</span></div>`;
+}
+/* Tablero: tus tres y sus tres con la vida, quién está en juego, escudos y el reloj de cambio. Todo en un sitio. */
+function tableroHTML(D){
+  const {r, vals, P} = D, ahora = Date.now(), queda = Math.max(0, Math.ceil((cb.cambio - ahora) / 1000));
+  const sig = cb.elegir && P && P.siguiente ? P.siguiente.n : null;
+  const esc3 = k => `<span class="mini">${[0,1,2].map(i => `<button type="button" data-cb="${k}" data-n="${i}" aria-pressed="${cb[k] === i}" title="Escudos que ${k === 'misEsc' ? 'te' : 'le'} quedan">${i}${k === 'suEsc' ? `<kbd>${'QWE'[i]}</kbd>` : ''}</button>`).join('')}</span>`;
+  const mios = vals.map(x => {
+    const enJ = x.i === cb.act && !cb.elegir, cae = !!cb.caido[x.i], vd = x.v != null ? veredicto(x.v) : null;
+    return `<div class="tb-f${enJ ? ' enj' : ''}${cae ? ' ko' : ''}${sig === x.p.n ? ' sig' : ''}">
+      <button type="button" class="tb-n" data-cb="activo" data-i="${x.i}" aria-pressed="${enJ}" title="Pulsa si es el que tienes en juego">
+        <span class="tb-nom">${esc(x.p.n)}${enJ ? ' <em>en juego</em>' : ''}</span>
+        ${vd && !cae ? `<span class="tb-v ${vd}">${TXT_V[vd]} ${x.v}</span>` : ''}</button>
+      ${barraVida(cb.vida[x.i], vidaLeida('yo', x.i, ahora), cae)}
+      <button type="button" class="tb-x" data-cb="caido" data-i="${x.i}" aria-pressed="${cae}" title="${cae ? 'Deshacer: no ha caído' : 'Marcar que ha caído'}">KO</button>
+    </div>`;
+  }).join('');
+  const suyos = [0,1,2].map(i => {
+    const o = cb.r[i], e = o && espDe(o.id), sel = cb.slot === i;
+    return `<div class="tb-f${sel && o && !o.caido ? ' enj' : ''}${o && o.caido ? ' ko' : ''}">
+      <button type="button" class="tb-n" data-cb="slot" data-i="${i}" aria-pressed="${sel}" title="Rival ${i + 1} (F${i + 1})">
+        <span class="tb-nom">${e ? esc(e.n) : `<span class="vac">Rival ${i + 1} · vacío</span>`}${sel && o && !o.caido ? ' <em>en juego</em>' : ''}</span><kbd>F${i + 1}</kbd></button>
+      ${o ? barraVida(o.vida, vidaLeida('riv', o, ahora), o.caido) : '<div class="hp vacia"></div>'}
+      ${o ? `<button type="button" class="tb-x" data-cb="caeR" data-i="${i}" aria-pressed="${!!o.caido}" title="${o.caido ? 'Deshacer: no ha caído' : 'Marcar que ha caído'}">KO</button>` : '<span></span>'}
+    </div>`;
+  }).join('');
+  const desc = (cap.l.yo.desc || 0) + (cap.l.riv.desc || 0);
+  return `<div class="tablero">
+    <div class="tb-lado"><h3>Tú <small>escudos</small> ${esc3('misEsc')}</h3>${mios}</div>
+    <div class="tb-cen">
+      <div class="reloj${queda ? '' : ' ok'}" id="cReloj" aria-live="off">${queda ? queda + ' s' : 'Puedes cambiar'}</div>
+      <small>${queda ? 'para poder cambiar' : `cambio (${pe.timer} s)`}</small>
+      <div class="mini" style="justify-content:center"><button type="button" data-cb="cambio" title="Arranca el temporizador de cambio">He cambiado</button>${queda ? '<button type="button" data-cb="parar">Parar</button>' : ''}</div>
+      ${r && !r.caido ? `<div class="mini corr" title="Corrige la vida si la lectura no cuadra">
+        <span>Tu vida:</span>${[1, .75, .5, .25].map(x => `<button type="button" data-cb="vida" data-v="${x}">${x * 100}</button>`).join('')}
+        <span>Suya:</span>${[1, .75, .5, .25].map(x => `<button type="button" data-cb="suVida" data-v="${x}">${x * 100}</button>`).join('')}</div>` : ''}
+      ${desc ? `<small title="Lecturas de las barras con más vida de la que quedaba: imposibles, se ignoran">${desc} lectura${desc === 1 ? '' : 's'} imposible${desc === 1 ? '' : 's'} descartada${desc === 1 ? '' : 's'}</small>` : ''}
+    </div>
+    <div class="tb-lado"><h3>Rival <small>escudos</small> ${esc3('suEsc')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}>↺ Nuevo <kbd>N</kbd></button></h3>${suyos}</div>
   </div>`;
 }
 /* Un cargado acaba de salir: en 6 s se mira si el que lo recibe ha gastado un escudo; si no, se le resta la vida. */
@@ -2316,8 +2551,8 @@ function resolverPend(ahora){
     if(escAhora < p.esc){ cambio = true; return false; }
     if(ahora - p.t < 6000) return true;
     if(vidaLeida(p.q === 'riv' ? 'yo' : 'riv', p.q === 'riv' ? p.i : cb.r[p.s], ahora)) return false;
-    if(p.q === 'riv') cb.vida[p.i] = Math.max(0.01, cb.vida[p.i] - p.d);
-    else { const o = cb.r[p.s]; if(o) o.vida = Math.max(0.01, o.vida - p.d); }
+    if(p.q === 'riv') ponVida('yo', p.i, Math.max(0.01, cb.vida[p.i] - p.d), 'est');
+    else { const o = cb.r[p.s]; if(o) ponVida('riv', o, Math.max(0.01, o.vida - p.d), 'est'); }
     cambio = true; return false;
   });
   return cambio;
@@ -2344,8 +2579,8 @@ function seguir(){
       r.tAct = (r.tAct || 0) + dt; cb.miT[cb.act] = (cb.miT[cb.act] || 0) + dt;
       const dn = rapidosRiv(r, B).med - n0, dm = rapidosMio(cb.act, A).med - m0;
       /* Si la barra de vida se está leyendo de la pantalla, manda ella y no se estima. */
-      if(dn > 0 && !vidaLeida('yo', cb.act, ahora)) cb.vida[cb.act] = Math.max(0.01, cb.vida[cb.act] - dn * danoGolpe(B, A, B.f) / A.hp);
-      if(dm > 0 && !vidaLeida('riv', r, ahora)) r.vida = Math.max(0.01, r.vida - dm * danoGolpe(A, B, A.f) / B.hp);
+      if(dn > 0 && !vidaLeida('yo', cb.act, ahora)) ponVida('yo', cb.act, Math.max(0.01, cb.vida[cb.act] - dn * danoGolpe(B, A, B.f) / A.hp), 'est');
+      if(dm > 0 && !vidaLeida('riv', r, ahora)) ponVida('riv', r, Math.max(0.01, r.vida - dm * danoGolpe(A, B, A.f) / B.hp), 'est');
       if(dn > 0 || dm > 0) segC.sucio = true;
     }
   }
@@ -2355,6 +2590,7 @@ setInterval(seguir, 250);
 /* ¿Escudo o aguanto? Para uno de sus cargados contra tu Pokémon en juego. */
 function decisionEscudo(c, caro, vida){
   const P = pct(c.p), v = vida == null ? 1 : vida, Q = pct(Math.max(0, v - c.p));
+  if(reservaEsc && cb.misEsc === 1) return c.p >= v - 0.005 ? {k:'ko', t:'No escudes', d:`Te deja KO, pero tu último escudo es para ${reservaEsc}.`} : {k:'ok', t:'Aguanta', d:`Te quita ${P}; tu último escudo es para ${reservaEsc}.`};
   if(c.p >= v - 0.005) return cb.misEsc > 0 ? {k:'esc', t:'Escuda', d:`Te deja KO (${P}; te queda ≈ ${pct(v)}).`} : {k:'ko', t:'Te deja KO', d:'Sin escudos: cambia o tira tu cargado antes.'};
   if(cb.misEsc === 0) return {k:'ojo', t:`Te quita ${P}`, d:`Sin escudos. Te quedaría ≈ ${Q}.`};
   if(caro && c.p < 0.35 && v - c.p >= 0.25) return {k:'ok', t:'No escudes', d:`Es su cebo (te quedaría ≈ ${Q}). Guarda el escudo para ${caro.m.n}.`};
@@ -2388,11 +2624,16 @@ function jugadaHTML(x, B, r, e){
     yo = `<div class="tuj-rec"><span>Tira</span><b>${nMovX(eA, tira.m.id)}</b> ${chip(tira.m.t)}<small>${esc(porque)}</small></div>
       ${mios.map(c => `<div class="tuj-m${c === tira ? ' sel' : ''}"><span>${nMovX(eA, c.m.id)} ${chip(c.m.t)}</span><small>${c.n} rápidos · ${c.m.e} E</small><b>${pct(c.p)}</b></div>`).join('')}`;
   }
+  const ener = `<div class="mini">
+      <button type="button" data-cb="rap" title="Suma un ataque rápido suyo">+1 rápido <kbd>Espacio</kbd></button>
+      <button type="button" data-cb="en" data-d="-1" aria-label="Quitarle energía">− E</button><button type="button" data-cb="en" data-d="1" aria-label="Sumarle energía">+ E</button>
+      ${B.c.map(m => `<button type="button" data-cb="lanzo" data-m="${esc(m.id)}">Ha lanzado ${esc(m.n)}</button>`).join('')}
+      <button type="button" data-cb="deshacer">Deshacer <kbd>Z</kbd></button></div>`;
   return `<div class="jug">
-    <div class="jug-c"><h3>Te puede tirar <small>${esc(B.n)} · ${r.tAct ? `≈ ${en} E (estimado)` : `lleva ${r.rap} rápidos`}</small></h3>${ellos || '<p class="ley">No tiene cargados conocidos.</p>'}
-      <p class="ley" style="margin:2px 0 0">Barra = vida que te quita a tu ${esc(x.p.n)} con la vida llena (te queda ≈ ${pct(vida)}). Tus escudos: <b>${cb.misEsc}</b>.</p></div>
-    <div class="jug-c"><h3>Tú <small>${esc(x.p.n)} · rápido: ${esc(A.f.n)} (+${A.f.g} E)</small></h3>${yo}
-      <p class="ley" style="margin:2px 0 0">% = vida que le quitas sin escudo. Sus escudos: <b>${cb.suEsc}</b>.</p></div>
+    <div class="jug-c"><h3>Te puede tirar <small>${esc(B.n)} · energía ${r.tAct ? `≈ ${en}` : en} / 100${r.tAct ? '' : ` · ${r.rap} rápidos contados`}</small></h3>${ellos || '<p class="ley">No tiene cargados conocidos.</p>'}
+      ${ener}<p class="ley" style="margin:2px 0 0">Barra = vida que le quita a tu ${esc(x.p.n)} con la vida llena (te queda ≈ ${pct(vida)}).</p></div>
+    <div class="jug-c"><h3>Tus cargados <small>${esc(x.p.n)} · rápido: ${esc(A.f.n)} (+${A.f.g} E)</small></h3>${yo}
+      <p class="ley" style="margin:2px 0 0">% = vida que le quitas sin escudo.</p></div>
   </div>`;
 }
 /* El juego enseña igual el nombre de todas las formas («Stunfisk» normal y de Galar). Si el rival tira
@@ -2417,70 +2658,14 @@ function cambiarForma(r, id){
   try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
   det = {k:'p', id}; pintarDer();
 }
-function motivo(x, B){
-  const res = mult(B.f.t, x.p.t) < 1, se = [x.p.f].concat(x.p.c).find(id => MVX(id) && mult(MVX(id).t, B.t) > 1);
-  const m = [];
-  if(res) m.push('resiste su ' + MVX(B.f.id).n);
-  if(se) m.push('le pega súper eficaz con ' + MVX(se).n);
-  if(!m.length) m.push(x.v >= 500 ? 'gana el uno contra uno' : 'es el que menos pierde');
-  return lista(m);
+function energiaTxt(r, B){
+  const g = B.f.g || 0, rg = energiaRivR(r, B);
+  return `<p class="ley">Su energía: ${r.tAct ? `≈ ${energiaRiv(r, B)} (entre ${rg[0]} y ${rg[1]}), estimada por el tiempo que lleva en el campo con ${esc(B.f.n)} (+${g} E cada ${fmt(B.f.tu * 0.5, 1)} s)${r.rap ? `, más ${r.rap} rápidos que has sumado` : ''}; se vuelve a contar desde cada cargado suyo.` : `${energiaRiv(r, B)}: lleva ${r.rap} ${esc(B.f.n)} (+${g} E cada uno).`} Energía de partida: ${r.en0}.
+    La vida se lee de las barras de la pantalla y solo puede bajar: una lectura con más vida de la que quedaba se descarta. Si no hay barra, se estima.</p>`;
 }
-function recomendacionHTML(vals, r, B){
-  const act = vals[cb.act] || vals[0], mejor = vals.slice().sort((a, b) => b.v - a.v)[0];
-  const bloq = cb.cambio > Date.now();
-  const espera = bloq ? ` <small>Aún no puedes cambiar: espera al temporizador.</small>` : '';
-  let t, mal = false;
-  if(act.v >= 500) t = `Quédate con ${esc(act.p.n)}: ${esc(motivo(act, B))} (${act.v}).`;
-  else if(mejor !== act && mejor.v >= 500) { t = `Cambia a ${esc(mejor.p.n)}: ${esc(motivo(mejor, B))} (${mejor.v}).` + espera; }
-  else if(act.v > 450) t = `Quédate con ${esc(act.p.n)}: está igualado. Juega los escudos y la energía.`;
-  else if(mejor !== act && mejor.v - act.v >= 60) { t = `Cambia a ${esc(mejor.p.n)}: ninguno gana claro, pero es el que menos pierde (${mejor.v}).` + espera; mal = true; }
-  else { t = `Ninguno de tus tres le gana. Quédate con ${esc(act.p.n)}, gástale energía y guarda los escudos para el siguiente.`; mal = true; }
-  return `<p class="rec${mal ? ' mal' : ''}" aria-live="polite">${t}<small>Con ${cb.misEsc} escudo${cb.misEsc === 1 ? '' : 's'} tuyo${cb.misEsc === 1 ? '' : 's'} y ${cb.suEsc} suyo${cb.suEsc === 1 ? '' : 's'}: ${vals.map(x => esc(x.p.n) + ' ' + x.ahora).join(' · ')} (simulador).</small></p>`;
-}
-function energiaHTML(r, B, e){
-  const en = energiaRiv(r, B), g = B.f.g || 0, rg = energiaRivR(r, B);
-  const filas = B.c.map(m => ({m, f:rapidosPara(g, m.e, en)})).sort((a, b) => a.f - b.f || a.m.e - b.m.e);
-  const ya = filas.filter(x => x.f === 0);
-  return `<div class="caja"><h3>Su energía <small>${r.tAct ? `≈ ${en} / 100 (entre ${rg[0]} y ${rg[1]})` : en + ' / 100'}</small></h3>
-    ${filas.map(x => `<div class="en-fila${x.f === 0 ? ' ya' : ''}"><span>${nMovX(e, x.m.id)} ${chip(x.m.t)} <small>${x.m.e} E · ${rapidosPara(g, x.m.e, 0)} rápidos</small></span><span class="n">${x.f === 0 ? '¡YA!' : x.f}</span></div>`).join('')}
-    ${ya.length ? `<p class="alerta" role="alert">Su ${esc(ya.map(x => x.m.n).join(' o su '))} puede llegar YA.</p>` : ''}
-    <p class="ley" style="margin:6px 0 0">${r.tAct ? `Estimada por el tiempo que lleva en el campo con ${esc(B.f.n)} (+${g} E cada ${fmt(B.f.tu * 0.5, 1)} s); ${r.rap ? `más ${r.rap} rápidos que has sumado; ` : ''}se vuelve a contar desde cada cargado suyo.` : `Lleva <b>${r.rap}</b> ${esc(B.f.n)} (+${g} E cada uno, ${B.f.tu} turno${B.f.tu > 1 ? 's' : ''}).`} Energía de partida: ${r.en0}.</p>
-    <div class="mini">
-      <button type="button" data-cb="rap">+1 rápido <kbd>Espacio</kbd></button>
-      <button type="button" data-cb="deshacer">Deshacer <kbd>Z</kbd></button>
-      <button type="button" data-cb="en" data-d="-1" aria-label="Quitar energía al entrar">− E</button>
-      <button type="button" data-cb="en" data-d="1" aria-label="Sumar energía al entrar (si ya traía)">+ E</button>
-      ${B.c.map(m => `<button type="button" data-cb="lanzo" data-m="${esc(m.id)}">Ha lanzado ${esc(m.n)}</button>`).join('')}
-    </div></div>`;
-}
-function escudosHTML(x, B, r){
-  const A = x.A, en = energiaRiv(r, B);
-  const cs = B.c.map(m => ({m, d:danoGolpe(B, A, m), ef:mult(m.t, A.t), f:rapidosPara(B.f.g, m.e, en)})).map(c => Object.assign(c, {p:c.d / A.hp}));
-  const prox = cs.slice().sort((a, b) => a.f - b.f || a.m.e - b.m.e)[0];
-  const caro = cs.slice().sort((a, b) => b.m.e - a.m.e)[0];
-  const cebo = caro && prox && caro !== prox && caro.m.e - prox.m.e >= 10;
-  let t;
-  if(!prox) t = 'No tiene cargados conocidos.';
-  else if(cb.misEsc === 0) t = `No te quedan escudos. Su ${esc(prox.m.n)} te quita el ${pct(prox.p)}: si te deja KO, cambia antes o lanza tu cargado primero.`;
-  else if(prox.p >= cb.vida[x.i] - 0.005) t = `<b>Escuda</b> su ${esc(prox.m.n)}: te deja KO (${pct(prox.p)}; te queda ≈ ${pct(cb.vida[x.i])}).`;
-  else if(prox.ef > 1 && prox.p >= 0.4) t = `<b>Escuda</b> su ${esc(prox.m.n)}: es súper eficaz y te quita el ${pct(prox.p)}.`;
-  else if(cebo && prox.p < 0.35) t = `<b>No escudes</b> su ${esc(prox.m.n)}: es su cebo (${prox.m.e} E) y solo te quita el ${pct(prox.p)}. Guarda el escudo para ${esc(caro.m.n)} (${pct(caro.p)}).`;
-  else if(prox.p >= 0.5) t = `<b>Escuda</b>: su ${esc(prox.m.n)} te quita el ${pct(prox.p)}.`;
-  else t = `Puedes aguantar su ${esc(prox.m.n)} (${pct(prox.p)}) sin escudo si te queda más de esa vida.`;
-  const bot = (k, n) => [0,1,2].map(i => `<button type="button" data-cb="${k}" data-n="${i}" aria-pressed="${n === i}">${i}${k === 'suEsc' ? ` <kbd>${'QWE'[i]}</kbd>` : ''}</button>`).join('');
-  return `<div class="caja"><h3>Escudos</h3>
-    <div class="mini" role="group" aria-label="Escudos que le quedan al rival"><span class="ley" style="margin:0;align-self:center">Suyos:</span>${bot('suEsc', cb.suEsc)}</div>
-    <div class="mini" role="group" aria-label="Escudos que te quedan"><span class="ley" style="margin:0;align-self:center">Tuyos:</span>${bot('misEsc', cb.misEsc)}</div>
-    <p class="ley" style="margin:8px 0 0">${cap.on ? 'Se rellenan solos con la pantalla del móvil.' : 'Márcalos cuando se gaste uno.'}</p>
-    <p class="ley" style="margin:0">Contra ${esc(x.p.n)}: ${cs.map(c => `${esc(c.m.n)} ${pct(c.p)}${c.ef > 1 ? ' (súper eficaz)' : c.ef < 1 ? ' (poco eficaz)' : ''}`).join(' · ')}.</p></div>`;
-}
-function cambioHTML(){
-  const queda = Math.max(0, Math.ceil((cb.cambio - Date.now()) / 1000));
-  return `<div class="caja"><h3>Cambio</h3>
-    <div class="reloj${queda ? '' : ' ok'}" id="cReloj" aria-live="off">${queda ? queda + ' s' : 'Puedes cambiar'}</div>
-    <div class="mini"><button type="button" data-cb="cambio">He cambiado</button>${queda ? '<button type="button" data-cb="parar">Parar</button>' : ''}
-      <label class="ley" style="margin:0;display:flex;align-items:center;gap:6px">Segundos <input id="cSeg" type="number" min="10" max="120" value="${pe.timer}" style="width:64px;height:34px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);padding:0 6px"></label></div>
-    <p class="ley" style="margin:6px 0 0">Tras cambiar, no puedes volver a cambiar hasta que acabe. Por defecto ${pe.timer} s; compruébalo en el juego y ajústalo.</p></div>`;
+function cambioAjusteHTML(){
+  return `<div class="fila" style="align-items:center;gap:8px;margin-top:6px"><label class="ley" style="margin:0;display:flex;align-items:center;gap:6px">Temporizador de cambio: <input id="cSeg" type="number" min="10" max="120" value="${pe.timer}" style="width:64px;height:34px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);padding:0 6px"> s</label>
+    <span class="ley" style="margin:0">Tras cambiar no puedes volver a cambiar hasta que acabe. Sacar a otro porque te han debilitado no lo gasta.</span></div>`;
 }
 function mejoresMiosHTML(B){
   const mios = pokes().filter(p => tengo(p.id));
@@ -2493,9 +2678,12 @@ function mejoresMiosHTML(B){
 function repintarCombate(){
   const c = $('#cCuerpo'); if(!c) return;
   $('#cCab').innerHTML = cabCombateHTML();
-  c.innerHTML = listo() ? cuerpoCombateHTML() : (errDatos() || '<div class="cargando">Cargando…</div>');
+  if(!listo()){ $('#cMando').innerHTML = errDatos() || '<div class="cargando">Cargando…</div>'; c.innerHTML = ''; return; }
+  const D = datosCombate();
+  $('#cMando').innerHTML = mandoHTML(D);
+  c.innerHTML = cuerpoCombateHTML(D);
 }
-let relojT = 0;
+let relojT = 0, relojQ = 0;
 function relojes(){
   clearInterval(relojT);
   relojT = setInterval(() => {
@@ -2503,6 +2691,8 @@ function relojes(){
     const q = Math.max(0, Math.ceil((cb.cambio - Date.now()) / 1000));
     el.textContent = q ? q + ' s' : 'Puedes cambiar'; el.classList.toggle('ok', !q);
     if(!q && cb.cambio){ cb.cambio = 0; guardarCb(); repintarCombate(); }
+    /* La estrategia cuenta los segundos del cambio: se refresca cada segundo mientras corre. */
+    else if(q && q !== relojQ && listo()){ relojQ = q; const m = $('#cMando'); if(m) m.innerHTML = mandoHTML(datosCombate()); }
   }, 250);
 }
 function accionCb(a, b){
@@ -2511,8 +2701,16 @@ function accionCb(a, b){
   if(a === 'rival'){ ponerRival(b.dataset.id); return; }
   if(a === 'activo'){
     const i = +b.dataset.i;
-    if(i !== cb.act && cb.r.some(Boolean)){ cb.cambio = Date.now() + pe.timer * 1000; }
-    cb.act = i; guardarCb(); repintarCombate(); return;
+    /* Sacar a otro tras caer el tuyo no gasta el cambio; cambiar con el tuyo vivo, sí. */
+    if(i !== cb.act && cb.r.some(Boolean) && !cb.caido[cb.act] && !cb.elegir){ cb.cambio = Date.now() + pe.timer * 1000; }
+    if(i !== cb.act) cap.cambioT = Date.now();
+    cb.act = i; cb.elegir = 0; guardarCb(); repintarCombate(); return;
+  }
+  if(a === 'caido'){
+    foto(); const i = +b.dataset.i; cb.caido[i] = cb.caido[i] ? 0 : 1;
+    if(cb.caido[i]){ cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = Date.now(); }
+    else { cb.vida[i] = cb.vMax[i] = 0.5; if(i === cb.act) cb.elegir = 0; }
+    guardarCb(); repintarCombate(); return;
   }
   if(a === 'cambio'){ cb.cambio = Date.now() + pe.timer * 1000; guardarCb(); repintarCombate(); return; }
   if(a === 'parar'){ cb.cambio = 0; guardarCb(); repintarCombate(); return; }
@@ -2526,8 +2724,9 @@ function accionCb(a, b){
   else if(a === 'rap') r.rap++;
   else if(a === 'en') r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1)));
   else if(a === 'lanzo'){ const m = MVX(b.dataset.m), B = luchRiv(r); if(m && B){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:b.dataset.m}, m)); } r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }
-  else if(a === 'vida') cb.vida[cb.act] = +b.dataset.v;
-  else if(a === 'suVida') r.vida = +b.dataset.v;
+  else if(a === 'vida') ponVida('yo', cb.act, +b.dataset.v, 'man');
+  else if(a === 'suVida') ponVida('riv', r, +b.dataset.v, 'man');
+  else if(a === 'caeR'){ const o = cb.r[+b.dataset.i]; if(o){ o.caido = o.caido ? 0 : 1; if(o.caido){ o.vida = 0; o.vMax = 0; } else { o.vida = o.vMax = 0.5; } } }
   else if(a === 'mov') elegirMov(r, b.dataset.k, b.dataset.m);
   guardarCb(); repintarCombate();
 }
@@ -2830,14 +3029,24 @@ function capBarras(v){
   }
   return res;
 }
-/* Dos lecturas parecidas seguidas (±4 %) y se toma como la vida real. */
+/* Dos lecturas parecidas seguidas (±4 %) y se toma como la vida real, pero solo si es posible:
+   la vida no sube, así que una lectura por encima de la más baja confirmada se descarta (ver vidaNueva).
+   Tampoco se lee justo después de un cambio, ni si el recuadro de arriba enseña a otro de los Pokémon
+   del combate (la barra sería del que entra, no del que se ha ido). */
 function capVida(lado, val, ahora){
   const s = cap.l[lado];
   if(val == null){ s.vidaC = null; return; }
-  if(s.vidaC != null && Math.abs(val - s.vidaC) <= 0.04){
+  if(s.vidaC != null && Math.abs(val - s.vidaC) <= 0.04 && ahora - (cap.cambioT || 0) > 1500){
     const r = rivalAct(), v = Math.max(0.01, Math.min(1, val));
-    if(lado === 'yo' && !cb.caido[cb.act]){ if(Math.abs(cb.vida[cb.act] - v) >= 0.01){ cb.vida[cb.act] = v; segC.sucio = true; } cb.vidaT = cb.vidaT || [0,0,0]; cb.vidaT[cb.act] = ahora; }
-    if(lado === 'riv' && r && !r.caido){ if(Math.abs(r.vida - v) >= 0.01){ r.vida = v; segC.sucio = true; } r.vidaT = ahora; }
+    const otros = lado === 'yo' ? trio().filter((p, i) => i !== cb.act).map(p => claveNombre(p.n))
+      : cb.r.filter(o => o && o !== r).map(o => claveNombre(espDe(o.id).n));
+    if(s.ultK && otros.includes(s.ultK)){ s.vidaC = val; return; }
+    const antes = lado === 'yo' ? cb.vida[cb.act] : r && r.vida;
+    let ok = null;
+    if(lado === 'yo' && !cb.caido[cb.act] && !cb.elegir){ ok = ponVida('yo', cb.act, v, 'lect'); if(ok){ cb.vidaT = cb.vidaT || [0,0,0]; cb.vidaT[cb.act] = ahora; } }
+    if(lado === 'riv' && r && !r.caido){ ok = ponVida('riv', r, v, 'lect'); if(ok) r.vidaT = ahora; }
+    if(ok === false) s.desc = (s.desc || 0) + 1;
+    if(ok && Math.abs((lado === 'yo' ? cb.vida[cb.act] : r.vida) - antes) >= 0.01) segC.sucio = true;
   }
   s.vidaC = val;
 }
@@ -2998,6 +3207,8 @@ function capLeido(lado, s, rc){
   if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
   if(!m){ s.cand = null; s.n = 0; }
   else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
+    /* Último nombre reconocido con seguridad en el recuadro (para no apuntar la barra a otro Pokémon). */
+    if(s.n >= 1 && s.ultK !== m.k && (m.s === 0 || s.n >= 2)){ s.ultK = m.k; cap.cambioT = Date.now(); }
     /* Si el nombre se lee exacto, no hace falta esperar a la segunda lectura. */
     if(s.n === 1 && m.s === 0 && m.t.length >= 4) s.n = 2; }
   if(lado === 'riv'){
@@ -3008,7 +3219,7 @@ function capLeido(lado, s, rc){
       if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
       if(s.bolN === 2){
         /* Cae el que estaba en juego en la lectura anterior (el nuevo nombre puede haberse leído ya). */
-        if(s.bolasR != null && rc.bolas < s.bolasR){ const o = cb.r[s.slotR != null ? s.slotR : cb.slot]; if(o && !o.caido){ foto(); o.caido = 1; o.vida = 0; guardarCb(); repintarCombate(); } }
+        if(s.bolasR != null && rc.bolas < s.bolasR){ const o = cb.r[s.slotR != null ? s.slotR : cb.slot]; if(o && !o.caido){ foto(); o.caido = 1; o.vida = 0; o.vMax = 0; guardarCb(); repintarCombate(); } }
         s.bolasR = rc.bolas;
       }
       if(s.bolN >= 2 && rc.bolas === s.bolasR){ const o = rivalAct(); if(o && !o.caido) s.slotR = cb.slot;
@@ -3017,6 +3228,19 @@ function capLeido(lado, s, rc){
     if(m){ const hueco = ahora - cap.visto; cap.visto = ahora; if(s.n === 2) capAplicar(m, hueco); }
     if(s.escN === 2 && rivalAct() && cb.suEsc !== s.esc){ foto(); cb.suEsc = s.esc; guardarCb(); repintarCombate(); }
   } else {
+    /* Arriba a la izquierda, tus Poké Balls: una menos (dos lecturas iguales) = te han debilitado al que estaba.
+       El juego te deja elegir entre los otros dos (abajo) y eso no gasta el cambio. */
+    if(rc.bolas >= 1 && rc.bolas <= 3){
+      if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
+      if(s.bolN === 2){
+        if(s.bolasR != null && rc.bolas < s.bolasR && !cb.caido[cb.act] && cb.r.some(Boolean)){
+          foto(); cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0;
+          if(cb.caido.some(c => !c)) cb.elegir = Date.now();
+          guardarCb(); repintarCombate(); capTexto('Te han debilitado a ' + ((trio()[cb.act] || {}).n || 'tu Pokémon'));
+        }
+        s.bolasR = rc.bolas;
+      }
+    }
     if(m && s.n === 2) capMio(m, s, rc.bolas);
     if(s.escN === 2 && cb.misEsc !== s.esc){ foto(); cb.misEsc = s.esc; guardarCb(); repintarCombate(); }
   }
@@ -3026,7 +3250,7 @@ function capLeido(lado, s, rc){
 function capAplicar(m, hueco){
   const i = cb.r.findIndex(r => r && claveNombre(espDe(r.id).n) === m.k);
   if(i > -1){
-    if(i !== cb.slot){ cb.slot = i; guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
+    if(i !== cb.slot){ cb.slot = i; cap.cambioT = Date.now(); guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
     return;
   }
   if(cb.r.some(Boolean) && (cb.r.every(Boolean) || hueco > 30000)){
@@ -3042,10 +3266,10 @@ function capMio(m, s, bolas){
   const antes = s.bolas; if(bolas >= 1) s.bolas = bolas;
   if(i === cb.act) return;
   /* Si te queda una Poké Ball menos, el anterior ha caído: no hay reloj de cambio. */
-  const cayo = antes != null && bolas >= 1 && bolas < antes;
-  if(cayo){ cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; }
+  const cayo = (antes != null && bolas >= 1 && bolas < antes) || cb.caido[cb.act] || cb.elegir;
+  if(cayo && !cb.caido[cb.act]){ cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0; }
   if(cb.r.some(Boolean) && !cayo) cb.cambio = Date.now() + pe.timer * 1000;
-  cb.act = i; guardarCb(); repintarCombate();
+  cb.act = i; cb.elegir = 0; cap.cambioT = Date.now(); guardarCb(); repintarCombate();
 }
 /* Arrastrar sobre la miniatura marca el recuadro elegido. */
 let capArr = null;
@@ -3428,6 +3652,7 @@ function pintarE(){
   const t = tabE();
   aplicarLiga();
   document.body.dataset.v = t;
+  $('#esc').classList.toggle('cmbt', t === 'combate');
   ['#vista', '#pasos', '#ligas', '#avisoCal'].forEach(s => { const el = $(s); if(el) el.innerHTML = ''; });
   const f = document.activeElement, fid = f && f.id && f.closest('#esc') ? f.id : null;
   $('#eIzq').innerHTML = izqHTML();

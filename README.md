@@ -12,6 +12,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/build.js` | Descarga el meta de PvPoke, el Team GO Rocket y el radar, y genera `index.html`, `sw.js` y `datos/`. | No |
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `tools/test-consejo.js` | Prueba el consejero «Qué hacer ahora» del modo combate con situaciones típicas. | No |
+| `tools/test-memoria.js` | Prueba la memoria del combate: rivales vistos, cargados por rival, caídas y quién contra quién. | No |
 | `tools/test-historial.js` | Prueba el historial de combates: combinar copias (Drive), resumen y CSV. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
@@ -71,13 +72,15 @@ Escribe el rival en cuanto lo veas en el móvil y pulsa <kbd>Enter</kbd> (búsqu
 
 La pantalla está ordenada de arriba abajo por importancia (en el ordenador el combate ocupa también el sitio de la ficha, salvo en pantallas de más de 1700 px):
 
-1. **Qué hacer**, en grande: una orden («Escuda su Hidrocañón», «No escudes su cebo», «Cambia a X ya», «Juega este enfrentamiento», «Saca a X», «Tira Puño Hielo ya») y debajo hasta tres avisos más. Sale de comparar **la vida que te queda** con lo que te quita cada cargado suyo, su energía estimada, los escudos de los dos, los Pokémon que os quedan, el reloj de cambio y la estrategia de al lado. Lo decide el bloque `//<CONSEJO>` de la plantilla.
-2. **Estrategia**, al lado, con todo lo visto en el combate (función `plan`): cómo vais de escudos y cuándo gastarlos, a quién le quedan qué Pokémon (y cuántos sin ver), el reloj de cambio y, si tu cierre cae de un golpe contra un rival que sigue vivo (por ejemplo, un súper eficaz que le quita más del 100 %), «No dejes a X para el final»: se reserva tu último escudo para él o se aconseja sacarlo antes. Cuando te debilitan un Pokémon, dice a quién sacar.
+1. **Qué hacer**, en grande: una orden («Escuda su Hidrocañón», «No escudes su cebo», «Cambia a X ya», «Juega este enfrentamiento», «Saca a X», «Tira Puño Hielo ya») y debajo hasta tres avisos más. Sale de comparar **la vida que te queda** con lo que te quita cada cargado suyo, los escudos de los dos, los Pokémon que os quedan, el reloj de cambio y la estrategia de al lado. Lo decide el bloque `//<CONSEJO>` de la plantilla.
+2. **Estrategia**, al lado, con todo lo visto en el combate (función `plan`): cómo vais de escudos y cuándo gastarlos, a quién le quedan qué Pokémon (y cuántos sin ver), el reloj de cambio y, si tu cierre cae de un golpe contra un rival que sigue vivo (por ejemplo, un súper eficaz que le quita más del 100 %), «No dejes a X para el final»: se reserva tu último escudo para él o se aconseja sacarlo antes. Con los rivales que ya ha enseñado (también los que salieron y se fueron) reparte **quién contra quién** y lo usa: cuando te debilitan un Pokémon dice a quién sacar guardando al que gana a los que le quedan (si su último es de fuego, tu Pokémon de agua se guarda para él), y en cuanto entra otro rival propone cambiar al que tenías para él.
 3. **Tablero**: tus tres y sus tres con su barra de vida (≈ si es estimada), quién está en juego, Gana/Pierde contra el rival en juego, los escudos de cada lado, el reloj de cambio y botones para corregir la vida o marcar un KO a mano.
-4. **Te puede tirar / Tus cargados**: cuántos rápidos le faltan para cada cargado, lo que te quita y si escudarlo; qué cargado tirar tú.
+4. **Te puede tirar / Tus cargados**: lo que te quita cada cargado suyo y si escudarlo (marcados los que ya se le han visto); qué cargado tirar tú. Su energía no se ve ni se estima por el tiempo; si quieres, cuéntala con <kbd>Espacio</kbd> y entonces dirá cuántos rápidos le faltan.
 5. Los ataques del rival (para confirmar los vistos) y, plegado, el resto: resultados con 0, 1 y 2 escudos, segundos del temporizador y tus ✓ que mejor le ganan.
 
-**Reglas que respeta:** la vida solo baja (una lectura de la barra con más vida de la que quedaba se descarta; la corrección a mano sí manda); el cambio tiene un temporizador (45 s por defecto): si aún no puedes cambiar y no vas a llegar vivo al final, no te lo propone; sacar a otro porque te han debilitado no gasta el cambio. Se prueba con `node tools/test-consejo.js`.
+**Reglas que respeta:** la vida solo baja (una lectura de la barra con más vida de la que quedaba se descarta; la corrección a mano sí manda); el cambio tiene un temporizador (45 s por defecto): mientras corre, el consejo es «cambia a X en cuanto puedas», nunca un cambio ya; sacar a otro porque te han debilitado no gasta el cambio. Nada se basa en segundos estimados: la energía no se carga durante los cambios ni los cargados y no se conoce el ritmo exacto de los rápidos, así que sin contar su energía el consejo es condicional («si te tira X, escúdalo»). Se prueba con `node tools/test-consejo.js`.
+
+**Memoria del combate** (bloque `//<MEMORIA>`, se prueba con `node tools/test-memoria.js`): un nombre leído solo cuenta si se repite (2 lecturas exactas o 4 aproximadas); los rivales vistos se acumulan (máximo 3) y nunca desaparecen: al volver uno, se salta a su hueco, y con los tres vistos otro nombre es una mala lectura y se ignora. Solo empieza otro combate si el anterior terminó, si le vuelven a quedar 3 Poké Balls o tras 45 s sin ver el combate. Los cargados vistos se guardan **por Pokémon rival** (y por el nombre que sale en «X ha usado Y», así no se mezclan) y se mantienen al cambiar y volver. Una Poké Ball menos no es una caída si está saliendo un cargado (esas bolas y los recuadros de abajo desaparecen): hace falta que la vida esté casi a 0 o que salga otro Pokémon de ese equipo.
 
 Los movimientos del rival salen preseleccionados según el % de uso de PvPoke; pulsa el que veas para confirmarlo. Los de MT Élite llevan `*`.
 
@@ -225,6 +228,8 @@ La sección *Team Rocket* muestra qué saca cada recluta, líder (Cliff, Arlo, S
 ```
 node tools/build.js
 node tools/test-sim.js
+node tools/test-consejo.js
+node tools/test-memoria.js
 node tools/test-historial.js
 npx serve .        # o: python -m http.server
 ```

@@ -379,7 +379,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .estr-l{padding:6px 0 6px 10px;border-top:1px dashed var(--linea);border-left:4px solid transparent;font-size:14.5px}
 .estr-l:first-of-type{border-top:0}
 .estr-l b{display:block} .estr-l small{display:block;color:var(--tinta2);font-size:13px;line-height:1.35}
-.estr-l.k-ojo{border-left-color:var(--mal)} .estr-l.k-ojo b{color:var(--mal)} .estr-l.k-esc{border-left-color:var(--aviso)}
+.estr-l.k-plan{border-left-color:var(--bien)} .estr-l.k-ojo{border-left-color:var(--mal)} .estr-l.k-ojo b{color:var(--mal)} .estr-l.k-esc{border-left-color:var(--aviso)}
 .tablero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:16px;border:1px solid var(--linea);background:var(--sup)}
 @media (max-width:760px){.tablero{grid-template-columns:1fr}}
 .tb-lado h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font:900 18px/1 var(--f-tit);text-transform:uppercase;margin-bottom:6px}
@@ -1075,32 +1075,37 @@ const veredicto = r => r >= 550 ? 'gana' : r > 450 ? 'igual' : 'pierde';
 //<CONSEJO>
 /* Consejero en directo: qué hacer AHORA con escudos, cambios y cargados. JavaScript puro, sin DOM
    (tools/test-consejo.js lo extrae de aquí y lo prueba con situaciones de combate).
-   Todo va en fracciones de vida (1 = vida llena) y en rangos de energía [mín, máx], porque la energía
-   del rival no se ve: se estima por el tiempo que lleva en el campo y su ataque rápido.
+   Todo va en fracciones de vida (1 = vida llena). La energía no se ve en la pantalla y NO se estima por el
+   tiempo: no se carga mientras hay un cambio o un cargado y no se sabe el ritmo exacto de los rápidos.
+   en = null → no se sabe: el consejo es condicional («si te tira X, escúdalo») y para cada cargado suyo.
+   en = [mín, máx] solo si la cuentas tú (los rápidos suyos que sumas con Espacio).
    s = {
-     yo:  {n, vida, esc, en:[mín,máx], cs:[{n, e, d}], rapD, vivos},   d = vida del rival que le quita (sin escudo)
-     riv: {n, vida, esc, en:[mín,máx], g, cs:[{n, e, d, ef}], rapD, vivos, seguro},  d = vida tuya que te quita
-     v: resultado del uno contra uno actual (0–1000), cambio: {listo, seg},
+     yo:  {n, vida, esc, en, cs:[{n, e, d}], rapD, vivos},   d = vida del rival que le quita (sin escudo)
+     riv: {n, vida, esc, en, g, cs:[{n, e, d, ef}], rapD, vivos},  d = vida tuya que te quita
+     v: resultado del uno contra uno actual (0–1000), cambio: {listo, seg} (el temporizador de cambio, real),
+     entra: el rival acaba de salir al campo, para: el tuyo que el plan del combate reserva para este rival,
      alt: [{n, v, vida, aguanta:{<nombre cargado>: fracción de SU vida actual}, guarda:<rival al que solo gana él>}],
      guardaEsc: {para, d} si plan() pide guardar tu último escudo para tu cierre
    }
    yo.valioso = este Pokémon gana el enfrentamiento o es tu única respuesta a otro rival (merece escudo).
-   riv.rapS = segundos que tarda su ataque rápido (para saber cuánto aguantas hasta poder cambiar).
    Devuelve una lista de consejos {k, t, d} por prioridad: k = tira | esc | noesc | cambia | quedate | aguanta | ojo | info. */
 function consejo(s){
   const Y = s.yo, R = s.riv, out = [], P = x => Math.max(0, Math.round(x * 100)) + ' %';
   const ya = new Set();
-  const mete = (k, t, d) => { if(ya.has(t)) return; ya.add(t); out.push({k, t, d}); };
-  const seg = R.seguro ? '' : ' (estimado)';
-  /* Sus cargados: si puede tenerlo ya (energía máxima estimada) y si te deja KO con la vida que te queda. */
-  const suyos = R.cs.map(c => ({...c, seguro:R.en[0] >= c.e, puede:R.en[1] >= c.e,
-    faltan:Math.max(0, Math.ceil((c.e - R.en[1]) / Math.max(R.g || 1, 1))), letal:c.d >= Y.vida - 0.005}));
+  const mete = (k, t, d, pri) => { if(ya.has(t)) return; ya.add(t); out.push({k, t, d, pri:pri == null ? (k === 'cambia' ? 1 : k === 'info' ? 3 : 2) : pri}); };
+  const sabeSu = !!R.en, sabeMi = !!Y.en;
+  /* Sus cargados: si puede tenerlo ya (solo si cuentas su energía) y si te deja KO con la vida que te queda. */
+  const suyos = R.cs.map(c => ({...c, seguro:sabeSu && R.en[0] >= c.e, puede:!sabeSu || R.en[1] >= c.e,
+    faltan:sabeSu ? Math.max(0, Math.ceil((c.e - R.en[1]) / Math.max(R.g || 1, 1))) : null, letal:c.d >= Y.vida - 0.005}));
   const listos = suyos.filter(c => c.puede);
-  const peor = listos.slice().sort((a, b) => b.d - a.d)[0];
+  /* Si no se sabe su energía, se aconseja para cada cargado suyo: primero los que te dejan KO, luego por daño. */
+  const ordenados = listos.slice().sort((a, b) => (b.letal - a.letal) || b.d - a.d);
+  const peor = ordenados[0];
   const caro = suyos.slice().sort((a, b) => b.e - a.e)[0];
   const esCebo = c => caro && c !== caro && caro.e - c.e >= 10;
-  const mios = Y.cs.map(c => ({...c, listo:Y.en[0] >= c.e, casi:Y.en[1] >= c.e}));
+  const mios = Y.cs.map(c => ({...c, listo:sabeMi && Y.en[0] >= c.e, casi:!sabeMi || Y.en[1] >= c.e}));
   const misListos = mios.filter(c => c.listo || c.casi);
+  const puedoTirar = sabeMi && misListos.length > 0, cuando = sabeMi ? '' : ' en cuanto lo tengas';
   const altOk = s.alt.filter(a => a.vida > 0);
   /* Con la vida que te queda, ¿caes igual con 2 o 3 de sus rápidos? Entonces escudar no salva al Pokémon. */
   const caesIgual = Y.vida <= (R.rapD || 0) * 3;
@@ -1108,84 +1113,86 @@ function consejo(s){
   const sacrificable = s.v < 450 && Y.vida < 0.45 && Y.vivos > 0;
   /* Tu último escudo está reservado para tu cierre (cae de un golpe) y este Pokémon no lo necesita para ganar. */
   const reservado = s.guardaEsc && Y.esc === 1 && Y.vivos > 0 && !Y.valioso;
-  /* Cuánto aguantas aquí con sus rápidos (segundos), para saber si llegarás a poder cambiar. */
-  const aguantoS = Y.vida / Math.max(0.001, (R.rapD || 0) / Math.max(0.5, R.rapS || 1));
 
   /* 1. Rematar: sin escudos y con un cargado que le deja KO. */
   if(R.esc === 0){
     const ko = misListos.filter(c => c.d >= R.vida - 0.005).sort((a, b) => a.e - b.e)[0];
-    if(ko) mete('tira', `Tira ${ko.n} ya`, `No le quedan escudos y le deja KO (le quitas ${P(ko.d)}, le queda ≈ ${P(R.vida)}).`
-      + (ko.listo ? '' : ' Tu energía es estimada: tíralo en cuanto se encienda.'));
+    if(ko) mete('tira', `Tira ${ko.n} ${ko.listo ? 'ya' : 'en cuanto lo tengas'}`, `No le quedan escudos y le deja KO (le quitas ${P(ko.d)}, le queda ≈ ${P(R.vida)}).`, 0);
   }
 
-  /* 2. Lo que te puede tirar ahora. */
-  if(peor){
-    const pre = peor.seguro ? `Su ${peor.n} ya está` : `Su ${peor.n} puede estar ya${seg}`;
-    if(peor.letal){
+  /* 2. Lo que te puede tirar: qué hacer con cada cargado suyo. */
+  const ante = c => {
+    const pre = !sabeSu ? `Si te tira ${c.n}` : c.seguro ? `Su ${c.n} ya está` : `Su ${c.n} puede estar ya`;
+    if(c.letal){
       if(Y.esc > 0){
-        if(caesIgual && Y.vivos > 0 && !misListos.length)
-          mete('noesc', `No escudes su ${peor.n}`, `Te queda ≈ ${P(Y.vida)}: caerías igual con ${Math.max(1, Math.ceil(Y.vida / Math.max(R.rapD, 0.01)))} rápido(s). Guarda el escudo para el siguiente.`);
+        if(caesIgual && Y.vivos > 0 && !puedoTirar)
+          mete('noesc', `No escudes su ${c.n}`, `Te queda ≈ ${P(Y.vida)}: caerías igual con ${Math.max(1, Math.ceil(Y.vida / Math.max(R.rapD, 0.01)))} rápido(s). Guarda el escudo para el siguiente.`);
         else if(sacrificable)
-          mete('noesc', `No escudes su ${peor.n}`, `Te deja KO, pero este enfrentamiento lo pierdes y te queda ≈ ${P(Y.vida)}. Guarda el escudo para el siguiente.`);
+          mete('noesc', `No escudes su ${c.n}`, `Te deja KO, pero este enfrentamiento lo pierdes y te queda ≈ ${P(Y.vida)}. Guarda el escudo para el siguiente.`);
         else if(reservado)
-          mete('noesc', `No escudes su ${peor.n}`, `Te deja KO, pero este enfrentamiento no lo ganas y tu último escudo es para ${s.guardaEsc.para} (${s.guardaEsc.d}).`);
-        else mete('esc', `Escuda su ${peor.n}`, `${pre}: te quita ${P(peor.d)} y te queda ≈ ${P(Y.vida)}. Te deja KO.`);
+          mete('noesc', `No escudes su ${c.n}`, `Te deja KO, pero este enfrentamiento no lo ganas y tu último escudo es para ${s.guardaEsc.para} (${s.guardaEsc.d}).`);
+        else mete('esc', `Escuda su ${c.n}`, `${pre}: te quita ${P(c.d)} y te queda ≈ ${P(Y.vida)}. Te deja KO.`);
       } else {
-        const sal = s.cambio.listo && Y.vivos > 0 ? altOk.filter(a => (a.aguanta[peor.n] || 9) < 0.9).sort((a, b) => b.v - a.v)[0] : null;
-        if(sal) mete('cambia', `Cambia a ${sal.n} ya`, `${pre} y te deja KO sin escudos. A ${sal.n} le quita ${P(sal.aguanta[peor.n])} de su vida.`);
+        const sal = s.cambio.listo && Y.vivos > 0 ? altOk.filter(a => (a.aguanta[c.n] || 9) < 0.9).sort((a, b) => b.v - a.v)[0] : null;
+        if(sal) mete('cambia', `Cambia a ${sal.n} ya`, `${pre}, te deja KO y no te quedan escudos. A ${sal.n} le quita ${P(sal.aguanta[c.n])} de su vida.`);
         else if(misListos.length){ const t = misListos.slice().sort((a, b) => b.d - a.d)[0];
-          mete('tira', `Tira ${t.n} antes`, `${pre} y te deja KO (no te quedan escudos). Que no se quede tu energía sin usar.`); }
-        else mete('ojo', `Su ${peor.n} te deja KO`, `${pre} y no te quedan escudos${s.cambio.listo ? '' : ' ni puedes cambiar aún'}. Este Pokémon cae: aprovecha cada rápido.`);
+          mete('tira', `Tira ${t.n} antes`, `${pre}, te deja KO (no te quedan escudos). Que no se quede tu energía sin usar${sabeMi ? '' : ': tíralo en cuanto lo tengas'}.`); }
+        else mete('ojo', `Su ${c.n} te deja KO`, `${pre}, caes: no te quedan escudos${s.cambio.listo ? '' : ' ni puedes cambiar aún'}. Aprovecha cada rápido.`);
       }
     } else if(Y.esc > 0){
-      const queda = Y.vida - peor.d;
+      const queda = Y.vida - c.d;
       if(reservado)
-        mete('aguanta', `Aguanta su ${peor.n}`, `Te quita ${P(peor.d)} (te quedaría ≈ ${P(queda)}). Tu último escudo es para ${s.guardaEsc.para}.`);
+        mete('aguanta', `Aguanta su ${c.n}`, `Te quita ${P(c.d)} (te quedaría ≈ ${P(queda)}). Tu último escudo es para ${s.guardaEsc.para}.`);
       else if(queda <= (R.rapD || 0) * 2 && !(caesIgual && Y.vivos > 0))
-        mete('esc', `Escuda su ${peor.n}`, `${pre}: te dejaría con ≈ ${P(queda)}, casi KO.`);
-      else if(esCebo(peor) && queda >= 0.25)
-        mete('noesc', `No escudes su ${peor.n}`, `Es su cebo (${peor.e} E): te quedaría ≈ ${P(queda)}. Guarda el escudo para ${caro.n} (${P(caro.d)}).`);
-      else if(peor.ef > 1 && peor.d >= 0.4)
-        mete('esc', `Escuda su ${peor.n}`, `${pre}: súper eficaz, te quita ${P(peor.d)} (te quedaría ≈ ${P(queda)}).`);
-      else mete('aguanta', `Aguanta su ${peor.n}`, `Te quita ${P(peor.d)}: te quedaría ≈ ${P(queda)}.`);
-    } else mete('ojo', `Su ${peor.n} te quita ${P(peor.d)}`, `${pre}. Sin escudos te quedarías con ≈ ${P(Y.vida - peor.d)}.`);
-  } else {
+        mete('esc', `Escuda su ${c.n}`, `${pre}: te dejaría con ≈ ${P(queda)}, casi KO.`);
+      else if(esCebo(c) && queda >= 0.25)
+        mete('noesc', `No escudes su ${c.n}`, `Es su cebo (${c.e} E): te quedaría ≈ ${P(queda)}. Guarda el escudo para ${caro.n} (${P(caro.d)}).`);
+      else if(c.ef > 1 && c.d >= 0.4)
+        mete('esc', `Escuda su ${c.n}`, `${pre}: súper eficaz, te quita ${P(c.d)} (te quedaría ≈ ${P(queda)}).`);
+      else mete('aguanta', `Aguanta su ${c.n}`, `Te quita ${P(c.d)}: te quedaría ≈ ${P(queda)}.`);
+    } else mete('ojo', `Su ${c.n} te quita ${P(c.d)}`, `${pre}: sin escudos te quedarías con ≈ ${P(Y.vida - c.d)}.`);
+  };
+  /* Si cuentas su energía y ya puede tirarlo, eso va antes que nada (salvo rematar). */
+  if(peor){ if(sabeSu){ const n0 = out.length; ante(peor); out.slice(n0).forEach(o => { if(o.k !== 'info') o.pri = 0.5; }); } else ordenados.forEach(ante); }
+  else {
+    /* Solo si cuentas su energía: cuántos rápidos le faltan (rápidos, nunca segundos). */
     const prox = suyos.slice().sort((a, b) => a.faltan - b.faltan || a.e - b.e)[0];
     if(prox) mete('info', `Su ${prox.n} en ≈ ${prox.faltan} rápido${prox.faltan === 1 ? '' : 's'}`,
       prox.letal ? (Y.esc > 0 ? (sacrificable || caesIgual ? `Te deja KO (te queda ≈ ${P(Y.vida)}), pero no merece la pena escudarlo: guarda el escudo.` : `Te deja KO (te queda ≈ ${P(Y.vida)}): escúdalo cuando llegue.`) : 'Te deja KO y no te quedan escudos: lanza lo tuyo antes o cambia.')
                  : `Te quitará ${P(prox.d)} (te quedaría ≈ ${P(Y.vida - prox.d)}).`);
   }
 
-  /* 3. Cambiar o quedarse (por el enfrentamiento). */
-  const mejor = altOk.filter(a => a.v >= 500).sort((a, b) => (!!a.guarda - !!b.guarda) || b.v - a.v)[0];
+  /* 3. Cambiar o quedarse (por el enfrentamiento). Si acaba de entrar un rival y tienes a alguien mucho mejor
+     (el que el plan reserva para él, si lo hay), se cambia en cuanto se ve, respetando el temporizador. */
+  const pensado = altOk.find(a => a.n === s.para && a.v >= 500);
+  const mejor = pensado || altOk.filter(a => a.v >= 500).sort((a, b) => (!!a.guarda - !!b.guarda) || b.v - a.v)[0];
   if(!out.some(o => o.k === 'cambia')){
-    if(s.v < 450 && mejor && s.cambio.listo && Y.vida >= 0.45)
-      mete('cambia', `Cambia a ${mejor.n}`, `Este enfrentamiento lo pierdes (${s.v}) y ${mejor.n} le gana (${mejor.v}).` + (mejor.guarda ? ` Ojo: es tu respuesta a ${mejor.guarda}.` : ''));
+    const pierde = s.v < 450 || (!!s.entra && !!mejor && s.v < 500 && mejor.v - s.v >= 200);
+    const porQue = mejor ? `Este enfrentamiento ${s.v < 450 ? 'lo pierdes' : 'está justo'} (${s.v}) y ${mejor.n} le gana (${mejor.v})${pensado ? ': es el que tenías para él' : ''}.`
+      + (mejor.guarda ? ` Ojo: es tu respuesta a ${mejor.guarda}.` : '') : '';
+    if(pierde && mejor && s.cambio.listo && Y.vida >= 0.45)
+      mete('cambia', s.entra ? `Ha entrado ${R.n}: cambia a ${mejor.n}` : `Cambia a ${mejor.n}`, porQue);
     else if(s.v < 450 && Y.vida < 0.45 && Y.vivos > 0)
       mete('quedate', 'Quédate y que caiga', `Con ≈ ${P(Y.vida)} no merece la pena cambiar: gástale energía${R.esc > 0 ? ' o un escudo' : ''} y saca al siguiente sin reloj.`);
-    else if(s.v < 450 && mejor && !s.cambio.listo){
-      /* El cambio está bloqueado: no se cuenta con él si no vas a llegar vivo al final del temporizador. */
-      if(s.cambio.seg + 2 < aguantoS)
-        mete('info', `En ${s.cambio.seg} s podrás cambiar a ${mejor.n}`, `Hasta entonces aguanta aquí (duras ≈ ${Math.round(aguantoS)} s con sus rápidos) y no gastes escudos en este.`);
-      else
-        mete('quedate', 'Juega este enfrentamiento', `No puedes cambiar hasta dentro de ${s.cambio.seg} s y aquí duras ≈ ${Math.round(aguantoS)} s: no llegarás a cambiar. Gasta tu energía en él${R.esc > 0 ? ' (o fuérzale un escudo)' : ''}.`);
-    }
+    else if(pierde && mejor && !s.cambio.listo)
+      mete('info', `Cambia a ${mejor.n} en cuanto puedas (${s.cambio.seg} s)`, `${porQue} Hasta entonces juega con este y no gastes escudos en él.`);
   }
 
   /* 4. Tu cargado. */
   if(!out.some(o => o.k === 'tira') && misListos.length){
     const barato = misListos.slice().sort((a, b) => a.e - b.e)[0], fuerte = misListos.slice().sort((a, b) => b.d - a.d)[0];
     const todosFuerte = mios.slice().sort((a, b) => b.d - a.d)[0];
-    if(R.esc > 0) mete('tira', `Tira ${barato.n}`, `Le quedan ${R.esc} escudo${R.esc === 1 ? '' : 's'}: fuérzalo con el barato${todosFuerte && todosFuerte !== barato ? ` y guarda ${todosFuerte.n}` : ''}.`);
+    if(R.esc > 0) mete('tira', `Tira ${barato.n}${cuando}`, `Le quedan ${R.esc} escudo${R.esc === 1 ? '' : 's'}: fuérzalo con el barato${todosFuerte && todosFuerte !== barato ? ` y guarda ${todosFuerte.n}` : ''}.`);
     else if(todosFuerte && todosFuerte !== fuerte && !(peor && peor.letal))
       mete('info', `Guarda energía para ${todosFuerte.n}`, `Sin escudos suyos, ${todosFuerte.n} le quita ${P(todosFuerte.d)}; ${fuerte.n}, ${P(fuerte.d)}. Tira ${fuerte.n} solo si vas a caer antes.`);
-    else mete('tira', `Tira ${fuerte.n}`, `No le quedan escudos: le quitas ${P(fuerte.d)} (le queda ≈ ${P(R.vida)}).`);
+    else mete('tira', `Tira ${fuerte.n}${cuando}`, `No le quedan escudos: le quitas ${P(fuerte.d)} (le queda ≈ ${P(R.vida)}).`);
   }
 
   /* 5. Situación de escudos y de lo que le queda. */
   if(R.vivos === 0) mete('info', 'Es su último Pokémon', R.esc === 0 ? 'Sin escudos: el primer cargado que le deje KO gana el combate.' : 'Si cae, ganas.');
-  /* Primero lo que hay que hacer; los avisos, detrás (sin cambiar el orden dentro de cada grupo). */
-  return out.filter(o => o.k !== 'info').concat(out.filter(o => o.k === 'info'));
+  /* Primero rematar, luego cambiar (si toca cambiar, lo demás ya no importa), luego el resto y los avisos detrás
+     (sin cambiar el orden dentro de cada grupo). */
+  return out.map((o, i) => ({o, i})).sort((a, b) => a.o.pri - b.o.pri || a.i - b.i).map(({o}) => ({k:o.k, t:o.t, d:o.d}));
 }
 /* La vida de cada Pokémon solo baja. max = la vida más baja que se ha confirmado (barra leída o corrección a mano).
    fuente: 'lect' (barra de la pantalla), 'man' (la corriges tú: manda) o 'est' (estimación por tiempo o por un cargado).
@@ -1215,11 +1222,14 @@ function vidaNueva(o, v, fuente, t){
    p = {
      mios: [{n, vida, vivo, act, orden, v, guarda, golpes:[{r, m, d, ef}]}]
            v = resultado contra el rival en juego (0–1000); guarda = rival al que solo gana él;
-           golpes = por cada rival vivo que se ha visto, su cargado más fuerte contra él (d = fracción de vida llena).
+           golpes = por cada rival vivo que se ha visto, su cargado más fuerte contra él (d = fracción de vida llena);
+           vs = {<rival>: resultado} contra cada rival vivo que se ha visto (también los que no están en juego).
      rivs: [{n, vivo, act, vida}], sinVer: rivales que aún no ha enseñado,
      esc: {yo, riv}, cambio: {listo, seg}, eligiendo: tu Pokémon acaba de caer y tienes que sacar otro
    }
-   Devuelve {lineas:[{k, t, d}], siguiente:{n, d} | null, guardaEsc:{para, d} | null}. */
+   Lo que se ha visto se acumula: con los rivales que le quedan se reparte quién va contra quién (reparto), y eso
+   decide a quién sacar y para quién guardar a cada uno (si su último es de fuego, tu Pokémon de agua se guarda para él).
+   Devuelve {lineas:[{k, t, d}], siguiente:{n, d} | null, guardaEsc:{para, d} | null, para:{<rival>: <tuyo>}}. */
 function plan(p){
   const P = x => Math.max(0, Math.round(x * 100)) + ' %', out = [];
   const vivos = p.mios.filter(x => x.vivo), banca = vivos.filter(x => !x.act);
@@ -1227,26 +1237,44 @@ function plan(p){
   const fragil = x => x.golpes.filter(g => g.d >= x.vida - 0.005).sort((a, b) => b.d - a.d)[0] || null;
   const txtF = (x, f) => `${f.r} le deja KO de un golpe con ${f.m} (${P(f.d / Math.max(x.vida, 0.01))} de su vida${f.ef > 1 ? ', súper eficaz' : ''})`;
   let siguiente = null, guardaEsc = null;
+  const rAct = p.rivs.find(x => x.vivo && x.act), rOtros = p.rivs.filter(x => x.vivo && !x.act).map(x => x.n);
 
-  /* 1. Te han debilitado un Pokémon: a quién sacar. */
+  /* 1. Te han debilitado un Pokémon: a quién sacar. Cuenta el rival en juego y también los que le quedan
+     y ya has visto: el que saques ahora deja a los otros para ellos. */
   if(p.eligiendo && banca.length){
     if(banca.length === 1) siguiente = {n:banca[0].n, d:`Es el último que te queda${banca[0].v != null ? ` (contra el rival en juego: ${banca[0].v})` : ''}.`};
     else {
       const nota = banca.map(a => {
         const b = banca.find(x => x !== a), fa = fragil(a), fb = fragil(b);
-        let s = a.v == null ? 500 : a.v, por = [];
+        const resto = rOtros.length ? reparto([b], rOtros) : [];
+        const extra = resto.reduce((t, x) => t + x.v - 500, 0);
+        let s = (a.v == null ? 500 : a.v) + extra, por = [];
+        if(resto.length && extra < -100) por.push(`deja a ${b.n} contra ${resto[0].r} (${resto[0].v})`);
         if(fb && !fa){ s -= 250; por.push(`si lo sacas, ${b.n} queda para el final y ${txtF(b, fb)}`); }
         if(fa && !fb){ s += 120; }
         if(a.guarda){ s -= 80; }
         return {a, b, s, fa, fb, por};
       }).sort((x, y) => y.s - x.s);
-      const g = nota[0], d = [];
+      const g = nota[0], d = [], gr = rOtros.length ? reparto([g.b], rOtros)[0] : null;
       if(g.a.v != null) d.push(g.a.v >= 500 ? `gana al rival en juego (${g.a.v})` : `contra el rival en juego: ${g.a.v}`);
+      if(gr && gr.v >= 500) d.push(`así guardas a ${g.b.n} para ${gr.r} (${gr.v})`);
       if(g.fa && !g.fb) d.push(`así no lo dejas para el final: ${txtF(g.a, g.fa)}`);
       if(nota[1].por.length && !(g.fa && !g.fb)) d.push(`no saques a ${nota[1].a.n}: ${nota[1].por[0]}`);
       if(g.a.guarda) d.push(`ojo: es tu respuesta a ${g.a.guarda}`);
       siguiente = {n:g.a.n, d:d.length ? d.join('; ').replace(/^./, c => c.toUpperCase()) + '.' : 'Es el que mejor le va.'};
     }
+  }
+
+  /* 1b. Quién para quién con lo visto de su equipo (también los que salieron y se fueron). */
+  const para = {};
+  const conVs = vivos.filter(x => x.vs && Object.keys(x.vs).length);
+  const rVivos = p.rivs.filter(x => x.vivo).map(x => x.n);
+  if(conVs.length >= 2 && rVivos.length >= 2){
+    const rp = reparto(conVs, rVivos);
+    for(const x of rp) para[x.r] = x.n;
+    const ord = rp.slice().sort((a, b) => (rAct && b.r === rAct.n) - (rAct && a.r === rAct.n));
+    if(ord.length) out.push({k:'plan', t:'Quién contra quién', d:ord.map(x => `${x.n} → ${x.r} (${x.v})`).join(' · ')
+      + (rOtros.length ? '. Si entra otro, cambia al suyo en cuanto puedas.' : '.')});
   }
 
   /* 2. Tu cierre: el último que vas a sacar no puede caer de un golpe. */
@@ -1285,9 +1313,78 @@ function plan(p){
   /* 6. El cambio. */
   if(banca.length && !p.eligiendo) out.push({k:'info', t:p.cambio.listo ? 'Puedes cambiar' : `Cambio en ${p.cambio.seg} s`,
     d:p.cambio.listo ? 'Si cambias, no podrás volver a cambiar hasta que pase el temporizador.' : 'Mientras tanto, juega con el que tienes: la estrategia no cuenta con un cambio que aún no puedes hacer.'});
-  return {lineas:out, siguiente, guardaEsc};
+  return {lineas:out, siguiente, guardaEsc, para};
 }
 //</CONSEJO>
+//<MEMORIA>
+/* Memoria del combate leída de la pantalla. JavaScript puro, sin DOM (tools/test-memoria.js la prueba).
+   Lo que se ha visto del rival se acumula durante el combate y no se pierde por una mala lectura:
+   - Un nombre leído no cuenta hasta que se repite (confirmar).
+   - Un rival ya visto no desaparece ni se sustituye: solo se salta a su hueco (rivalLeido).
+   - Los cargados vistos se guardan por Pokémon rival y se mantienen al cambiar (movsCon).
+   - Un Pokémon no se da por caído solo por una Poké Ball menos: durante los cargados la pantalla cambia (caida). */
+const LECT_EXACTO = 2, LECT_APROX = 4, PAUSA_NUEVO = 45000;
+/* c = candidato que se está leyendo {k, n, nx}; k = nombre leído (clave) o null si no se ha leído nada.
+   Exacto (el texto coincide letra a letra): basta con 2 lecturas seguidas. Aproximado: hacen falta 4.
+   Un hueco sin lectura (null) no reinicia la cuenta; otro nombre, sí. */
+function confirmar(c, k, exacto){
+  if(!k) return {c, ok:false};
+  const mismo = !!c && c.k === k, n = (mismo ? c.n : 0) + 1, nx = (mismo ? c.nx : 0) + (exacto ? 1 : 0);
+  return {c:{k, n, nx}, ok:nx >= LECT_EXACTO || n >= LECT_APROX};
+}
+/* Se ha confirmado el nombre k en el recuadro del rival (arriba a la derecha). Qué hacer con él:
+   o = {lista:[k|null ×3] (rivales vistos, por hueco), act (hueco en juego), k, terminado, pausa (ms sin ver el
+        combate desde el último cambio de rival), subenBolas (le vuelven a quedar 3 Poké Balls tras haber tenido menos)}
+   → {a:'nada'} | {a:'saltar', i} (ya visto: ese es el que está en juego) | {a:'poner', i} (nuevo, en un hueco libre)
+     | {a:'nuevo'} (empieza otro combate). Con tres rivales vistos, un cuarto nombre es una mala lectura: se ignora. */
+function rivalLeido(o){
+  if(!o.k) return {a:'nada'};
+  if(o.subenBolas && o.lista.some(Boolean)) return {a:'nuevo'};
+  const i = o.lista.indexOf(o.k);
+  if(i > -1) return i === o.act ? {a:'nada'} : {a:'saltar', i};
+  if(o.lista.some(Boolean) && (o.terminado || (o.pausa || 0) >= PAUSA_NUEVO)) return {a:'nuevo'};
+  const libre = o.lista.findIndex(x => !x);
+  return libre > -1 ? {a:'poner', i:libre} : {a:'nada'};
+}
+/* Cargados del rival: los vistos (máximo 2, los últimos si por una mala lectura hubiera más) y, hasta 2,
+   los más usados que no se le han visto. vistos = ids en el orden en que se vieron; probables = por uso. */
+function movsCon(vistos, probables){
+  const v = [];
+  for(const id of vistos || []){ const j = v.indexOf(id); if(j > -1) v.splice(j, 1); v.push(id); }
+  const c = v.slice(-2);
+  for(const id of probables || []){ if(c.length >= 2) break; if(!c.includes(id)) c.push(id); }
+  return c;
+}
+/* Anota un cargado visto (vuelve a ponerlo al final: es el más reciente). */
+function anotaMov(vistos, id){ const v = (vistos || []).filter(x => x !== id); v.push(id); return v; }
+/* ¿Ha caído el Pokémon en juego (tuyo o del rival)? Las Poké Balls de arriba fallan mientras sale un cargado,
+   así que no basta con verlas bajar:
+   o = {antes (Poké Balls confirmadas), bolas (leídas ahora), n (lecturas seguidas con ese número),
+        aviso (ms desde el último aviso de cargado en pantalla), vida (la que le queda), otroSale (en su recuadro
+        ya se lee a otro Pokémon de ese equipo)}
+   → 'no' | 'quiza' (bajan las bolas pero le quedaba vida: se espera a ver salir a otro) | 'si'. */
+const CAIDA_N = 3, CAIDA_AVISO = 2500, CAIDA_VIDA = 0.2;
+function caida(o){
+  if(o.antes == null || o.bolas == null || !(o.bolas < o.antes)) return 'no';
+  if(o.n < CAIDA_N || o.aviso < CAIDA_AVISO) return 'no';
+  return o.vida <= CAIDA_VIDA || o.otroSale ? 'si' : 'quiza';
+}
+/* Reparto: qué Pokémon tuyo para cada rival que le queda, con lo que se ha visto de su equipo.
+   mios = [{n, vs:{<rival>: resultado 0–1000}}], rivs = [nombres de los rivales vivos vistos].
+   Prueba todas las asignaciones (como mucho 3 × 3) y se queda con la que más suma; un rival sin nadie suma 0.
+   Devuelve [{r, n, v}] (un par por rival cubierto). */
+function reparto(mios, rivs){
+  let mejor = {s:-1, p:[]};
+  const va = (m, r) => m.vs && m.vs[r] != null ? m.vs[r] : 500;
+  const prueba = (k, usados, s, p) => {
+    if(k === rivs.length){ if(s > mejor.s) mejor = {s, p:p.slice()}; return; }
+    prueba(k + 1, usados, s, p);
+    mios.forEach((m, j) => { if(usados & (1 << j)) return; p.push({r:rivs[k], n:m.n, v:va(m, rivs[k])}); prueba(k + 1, usados | (1 << j), s + va(m, rivs[k]), p); p.pop(); });
+  };
+  prueba(0, 0, 0, []);
+  return mejor.p;
+}
+//</MEMORIA>
 
 //<HISTORIAL>
 /* Historial de combates: funciones puras (las prueba tools/test-historial.js).
@@ -2325,15 +2422,16 @@ function sugHTML(lista, attr){
 
 /* ───────── Modo combate: estado ───────── */
 /* vida: tu vida estimada (1 = llena) por cada uno de tus tres; caido: los que ya han caído;
-   miT/miRef/miEn0: tiempo en el campo y energía estimada de los tuyos; pend: cargados esperando a ver si se escudan. */
+   pend: cargados esperando a ver si se escudan; vistos: cargados vistos de cada rival por su nombre (no se pierden
+   al cambiar ni al volver); entraT: cuándo salió al campo el rival en juego. */
 /* vMax: la vida más baja confirmada de cada uno (la vida solo baja: ver vidaNueva); elegir: momento en que te han
    debilitado al que estaba en juego y tienes que sacar otro (0 = no). */
-const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0});
+const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], pend:[], elegir:0, vistos:{}, entraT:0});
 let cb = cbVacio(), regPrev = null;
 try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
 function normCb(){
   const v = cbVacio(); for(const k of Object.keys(v)) if(cb[k] == null) cb[k] = v[k];
-  for(const r of cb.r) if(r){ if(r.vida == null) r.vida = 1; if(r.vMax == null) r.vMax = r.vida; if(r.tAct == null) r.tAct = 0; if(r.tRef == null) r.tRef = 0; if(r.caido == null) r.caido = 0; }
+  for(const r of cb.r) if(r){ if(r.vida == null) r.vida = 1; if(r.vMax == null) r.vMax = r.vida; if(r.caido == null) r.caido = 0; if(!r.visto) r.visto = {}; }
 }
 normCb(); regPrev = estadoReg();
 /* Toda la vida pasa por aquí: nunca sube salvo que la corrijas tú. lado 'yo' → x = índice; 'riv' → x = rival. */
@@ -2362,8 +2460,19 @@ function movsProbables(id){
   const t = pokes().find(p => p.id === id);
   if(!f && t){ f = t.f; c = t.c.slice(); }
   if(!f && e){ f = e.f[0]; c = e.c.slice(0, 2); }
-  return {f, c};
+  /* Todos los cargados que puede tener, los más usados primero (para completar los que no se le han visto). */
+  const cs = [...new Set(c.concat(x ? x.cu.map(m => m[0]) : [], t ? t.c : [], e ? e.c : []))];
+  return {f, c, cs};
 }
+/* Cargados del rival: los que se le han visto (por su nombre, así no se pierden al cambiar ni al volver) y,
+   hasta dos, los más usados (ver movsCon). */
+const claveRiv = id => claveNombre((espDe(id) || {}).n || id);
+function movsRival(r){
+  const e = EX.esp[r.id], vs = (cb.vistos[claveRiv(r.id)] || []).filter(m => !e || !e.c || e.c.includes(m));
+  r.vistos = vs; r.c = movsCon(vs, movsProbables(r.id).cs);
+  for(const m of vs) r.visto[m] = 1;
+}
+function verMovRival(r, id){ const k = claveRiv(r.id); cb.vistos[k] = anotaMov(cb.vistos[k], id); movsRival(r); }
 function usoMovs(id){
   const L = EX.ligas[st.liga], x = L && (L.por[id] || L.por[baseId(id)] || L.por[id + '_shadow']), u = {};
   if(x) for(const [m, p] of x.fu.concat(x.cu)) u[m] = p;
@@ -2373,7 +2482,8 @@ function ponerRival(id){
   if(!espDe(id)) return;
   foto();
   const m = movsProbables(id);
-  cb.r[cb.slot] = {id, f:m.f, c:m.c, visto:{}, rap:0, en0:0, gasto:0, vida:1, vMax:1, tAct:0, tRef:0, caido:0};
+  cb.r[cb.slot] = {id, f:m.f, c:m.c, visto:{}, rap:0, en0:0, gasto:0, vida:1, vMax:1, caido:0};
+  movsRival(cb.r[cb.slot]); cb.entraT = Date.now();
   recientes = [id].concat(recientes.filter(x => x !== id)).slice(0, 12);
   try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
   det = {k:'p', id};
@@ -2404,26 +2514,16 @@ function pvpoke(a, b){
   v = mira40(pa, b); if(v != null) return v;
   v = mira40(pb, a); return v != null ? 1000 - v : null;
 }
-/* Su energía no se ve. Con la pantalla del móvil se estima por el tiempo que lleva en el campo desde su último
-   cargado (sin contar los avisos de cargados), suponiendo que encadena rápidos: [mín, máx] cubre el retraso
-   y los turnos que pierda. Sin pantalla, son los rápidos que cuentas con Espacio. */
-function rapidosRiv(r, B){
-  const t = Math.max(0, (r.tAct || 0) - (r.tRef || 0)), dur = Math.max(1, B.f.tu || 1) * 500, n = t / dur;
-  return {min:r.rap + Math.max(0, Math.floor(n * 0.8) - 1), med:r.rap + Math.floor(n * 0.92), max:r.rap + Math.floor(n)};
-}
+/* Su energía no se ve y no se estima por el tiempo: no se carga mientras hay un cambio o un cargado en pantalla
+   y no se conoce el ritmo exacto de sus rápidos. Solo se sabe si la cuentas tú: rápidos que sumas con Espacio
+   (o ± E). Sin cuenta, energiaRivR devuelve null y el consejo es condicional («si te tira X…»). */
 const enDe = (en0, n, g, gasto) => Math.max(0, Math.min(SIM.ENERGIA_MAX, en0 + n * (g || 0) - (gasto || 0)));
-function energiaRiv(r, B){ return enDe(r.en0, rapidosRiv(r, B).med, B.f.g, r.gasto); }
-function energiaRivR(r, B){ const n = rapidosRiv(r, B); return [enDe(r.en0, n.min, B.f.g, r.gasto), enDe(r.en0, n.max, B.f.g, r.gasto)]; }
-/* Tu energía: igual, por el tiempo que lleva en el campo tu Pokémon (solo con la pantalla del móvil). */
-function rapidosMio(i, A){
-  const t = Math.max(0, (cb.miT[i] || 0) - (cb.miRef[i] || 0)), n = t / (Math.max(1, A.f.tu || 1) * 500);
-  return {min:Math.max(0, Math.floor(n * 0.8) - 1), med:Math.floor(n * 0.92), max:Math.floor(n)};
-}
-function energiaMiaR(i, A){ const n = rapidosMio(i, A); return [enDe(cb.miEn0[i] || 0, n.min, A.f.g), enDe(cb.miEn0[i] || 0, n.max, A.f.g)]; }
-/* Ha tirado un cargado: la energía que tenía era al menos su coste; se vuelve a contar desde ahí. */
+const cuentaRiv = r => !!r && (r.rap > 0 || !!r.enMan);
+function energiaRiv(r, B){ return enDe(r.en0, r.rap, B.f.g, r.gasto); }
+function energiaRivR(r, B){ if(!cuentaRiv(r)) return null; const e = energiaRiv(r, B); return [e, e]; }
+/* Ha tirado un cargado: si se le estaba contando, se descuenta; si no, se da por gastada (vuelve a 0). */
 function gastoRiv(r, B, m){
-  const en = energiaRiv(r, B);
-  r.en0 = Math.max(0, en - m.e); r.rap = 0; r.gasto = 0; r.tRef = r.tAct || 0;
+  r.en0 = cuentaRiv(r) ? Math.max(0, energiaRiv(r, B) - m.e) : 0; r.rap = 0; r.gasto = 0;
 }
 
 /* ───────── Modo combate: pintado ───────── */
@@ -2506,9 +2606,9 @@ function datosConsejo(vals, act, r, B){
   const vivos = vals.filter(x => !cb.caido[x.i]), otros = vivos.filter(x => x !== act);
   return {
     v:act.v, cambio:{listo:cb.cambio <= ahora, seg:Math.max(0, Math.ceil((cb.cambio - ahora) / 1000))},
-    yo:{n:act.p.n, vida:cb.vida[i], esc:cb.misEsc, en:cap.on ? energiaMiaR(i, A) : [0, 0],
+    yo:{n:act.p.n, vida:cb.vida[i], esc:cb.misEsc, en:null,
       cs:A.c.map(m => ({n:m.n, e:m.e, d:danoGolpe(A, B, m) / B.hp})), rapD:danoGolpe(A, B, A.f) / B.hp, vivos:otros.length},
-    riv:{n:B.n, vida:r.vida, esc:cb.suEsc, en:energiaRivR(r, B), g:B.f.g, seguro:!r.tAct,
+    riv:{n:B.n, vida:r.vida, esc:cb.suEsc, en:energiaRivR(r, B), g:B.f.g,
       cs:B.c.map(m => ({n:m.n, e:m.e, d:danoGolpe(B, A, m) / A.hp, ef:mult(m.t, A.t)})), rapD:danoGolpe(B, A, B.f) / A.hp, vivos:rivalesVivos(r)},
     alt:otros.map(x => ({n:x.p.n, v:x.v, vida:cb.vida[x.i],
       aguanta:Object.fromEntries(B.c.map(m => [m.n, danoGolpe(B, x.A, m) / x.A.hp / Math.max(0.01, cb.vida[x.i])])), guarda:guardaDe(x, vivos, r)}))
@@ -2533,6 +2633,9 @@ function datosCombate(){
     const vivos = vals.filter(x => !cb.caido[x.i]);
     s.guardaEsc = P && P.guardaEsc && P.guardaEsc.para !== act.p.n ? P.guardaEsc : null;
     s.yo.valioso = act.v >= 500 || !!guardaDe(act, vivos, r) || s.yo.vivos === 0;
+    /* Secuencial: acaba de entrar este rival (cambia en cuanto se ve) y a quién reserva el plan para él. */
+    s.entra = Date.now() - (cb.entraT || 0) < 12000;
+    s.para = P && P.para ? P.para[espDe(r.id).n] || null : null;
     reservaEsc = s.guardaEsc && cb.misEsc === 1 && s.yo.vivos > 0 && !s.yo.valioso ? s.guardaEsc.para : null;
     L = consejo(s);
   }
@@ -2546,12 +2649,13 @@ function datosPlan(vals, r, B){
     eligiendo:!!cb.elegir, sinVer:Math.max(0, 3 - rivs.length),
     rivs:rivs.map(x => ({n:espDe(x.o.id).n, vivo:!x.o.caido, act:x.o === r, vida:x.o.vida})),
     mios:vals.map(x => ({n:x.p.n, vida:cb.vida[x.i], vivo:!cb.caido[x.i], act:x.i === cb.act && !cb.elegir, orden:x.i, v:x.v,
+      vs:Object.fromEntries(vivosR.map(y => [espDe(y.o.id).n, y.o === r && x.v != null ? x.v : (pvpoke(x.p.id, y.o.id) ?? simM(x.A, y.B, 1, 1).r)])),
       guarda:r && B ? guardaDe(x, vivosM, r) : null,
       golpes:vivosR.map(y => { const g = y.B.c.map(m => ({m, d:danoGolpe(y.B, x.A, m) / x.A.hp, ef:mult(m.t, x.A.t)})).sort((a, b) => b.d - a.d)[0];
         return g && {r:y.B.n, m:g.m.n, d:g.d, ef:g.ef}; }).filter(Boolean)}))
   };
 }
-const ICO_C = {tira:'⚡', esc:'🛡️', noesc:'🚫', cambia:'🔄', quedate:'⏳', aguanta:'💪', ojo:'⚠️', info:'ℹ️', saca:'👉', espera:'👀'};
+const ICO_C = {plan:'🗺️', tira:'⚡', esc:'🛡️', noesc:'🚫', cambia:'🔄', quedate:'⏳', aguanta:'💪', ojo:'⚠️', info:'ℹ️', saca:'👉', espera:'👀'};
 /* Arriba del todo: QUÉ HACER (grande) y la ESTRATEGIA del combate (va cambiando). Debajo, el tablero. */
 function mandoHTML(D){
   const {r, B, T, act, P, L} = D;
@@ -2644,31 +2748,13 @@ function resolverPend(ahora){
 }
 /* ¿Se está jugando? Se ven los dos recuadros de arriba y no hay un aviso de cargado en pantalla. */
 const vidaLeida = (lado, x, ahora) => lado === 'yo' ? ahora - ((cb.vidaT || [])[x] || 0) < 3000 : !!x && ahora - (x.vidaT || 0) < 3000;
-const enJuego = ahora => cap.on && ahora - (cap.panelesT || 0) < 1500 && ahora - (cap.bannerT || 0) > 1500;
-const memoLucha = {k:'', v:null};
-function luchaAct(p, r){
-  const k = [st.liga, p.id, p.f, p.c, r.id, r.f, r.c].join('|');
-  if(memoLucha.k !== k){ const A = luchMio(p), B = luchRiv(r); memoLucha.k = k; memoLucha.v = A && B ? {A, B} : null; }
-  return memoLucha.v;
-}
-const segC = {t:0, pint:0, sucio:false};
+const segC = {pint:0, sucio:false};
+/* Cada 250 ms: los cargados en vuelo (¿escudo o daño?) y repintar si algo ha cambiado. La vida sale de las
+   barras de la pantalla o de los cargados: nunca se resta por el tiempo que pasa. */
 function seguir(){
-  const ahora = Date.now(), dt = Math.min(1000, ahora - (segC.t || ahora)); segC.t = ahora;
+  const ahora = Date.now();
   if(!$('#pCombate') || !listo()) return;
   if(cb.pend.length && resolverPend(ahora)) segC.sucio = true;
-  const r = rivalAct(), p = trio()[cb.act];
-  if(r && p && !r.caido && !cb.caido[cb.act] && enJuego(ahora)){
-    const L = luchaAct(p, r);
-    if(L){
-      const {A, B} = L, n0 = rapidosRiv(r, B).med, m0 = rapidosMio(cb.act, A).med;
-      r.tAct = (r.tAct || 0) + dt; cb.miT[cb.act] = (cb.miT[cb.act] || 0) + dt;
-      const dn = rapidosRiv(r, B).med - n0, dm = rapidosMio(cb.act, A).med - m0;
-      /* Si la barra de vida se está leyendo de la pantalla, manda ella y no se estima. */
-      if(dn > 0 && !vidaLeida('yo', cb.act, ahora)) ponVida('yo', cb.act, Math.max(0.01, cb.vida[cb.act] - dn * danoGolpe(B, A, B.f) / A.hp), 'est');
-      if(dm > 0 && !vidaLeida('riv', r, ahora)) ponVida('riv', r, Math.max(0.01, r.vida - dm * danoGolpe(A, B, A.f) / B.hp), 'est');
-      if(dn > 0 || dm > 0) segC.sucio = true;
-    }
-  }
   if(segC.sucio && ahora - segC.pint > 450){ segC.sucio = false; segC.pint = ahora; guardarCb(); repintarCombate(); }
 }
 setInterval(seguir, 250);
@@ -2684,16 +2770,16 @@ function decisionEscudo(c, caro, vida){
 }
 /* Lo importante, grande y arriba: qué te puede tirar y si lo aguantas, y qué haces tú. */
 function jugadaHTML(x, B, r, e){
-  const A = x.A, en = energiaRiv(r, B), enMax = energiaRivR(r, B)[1], g = B.f.g || 0, eA = EX.esp[x.p.id], vida = cb.vida[x.i];
-  const sus = B.c.map(m => ({m, p:danoGolpe(B, A, m) / A.hp, ef:mult(m.t, A.t), f:rapidosPara(g, m.e, en), fx:rapidosPara(g, m.e, enMax)}))
+  const A = x.A, sabe = cuentaRiv(r), en = sabe ? energiaRiv(r, B) : 0, g = B.f.g || 0, eA = EX.esp[x.p.id], vida = cb.vida[x.i];
+  const sus = B.c.map(m => ({m, p:danoGolpe(B, A, m) / A.hp, ef:mult(m.t, A.t), f:rapidosPara(g, m.e, en)}))
     .sort((a, b) => a.f - b.f || a.m.e - b.m.e);
   const caro = sus.slice().sort((a, b) => b.m.e - a.m.e)[0], barato = sus.slice().sort((a, b) => a.m.e - b.m.e)[0];
   const esCebo = c => c === barato && caro && caro !== barato && caro.m.e - barato.m.e >= 10;
   const ellos = sus.map(c => {
     const v = decisionEscudo(c, esCebo(c) ? caro : null, vida);
-    return `<div class="amz ${v.k}${c.f === 0 ? ' ya' : ''}">
-      <div class="amz-n">${nMovX(e, c.m.id)} ${chip(c.m.t)}</div>
-      <div class="amz-c">${c.f === 0 ? '¡YA!' : c.fx === 0 ? '¿YA?' : `en ${c.f} rápido${c.f === 1 ? '' : 's'}`}</div>
+    return `<div class="amz ${v.k}${sabe && c.f === 0 ? ' ya' : ''}">
+      <div class="amz-n">${nMovX(e, c.m.id)} ${chip(c.m.t)}${r.vistos && r.vistos.includes(c.m.id) ? ' <small>visto</small>' : ''}</div>
+      <div class="amz-c">${!sabe ? `${c.m.e} E · ${rapidosPara(g, c.m.e, 0)} rápidos desde 0` : c.f === 0 ? '¡YA!' : `en ${c.f} rápido${c.f === 1 ? '' : 's'} (contados)`}</div>
       <div class="amz-b" aria-hidden="true"><i style="width:${Math.min(100, Math.round(c.p * 100))}%"></i></div>
       <div class="amz-v">${esc(v.t)}</div><small>${esc(v.d)}</small></div>`;
   }).join('');
@@ -2715,7 +2801,7 @@ function jugadaHTML(x, B, r, e){
       ${B.c.map(m => `<button type="button" data-cb="lanzo" data-m="${esc(m.id)}">Ha lanzado ${esc(m.n)}</button>`).join('')}
       <button type="button" data-cb="deshacer">Deshacer <kbd>Z</kbd></button></div>`;
   return `<div class="jug">
-    <div class="jug-c"><h3>Te puede tirar <small>${esc(B.n)} · energía ${r.tAct ? `≈ ${en}` : en} / 100${r.tAct ? '' : ` · ${r.rap} rápidos contados`}</small></h3>${ellos || '<p class="ley">No tiene cargados conocidos.</p>'}
+    <div class="jug-c"><h3>Te puede tirar <small>${esc(B.n)} · ${sabe ? `energía ${en} / 100 · ${r.rap} rápidos contados` : 'energía: no se ve (cuéntala con Espacio si quieres)'}</small></h3>${ellos || '<p class="ley">No tiene cargados conocidos.</p>'}
       ${ener}<p class="ley" style="margin:2px 0 0">Barra = vida que le quita a tu ${esc(x.p.n)} con la vida llena (te queda ≈ ${pct(vida)}).</p></div>
     <div class="jug-c"><h3>Tus cargados <small>${esc(x.p.n)} · rápido: ${esc(A.f.n)} (+${A.f.g} E)</small></h3>${yo}
       <p class="ley" style="margin:2px 0 0">% = vida que le quitas sin escudo.</p></div>
@@ -2738,15 +2824,15 @@ function formasHTML(r, e){
 }
 function cambiarForma(r, id){
   if(!EX.esp[id]) return;
-  const m = movsProbables(id); Object.assign(r, {id, f:m.f, c:m.c, visto:{}});
+  const m = movsProbables(id); Object.assign(r, {id, f:m.f, c:m.c, visto:{}}); movsRival(r);
   recientes = [id].concat(recientes.filter(x => x !== id)).slice(0, 12);
   try{ localStorage.setItem(LSR, JSON.stringify(recientes)); }catch(e){}
   det = {k:'p', id}; pintarDer();
 }
 function energiaTxt(r, B){
-  const g = B.f.g || 0, rg = energiaRivR(r, B);
-  return `<p class="ley">Su energía: ${r.tAct ? `≈ ${energiaRiv(r, B)} (entre ${rg[0]} y ${rg[1]}), estimada por el tiempo que lleva en el campo con ${esc(B.f.n)} (+${g} E cada ${fmt(B.f.tu * 0.5, 1)} s)${r.rap ? `, más ${r.rap} rápidos que has sumado` : ''}; se vuelve a contar desde cada cargado suyo.` : `${energiaRiv(r, B)}: lleva ${r.rap} ${esc(B.f.n)} (+${g} E cada uno).`} Energía de partida: ${r.en0}.
-    La vida se lee de las barras de la pantalla y solo puede bajar: una lectura con más vida de la que quedaba se descarta. Si no hay barra, se estima.</p>`;
+  const g = B.f.g || 0;
+  return `<p class="ley">Su energía no se ve en la pantalla y no se estima por el tiempo (no se carga durante los cambios ni los cargados). ${cuentaRiv(r) ? `La estás contando tú: ${energiaRiv(r, B)} (${r.rap} ${esc(B.f.n)}, +${g} E cada uno, desde ${r.en0}).` : `Si quieres, cuéntala con Espacio (+1 ${esc(B.f.n)}, +${g} E): entonces el consejo dirá cuándo le llega cada cargado.`} Se vuelve a contar desde cada cargado suyo.
+    La vida se lee de las barras de la pantalla y solo puede bajar: una lectura con más vida de la que quedaba se descarta. Si no hay barra, baja con los cargados que no se escudan.</p>`;
 }
 function cambioAjusteHTML(){
   return `<div class="fila" style="align-items:center;gap:8px;margin-top:6px"><label class="ley" style="margin:0;display:flex;align-items:center;gap:6px">Temporizador de cambio: <input id="cSeg" type="number" min="10" max="120" value="${pe.timer}" style="width:64px;height:34px;border-radius:8px;border:1px solid var(--linea);background:var(--sup);padding:0 6px"> s</label>
@@ -2782,7 +2868,7 @@ function relojes(){
 }
 function accionCb(a, b){
   const r = rivalAct();
-  if(a === 'slot'){ cb.slot = +b.dataset.i; guardarCb(); repintarCombate(); if(rivalAct()){ det = {k:'p', id:rivalAct().id}; pintarDer(); } else { const i = $('#cBus'); if(i) i.focus(); } return; }
+  if(a === 'slot'){ if(cb.slot !== +b.dataset.i) cb.entraT = Date.now(); cb.slot = +b.dataset.i; guardarCb(); repintarCombate(); if(rivalAct()){ det = {k:'p', id:rivalAct().id}; pintarDer(); } else { const i = $('#cBus'); if(i) i.focus(); } return; }
   if(a === 'rival'){ ponerRival(b.dataset.id); return; }
   if(a === 'activo'){
     const i = +b.dataset.i;
@@ -2808,8 +2894,8 @@ function accionCb(a, b){
   if(a === 'osc') alternarOscuro();
   else if(a === 'forma') cambiarForma(r, b.dataset.id);
   else if(a === 'rap') r.rap++;
-  else if(a === 'en') r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1)));
-  else if(a === 'lanzo'){ const m = MVX(b.dataset.m), B = luchRiv(r); if(m && B){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:b.dataset.m}, m)); } r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }
+  else if(a === 'en'){ r.enMan = 1; r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1))); }
+  else if(a === 'lanzo'){ const m = MVX(b.dataset.m), B = luchRiv(r); if(m && B){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:b.dataset.m}, m)); } verMovRival(r, b.dataset.m); }
   else if(a === 'vida') ponVida('yo', cb.act, +b.dataset.v, 'man');
   else if(a === 'suVida') ponVida('riv', r, +b.dataset.v, 'man');
   else if(a === 'caeR'){ const o = cb.r[+b.dataset.i]; if(o){ o.caido = o.caido ? 0 : 1; if(o.caido){ o.vida = 0; o.vMax = 0; } else { o.vida = o.vMax = 0.5; } } }
@@ -2818,10 +2904,10 @@ function accionCb(a, b){
 }
 function elegirMov(r, k, id){
   if(k === 'f'){ if(r.f === id) r.visto[id] = r.visto[id] ? 0 : 1; else { r.f = id; r.visto[id] = 1; } return; }
-  if(r.c.includes(id)){ r.visto[id] = r.visto[id] ? 0 : 1; return; }
-  const libre = r.c.findIndex(x => !r.visto[x]);
-  if(r.c.length < 2) r.c.push(id); else r.c[libre > -1 ? libre : 1] = id;
-  r.visto[id] = 1;
+  /* Cargados: pulsar uno visto lo quita de los vistos; uno no visto lo marca como visto (sustituye al que no se ha visto). */
+  const k2 = claveRiv(r.id), vs = cb.vistos[k2] || [];
+  if(vs.includes(id)){ cb.vistos[k2] = vs.filter(x => x !== id); r.visto[id] = 0; movsRival(r); return; }
+  verMovRival(r, id);
 }
 function alternarOscuro(){
   const r = rivalAct(); if(!r) return;
@@ -3445,24 +3531,39 @@ async function capTickCentro(){
     if(!capIgual(rc.firma, s.firma)){ s.firma = rc.firma; const {data} = await cap.workers.cen.recognize(rc.c); s.texto = (data.text || '').trim(); }
     const texto = s.texto;
     if(!texto) return;
-    const r = rivalAct(), ahora = Date.now();
-    /* «¡Swampert ha usado Hidrocañón!»: sale también con tus ataques. Si quien lo usa es tu Pokémon, no cuenta. */
+    const ahora = Date.now();
+    let r = rivalAct();
+    /* «¡Swampert ha usado Hidrocañón!»: sale también con tus ataques. Si quien lo usa es tu Pokémon, no cuenta.
+       Si es un rival, el ataque se apunta a ESE rival (por su nombre), aunque aún no se haya leído su recuadro:
+       así no se mezclan los cargados de uno con los de otro. */
     const plano = texto.replace(/\s+/g, ' '), u = plano.match(/^(.*?)\b(ha usado|has used|used)\b(.*)$/i);
     let quien = null, ataque = plano;
     if(u){ quien = capBuscar(u[1], capIndice()); ataque = u[3]; }
-    if(quien && quien.k === cap.l.yo.cand && !(r && claveNombre(espDe(r.id).n) === quien.k)){ capMiCargado(ataque, ahora); return; }
-    const mv = r ? capBuscar(ataque, capIndiceMovs(r)) : null;
+    const miK = trio()[cb.act] ? claveNombre(trio()[cb.act].n) : null, rK = r ? claveNombre(espDe(r.id).n) : null;
+    if(quien && (quien.k === cap.l.yo.ultK || quien.k === miK) && quien.k !== rK){ capMiCargado(ataque, ahora); return; }
+    if(quien && quien.k !== rK && !(quien.s > 0.25)){
+      const i = cb.r.findIndex(o => o && claveNombre(espDe(o.id).n) === quien.k);
+      if(i > -1) r = cb.r[i];
+      else { const cf = confirmar(s.confQ, quien.k, quien.s === 0); s.confQ = cf.c; if(cf.ok) { capRival(quien); r = rivalAct(); } else r = null; }
+    }
+    const mv = capBuscar(ataque, capIndiceMovs(r || (quien ? {id:quien.id} : null)));
     if(mv){
       if(mv.id === s.cand) s.n++; else { s.cand = mv.id; s.n = 1; }
       if((s.n >= 2 || (mv.s === 0 && mv.t.length >= 4)) && !(s.ultMov === mv.id && ahora - s.ultT < 6000)){
-        s.ultMov = mv.id; s.ultT = ahora; capCargado(r, mv);
+        s.ultMov = mv.id; s.ultT = ahora;
+        if(r && (!quien || claveNombre(espDe(r.id).n) === quien.k)){
+          /* Si lo usa un rival que no es el que estaba en juego, ese es el que está ahora. */
+          const i = cb.r.indexOf(r);
+          if(i > -1 && i !== cb.slot) capRival({k:claveNombre(espDe(r.id).n), id:r.id});
+          capCargado(r, mv);
+        } else if(quien){ const k = quien.k; cb.vistos[k] = anotaMov(cb.vistos[k], mv.id); guardarCb(); capTexto(`${espDe(quien.id).n} ha usado ${(MVX(mv.id) || {}).n || mv.id}`); }
       }
       return;
     }
     /* «¡Adelante, Skarmory!»: sale al entrar cada Pokémon, el tuyo y el del rival, en la misma franja.
        Si es uno de tus tres (y no es el rival que ya está), es el tuyo; si no, el del rival. */
     const ad = plano.match(/adelante[,.]?\s*(.+)$/i);
-    if(!ad && cb.r.some(Boolean) && ahora - cap.visto < 20000) return;
+    if(!ad && cb.r.some(Boolean) && ahora - (cap.visto || 0) < 20000) return;
     const m = capBuscar(ad ? ad[1] : plano, capIndice());
     if(!m) return;
     if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
@@ -3471,11 +3572,11 @@ async function capTickCentro(){
     s.ultAd = m.k; s.ultAdT = ahora; s.cand = null; s.n = 0;
     const esMio = trio().some(p => claveNombre(p.n) === m.k), yaRival = cb.r.some(x => x && claveNombre(espDe(x.id).n) === m.k);
     if(esMio && !yaRival){ capMio(m, cap.l.yo, cap.l.yo.bolasAhora); capTexto(`Sales con ${espDe(m.id).n}`); return; }
-    const hueco = ahora - cap.visto; cap.visto = ahora; capAplicar(m, hueco);
+    cap.visto = ahora; capRival(m);
   }catch(e){ console.warn('captura centro', e); }
   finally{ s.ocupado = false; }
 }
-/* Has tirado tú un cargado: tu energía vuelve a contar desde ahí y, si no lo escuda, le quita vida. */
+/* Has tirado tú un cargado: si no lo escuda, le quita vida. */
 function capMiCargado(txt, ahora){
   const p = trio()[cb.act], r = rivalAct(), s = cap.cen; if(!p || !r) return;
   const idx = [];
@@ -3483,10 +3584,8 @@ function capMiCargado(txt, ahora){
   const mv = capBuscar(txt, idx); if(!mv || mv.s > 0.25) return;
   if(s.ultMio === mv.id && ahora - s.ultMioT < 6000) return;
   s.ultMio = mv.id; s.ultMioT = ahora;
-  const A = luchMio(p), m = MVX(mv.id); if(!A || !m) return;
+  const m = MVX(mv.id); if(!m) return;
   foto();
-  const rg = energiaMiaR(cb.act, A), en = Math.round((rg[0] + rg[1]) / 2);
-  cb.miEn0[cb.act] = Math.max(0, en - m.e); cb.miRef[cb.act] = cb.miT[cb.act] || 0;
   enVuelo('yo', r, Object.assign({id:mv.id}, m));
   guardarCb(); repintarCombate(); capTexto(`Has tirado ${m.n}`);
 }
@@ -3496,7 +3595,7 @@ function capCargado(r, mv){
   if(mv.forma && mv.forma !== r.id) cambiarForma(r, mv.forma);
   const B = luchRiv(r), m = MVX(mv.id);
   if(B && m){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:mv.id}, m)); }
-  r.visto[mv.id] = 1; if(!r.c.includes(mv.id)) r.c = [mv.id].concat(r.c.filter(x => x !== mv.id)).slice(0, 2);
+  verMovRival(r, mv.id);
   guardarCb(); repintarCombate();
   capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
 }
@@ -3506,7 +3605,8 @@ async function capTick(){
   cap.ocupado = true;
   try{
     const det = capDetectar(v);
-    if(det.riv && det.yo) cap.panelesT = Date.now();
+    /* Tiempo sin ver el combate (sin los dos recuadros de arriba): si pasa mucho, el siguiente rival nuevo es otro combate. */
+    if(det.riv && det.yo){ const ah = Date.now(); if(cap.panelesT) cap.pausa = Math.max(cap.pausa || 0, ah - cap.panelesT); cap.panelesT = ah; }
     /* Barras de vida (no durante los avisos de cargado: ahí la pantalla cambia). */
     if(Date.now() - (cap.bannerT || 0) > 800){ const bv = capBarras(v), ah = Date.now(); capVida('yo', bv.yo, ah); capVida('riv', bv.riv, ah); }
     for(const lado of ['riv', 'yo']) if(det[lado]){ const a = cap.auto[lado], z = det[lado];
@@ -3532,73 +3632,99 @@ function capIndiceMio(){
 function capLeido(lado, s, rc){
   const m = s.res && s.res.texto ? capBuscar(s.res.texto, lado === 'riv' ? capIndice() : capIndiceMio().concat(capIndice().map(x => ({...x, r:x.r + 100})))) : null;
   s.ult = m ? espDe(m.id).n : s.res && s.res.texto ? '¿' + s.res.texto.replace(/\s+/g, ' ').slice(0, 24) + '?' : '';
+  const ahora = Date.now(), aviso = ahora - (cap.bannerT || 0);
   /* Escudos: solo si se ve el recuadro (al menos una Poké Ball) y salen 0, 1 o 2. */
   if(rc.bolas >= 1) s.bolasAhora = rc.bolas;
   const esc = rc.bolas >= 1 && rc.escudos <= 2 ? rc.escudos : null;
   if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
-  if(!m){ s.cand = null; s.n = 0; }
-  else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
-    /* Último nombre reconocido con seguridad en el recuadro (para no apuntar la barra a otro Pokémon). */
-    if(s.n >= 1 && s.ultK !== m.k && (m.s === 0 || s.n >= 2)){ s.ultK = m.k; cap.cambioT = Date.now(); }
-    /* Si el nombre se lee exacto, no hace falta esperar a la segunda lectura. */
-    if(s.n === 1 && m.s === 0 && m.t.length >= 4) s.n = 2; }
+  /* Un nombre no cuenta hasta que se repite (exacto: 2 lecturas; aproximado: 4). Ver confirmar. */
+  const cf = confirmar(s.conf, m ? m.k : null, !!m && m.s === 0 && m.t.length >= 4);
+  s.conf = cf.c; const ok = cf.ok && !!m;
+  /* Último nombre confirmado en el recuadro (para no apuntar la barra de vida a otro Pokémon). */
+  if(ok && s.ultK !== m.k){ s.ultK = m.k; cap.cambioT = ahora; }
+  /* Poké Balls de arriba: cuántas le quedan (lecturas seguidas iguales). Nunca suben en un combate:
+     si vuelven a ser 3 tras haber sido menos, es otro combate. */
+  const bolas = rc.bolas >= 1 && rc.bolas <= 3 ? rc.bolas : null;
+  if(bolas != null){ if(bolas === s.bolC) s.bolN++; else { s.bolC = bolas; s.bolN = 1; } }
+  const kMin = lado === 'riv' ? 'bolMinR' : 'bolMinY';
   if(lado === 'riv'){
-    const ahora = Date.now();
-    if(m) cap.panelesT = ahora;
-    /* Le queda una Poké Ball menos (dos lecturas iguales): el rival que estaba ha caído. */
-    if(rc.bolas >= 1 && rc.bolas <= 3){
-      if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
-      if(s.bolN === 2){
-        /* Cae el que estaba en juego en la lectura anterior (el nuevo nombre puede haberse leído ya). */
-        if(s.bolasR != null && rc.bolas < s.bolasR){ const o = cb.r[s.slotR != null ? s.slotR : cb.slot]; if(o && !o.caido){ foto(); o.caido = 1; o.vida = 0; o.vMax = 0; guardarCb(); repintarCombate(); } }
-        s.bolasR = rc.bolas;
-      }
-      if(s.bolN >= 2 && rc.bolas === s.bolasR){ const o = rivalAct(); if(o && !o.caido) s.slotR = cb.slot;
-      }
-    }
-    if(m){ const hueco = ahora - cap.visto; cap.visto = ahora; if(s.n === 2) capAplicar(m, hueco); }
+    if(m){ cap.panelesT = ahora; cap.visto = ahora; }
+    if(bolas != null && s.bolasR != null && bolas < s.bolasR){
+      const o = cb.r[cb.slot];
+      const c = o && !o.caido ? caida({antes:s.bolasR, bolas, n:s.bolN, aviso, vida:o.vida, otroSale:false}) : 'no';
+      if(c === 'si'){ foto(); o.caido = 1; o.vida = 0; o.vMax = 0; s.baja = null; s.bolasR = bolas; guardarCb(); repintarCombate(); capTexto(`Su ${espDe(o.id).n} ha caído`); }
+      else if(c === 'quiza'){ s.baja = cb.slot; s.bolPrev = s.bolasR; s.bolasR = bolas; }
+      else if(!o || o.caido){ if(s.bolN >= CAIDA_N) s.bolasR = bolas; }
+    } else if(bolas != null && s.bolN >= CAIDA_N && bolas !== s.bolasR) capSuben(s, bolas, kMin);
+    if(s.bolasR != null && s.baja == null) cb[kMin] = Math.min(cb[kMin] == null ? 3 : cb[kMin], s.bolasR);
+    if(ok) capRival(m);
     if(s.escN === 2 && rivalAct() && cb.suEsc !== s.esc){ foto(); cb.suEsc = s.esc; guardarCb(); repintarCombate(); }
   } else {
-    /* Arriba a la izquierda, tus Poké Balls: una menos (dos lecturas iguales) = te han debilitado al que estaba.
-       El juego te deja elegir entre los otros dos (abajo) y eso no gasta el cambio. */
-    if(rc.bolas >= 1 && rc.bolas <= 3){
-      if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
-      if(s.bolN === 2){
-        if(s.bolasR != null && rc.bolas < s.bolasR && !cb.caido[cb.act] && cb.r.some(Boolean)){
-          foto(); cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0;
-          if(cb.caido.some(c => !c)) cb.elegir = Date.now();
-          guardarCb(); repintarCombate(); capTexto('Te han debilitado a ' + ((trio()[cb.act] || {}).n || 'tu Pokémon'));
-        }
-        s.bolasR = rc.bolas;
-      }
-    }
-    if(m && s.n === 2) capMio(m, s, rc.bolas);
+    /* Arriba a la izquierda, tus Poké Balls: una menos = puede que te hayan debilitado al que estaba. Durante un
+       cargado esas bolas (y los recuadros de abajo) fallan, así que hace falta más: que le quedara poca vida o
+       que salga otro de los tuyos (ver caida). El juego te deja elegir entre los otros dos y eso no gasta el cambio. */
+    if(bolas != null && s.bolasR != null && bolas < s.bolasR && cb.r.some(Boolean)){
+      const c = !cb.caido[cb.act] ? caida({antes:s.bolasR, bolas, n:s.bolN, aviso, vida:cb.vida[cb.act], otroSale:false}) : 'no';
+      const nom = (trio()[cb.act] || {}).n || 'tu Pokémon';
+      if(c === 'si'){
+        foto(); cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0; s.baja = null; s.bolasR = bolas;
+        if(cb.caido.some(c => !c)) cb.elegir = Date.now();
+        guardarCb(); repintarCombate(); capTexto('Te han debilitado a ' + nom);
+      } else if(c === 'quiza'){ s.baja = cb.act; s.bolPrev = s.bolasR; s.bolasR = bolas; capTexto(`¿Ha caído ${nom}? Se confirma cuando salga otro (o pulsa KO)`); }
+      else if(cb.caido[cb.act] && s.bolN >= CAIDA_N) s.bolasR = bolas;
+    } else if(bolas != null && s.bolN >= CAIDA_N && bolas !== s.bolasR) capSuben(s, bolas, kMin);
+    if(s.bolasR != null && s.baja == null && cb.r.some(Boolean)) cb[kMin] = Math.min(cb[kMin] == null ? 3 : cb[kMin], s.bolasR);
+    if(ok) capMio(m, s, rc.bolas);
     if(s.escN === 2 && cb.misEsc !== s.esc){ foto(); cb.misEsc = s.esc; guardarCb(); repintarCombate(); }
   }
 }
-/* Pone el rival leído: si ya está en el combate, salta a su hueco; si no, al primero libre.
-   Si los tres están ocupados o no se ha visto ningún rival en 30 s, empieza otro combate. */
-function capAplicar(m, hueco){
-  const i = cb.r.findIndex(r => r && claveNombre(espDe(r.id).n) === m.k);
-  if(i > -1){
-    if(i !== cb.slot){ cb.slot = i; cap.cambioT = Date.now(); guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
-    return;
+/* Las Poké Balls vuelven a subir (lecturas estables): si había una caída dudosa y vuelven a las de antes, era una
+   mala lectura y se anula; si vuelven a ser 3 tras haber sido menos en este combate, empieza otro. */
+function capSuben(s, bolas, kMin){
+  if(s.baja != null && bolas >= (s.bolPrev || 0)){ s.baja = null; s.bolasR = bolas; return; }
+  if(bolas > s.bolasR && bolas === 3 && cb[kMin] != null && cb[kMin] < 3) cap.subenBolas = true;
+  s.bolasR = bolas;
+}
+/* Combate terminado: han caído todos los tuyos o todos los suyos (o has apuntado el resultado). */
+const combateAcabado = () => cb.caido.every(Boolean) || cb.r.every(o => o && o.caido) || !!cb.res;
+/* Sale otro rival: si al que estaba le bajaron las Poké Balls (o estaban bajando), ha caído. */
+function bajaRival(i){
+  const s = cap.l.riv, o = cb.r[i];
+  const bajan = s.bolasR != null && s.bolC != null && s.bolC < s.bolasR && s.bolN >= 2 && Date.now() - (cap.bannerT || 0) >= CAIDA_AVISO;
+  if(o && !o.caido && (s.baja === i || bajan)){ o.caido = 1; o.vida = 0; o.vMax = 0; if(bajan) s.bolasR = s.bolC; }
+  s.baja = null;
+}
+/* Nombre del rival confirmado (su recuadro de arriba a la derecha, «¡Adelante, X!» o «X ha usado…»).
+   Los rivales vistos se acumulan (máximo 3) y no desaparecen: si ya está, se salta a su hueco; si es nuevo,
+   va a un hueco libre; con los tres vistos, otro nombre es una mala lectura y se ignora. Solo empieza otro
+   combate si este ha terminado, si le vuelven a quedar 3 Poké Balls o tras un rato sin ver el combate. */
+function capRival(m){
+  const lista = cb.r.map(o => o ? claveNombre(espDe(o.id).n) : null);
+  const d = rivalLeido({lista, act:cb.slot, k:m.k, terminado:combateAcabado(), pausa:cap.pausa || 0, subenBolas:!!cap.subenBolas});
+  cap.subenBolas = false;
+  if(d.a === 'nada') return;
+  cap.pausa = 0;
+  if(d.a === 'saltar'){
+    foto(); bajaRival(cb.slot); cb.slot = d.i; cb.entraT = cap.cambioT = Date.now();
+    guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[d.i].id}; pintarDer(); return;
   }
-  if(cb.r.some(Boolean) && (cb.r.every(Boolean) || hueco > 30000)){
-    foto(); nuevoCb();
-  } else if(cb.r[cb.slot]) cb.slot = cb.r.findIndex(r => !r);
+  if(d.a === 'nuevo'){ foto(); nuevoCb(); cap.l.riv.baja = cap.l.yo.baja = null; }
+  else { bajaRival(cb.slot); cb.slot = d.i; }
   ponerRival(m.id);
   capTexto(`Rival ${cb.slot + 1}: ${espDe(m.id).n}`);
 }
-/* Tu Pokémon en juego: si es uno de tus tres, lo marca como «En juego» (y arranca el reloj de cambio). */
+/* Tu Pokémon en juego: si es uno de tus tres, lo marca como «En juego» (y arranca el reloj de cambio si no
+   es porque el anterior ha caído). */
 function capMio(m, s, bolas){
   const T = trio(), i = T.findIndex(p => claveNombre(p.n) === m.k);
   if(i < 0){ capTexto(`Tu ${espDe(m.id).n} no está en tu equipo de ${liga().n}: cámbialo a la izquierda.`); return; }
-  const antes = s.bolas; if(bolas >= 1) s.bolas = bolas;
+  if(bolas >= 1) s.bolas = bolas;
   if(i === cb.act) return;
-  /* Si te queda una Poké Ball menos, el anterior ha caído: no hay reloj de cambio. */
-  const cayo = (antes != null && bolas >= 1 && bolas < antes) || cb.caido[cb.act] || cb.elegir;
-  if(cayo && !cb.caido[cb.act]){ cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0; }
+  /* Sale otro de los tuyos: si te bajaron las Poké Balls (o estaban bajando), el anterior ha caído y no hay reloj. */
+  const bajan = s.bolasR != null && s.bolC != null && s.bolC < s.bolasR && s.bolN >= 2 && Date.now() - (cap.bannerT || 0) >= CAIDA_AVISO;
+  const cayo = cb.caido[cb.act] || cb.elegir || s.baja === cb.act || bajan;
+  if(cayo && !cb.caido[cb.act]){ foto(); cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0; if(bajan) s.bolasR = s.bolC; }
+  s.baja = null;
   if(cb.r.some(Boolean) && !cayo) cb.cambio = Date.now() + pe.timer * 1000;
   cb.act = i; cb.elegir = 0; cap.cambioT = Date.now(); guardarCb(); repintarCombate();
 }
@@ -4056,7 +4182,7 @@ document.addEventListener('input', ev => {
   if(t.id === 'ivA' || t.id === 'ivD' || t.id === 'ivH'){ ivS[t.id.slice(2).toLowerCase()] = t.value; $('#ivRes').innerHTML = ivResHTML(); return; }
 });
 function elegirPrimera(){ const b = $('#cSug [data-sug]'); if(b) ponerRival(b.dataset.sug); else { const l = buscarPk($('#cBus').value, 1); if(l[0]) ponerRival(l[0].e.id); } }
-function cambiarSlot(i){ cb.slot = i; guardarCb(); repintarCombate(); const r = rivalAct(); if(r){ det = {k:'p', id:r.id}; pintarDer(); } else { const n = $('#cBus'); if(n) n.focus(); } }
+function cambiarSlot(i){ if(cb.slot !== i) cb.entraT = Date.now(); cb.slot = i; guardarCb(); repintarCombate(); const r = rivalAct(); if(r){ det = {k:'p', id:r.id}; pintarDer(); } else { const n = $('#cBus'); if(n) n.focus(); } }
 const enCombate = () => esEsc() ? tabE() === 'combate' : vistaActual() === 'combate';
 document.addEventListener('keydown', ev => {
   const t = ev.target, k = ev.key;

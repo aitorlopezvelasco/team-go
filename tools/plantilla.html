@@ -2776,13 +2776,18 @@ const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓ
 const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)', cen:'del centro (cargados del rival y anuncio del primero)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  zonas:{riv:{x:.555, y:.11, w:.425, h:.075}, yo:{x:.03, y:.11, w:.445, h:.075}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
+  /* Zonas por defecto, medidas en capturas reales (Pixel 9) y relativas a la pantalla del móvil, sin bordes ni barra de título. */
+  zonas:{riv:{x:.56, y:.058, w:.43, h:.062}, yo:{x:.01, y:.058, w:.43, h:.062}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
-  if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo); if(g.cen) Object.assign(cap.zonas.cen, g.cen);
-  /* Zonas guardadas antes de que se buscaran solas: las marcó la persona, se respetan. */
-  cap.manual = g.manual || {riv:!!g.riv, yo:!!g.yo};
+  /* Las zonas guardadas antes de la versión 2 eran relativas a toda la ventana (con bordes negros y barra de título):
+     ya no valen, se vuelve a las automáticas. */
+  if(g.v === 2){
+    if(g.riv) Object.assign(cap.zonas.riv, g.riv); if(g.yo) Object.assign(cap.zonas.yo, g.yo); if(g.cen) Object.assign(cap.zonas.cen, g.cen);
+    cap.manual = g.manual || {};
+  }
 }catch(e){}
+const capGuardarZonas = () => { try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({v:2, manual:cap.manual}, cap.zonas))); }catch(e){} };
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 /* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
 const claveNombre = s => norm(String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
@@ -2885,7 +2890,7 @@ async function capIniciar(){
 function capParar(motivo){
   clearInterval(cap.t); cap.t = 0; clearInterval(cap.tc); cap.tc = 0;
   if(cap.stream) cap.stream.getTracks().forEach(t => t.stop());
-  Object.assign(cap, {on:false, stream:null, vid:null, est:typeof motivo === 'string' ? motivo : ''});
+  Object.assign(cap, {on:false, stream:null, vid:null, bordes:null, marcoT:0, est:typeof motivo === 'string' ? motivo : ''});
   pintarCap();
 }
 /* Cuenta grupos de columnas con píxeles de cierto color (hexágonos de escudo, Poké Balls). */
@@ -2955,6 +2960,54 @@ function capMiniatura(v){
     g.strokeStyle = col; g.lineWidth = k === cap.marca ? 2.5 : 1.5; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
   }
 }
+/* ───── La pantalla del móvil dentro de la ventana compartida ─────
+   Si la ventana de scrcpy es más ancha o más alta que el móvil (maximizada, pantalla completa, redimensionada)
+   salen bandas negras a los lados o arriba y abajo; y al compartir una ventana suele venir también la barra de
+   título. Todo lo demás mide en proporción a la pantalla del móvil, así que primero se recorta: se quitan las
+   filas y columnas casi todo negras de los bordes y, arriba, una franja lisa y gris (la barra de título). */
+function capBordes(v){
+  const VW = v.videoWidth, VH = v.videoHeight, k = 400 / Math.max(VW, VH);
+  const W = Math.max(20, Math.round(VW * k)), H = Math.max(20, Math.round(VH * k));
+  const c = cap.lienzoBorde || (cap.lienzoBorde = document.createElement('canvas')); c.width = W; c.height = H;
+  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data;
+  const negro = (x, y) => { const i = (y * W + x) * 4; return d[i] < 28 && d[i+1] < 28 && d[i+2] < 28; };
+  const negra = (a0, a1, fijo, col) => { let n = 0; for(let a = a0; a < a1; a++) n += col ? negro(fijo, a) : negro(a, fijo); return n >= (a1 - a0) * 0.97; };
+  let x0 = 0, x1 = W, y0 = 0, y1 = H;
+  while(x1 - x0 > W * 0.15 && negra(0, H, x0, true)) x0++;
+  while(x1 - x0 > W * 0.15 && negra(0, H, x1 - 1, true)) x1--;
+  while(y1 - y0 > H * 0.15 && negra(x0, x1, y0, false)) y0++;
+  while(y1 - y0 > H * 0.15 && negra(x0, x1, y1 - 1, false)) y1--;
+  /* Barra de título: filas de un mismo gris (claro u oscuro) de lado a lado, como mucho un 7 % del alto. */
+  const lisa = y => {
+    let r = 0, gg = 0, b = 0; const n = x1 - x0;
+    for(let x = x0; x < x1; x++){ const i = (y * W + x) * 4; r += d[i]; gg += d[i+1]; b += d[i+2]; }
+    r /= n; gg /= n; b /= n;
+    if(Math.max(r, gg, b) - Math.min(r, gg, b) > 10) return null;
+    let ok = 0; for(let x = x0; x < x1; x++){ const i = (y * W + x) * 4; if(Math.abs(d[i] - r) + Math.abs(d[i+1] - gg) + Math.abs(d[i+2] - b) < 45) ok++; }
+    return ok >= n * 0.8 ? (r + gg + b) / 3 : null;
+  };
+  const tope = Math.round((y1 - y0) * 0.07), f0 = lisa(y0);
+  if(f0 != null){
+    let t = y0 + 1; while(t - y0 <= tope){ const f = lisa(t); if(f == null || Math.abs(f - f0) > 40) break; t++; }
+    if(t - y0 <= tope && t - y0 >= 2) y0 = t;
+  }
+  return {x:x0 / W * VW, y:y0 / H * VH, w:(x1 - x0) / W * VW, h:(y1 - y0) / H * VH};
+}
+/* Devuelve un lienzo con solo la pantalla del móvil (con videoWidth/videoHeight, para usarlo como el vídeo). */
+function capPantalla(){
+  const v = cap.vid, ahora = Date.now();
+  if(!cap.bordes || ahora - (cap.bordesT || 0) > 1000 || cap.bordes.vw !== v.videoWidth || cap.bordes.vh !== v.videoHeight){
+    cap.bordes = Object.assign(capBordes(v), {vw:v.videoWidth, vh:v.videoHeight}); cap.bordesT = ahora;
+  }
+  const b = cap.bordes, c = cap.marco || (cap.marco = document.createElement('canvas'));
+  if(ahora - (cap.marcoT || 0) < 60 && c.width) return c;
+  const w = Math.max(8, Math.round(b.w)), h = Math.max(8, Math.round(b.h));
+  if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  c.getContext('2d').drawImage(v, b.x, b.y, b.w, b.h, 0, 0, w, h);
+  c.videoWidth = w; c.videoHeight = h; cap.marcoT = ahora;
+  return c;
+}
 /* Busca solos los dos cuadros claros de arriba (tuyo a la izquierda, del rival a la derecha).
    Mira el 30 % de arriba de la imagen reducida: filas donde más de la mitad de cada lado es gris claro
    y poco saturado, sin que el centro también lo sea (eso sería la barra de título de la ventana). */
@@ -2976,8 +3029,10 @@ function capDetectar(v){
       const ok = y < alto && frac(y, x0, x1) > 0.3 && frac(y, W * 0.47 | 0, W * 0.53 | 0) < 0.6;
       if(ok){ if(ini < 0) ini = y; fin = y; }
       else if(ini >= 0 && (y - fin > 3 || y === alto)){
+        /* Solo vale algo con la forma y el sitio del cuadro (y 3–20 %, alto 2,5–9 %): las nubes claras del cielo
+           pegadas al cuadro dan franjas mucho más altas y se descartan. Si hay varias, la de más arriba. */
         const h = fin - ini + 1;
-        if(ini > 1 && h >= Math.max(4, H * 0.025) && (!mejor || h > mejor.h)) mejor = {y:ini, h};
+        if(ini > 1 && ini >= H * 0.03 && ini <= H * 0.2 && h >= Math.max(4, H * 0.025) && h <= H * 0.09 && !mejor) mejor = {y:ini, h};
         ini = -1;
       }
     }
@@ -2989,7 +3044,11 @@ function capDetectar(v){
     }
     if(a < 0 || b - a < W * 0.2) continue;
     const mx = 0.02, my = 0.008, x = Math.max(0, a / W - mx);
-    res[lado] = {x, y:Math.max(0, mejor.y / H - my), w:Math.min(1 - x, (b - a + 1) / W + 2 * mx), h:(mejor.h / H) + 2 * my};
+    const z = {x, y:Math.max(0, mejor.y / H - my), w:Math.min(1 - x, (b - a + 1) / W + 2 * mx), h:(mejor.h / H) + 2 * my};
+    /* Con cielo de nubes claras el cuadro se confunde con ellas: solo se acepta si cae donde lo pone el juego
+       (arriba del todo, cerca de la zona por defecto); si no, se usa la zona por defecto. */
+    const def = cap.zonas[lado];
+    if(Math.abs(z.y - def.y) <= 0.025 && z.h >= 0.03 && z.h <= 0.08 && z.w >= 0.3 && z.w <= 0.5) res[lado] = z;
   }
   return res;
 }
@@ -3118,10 +3177,11 @@ function capIndiceMovs(r){
   return v;
 }
 async function capTickCentro(){
-  const v = cap.vid, s = cap.cen;
-  if(!cap.on || s.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo() || !cap.workers.cen) return;
+  const s = cap.cen;
+  if(!cap.on || s.ocupado || !cap.vid || cap.vid.readyState < 2 || !cap.vid.videoWidth || !$('#pCombate') || !listo() || !cap.workers.cen) return;
   s.ocupado = true;
   try{
+    const v = capPantalla();
     const rc = capRecorteCentro(v, cap.zonas.cen);
     /* Mientras hay aviso en la franja gris (cargado o «¡Adelante!») no corren los rápidos. */
     if(rc.firma) cap.bannerT = Date.now();
@@ -3187,10 +3247,10 @@ function capCargado(r, mv){
   capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
 }
 async function capTick(){
-  const v = cap.vid;
-  if(!cap.on || cap.ocupado || !v || v.readyState < 2 || !v.videoWidth || !$('#pCombate') || !listo()) return;
+  if(!cap.on || cap.ocupado || !cap.vid || cap.vid.readyState < 2 || !cap.vid.videoWidth || !$('#pCombate') || !listo()) return;
   cap.ocupado = true;
   try{
+    const v = capPantalla();
     const det = capDetectar(v);
     if(det.riv && det.yo) cap.panelesT = Date.now();
     /* Barras de vida (no durante los avisos de cargado: ahí la pantalla cambia). */
@@ -3303,11 +3363,11 @@ document.addEventListener('pointermove', ev => {
   if(Math.abs(x1 - x0) < .03 || Math.abs(y1 - y0) < .01) return;
   cap.manual[cap.marca] = true;
   cap.zonas[cap.marca] = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
-  if(cap.vid) capMiniatura(cap.vid);
+  if(cap.vid) capMiniatura(capPantalla());
 });
 document.addEventListener('pointerup', () => {
   if(!capArr) return; capArr = null; (cap.l[cap.marca] || cap.cen).firma = null;
-  try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({manual:cap.manual}, cap.zonas))); }catch(e){}
+  capGuardarZonas();
 });
 
 /* ───────── Ficha de detalle (columna derecha) ───────── */
@@ -3705,7 +3765,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({manual:{}}, cap.zonas))); }catch(e){} pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(cap.vid); } else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; capGuardarZonas(); pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

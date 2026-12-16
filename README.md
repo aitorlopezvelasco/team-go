@@ -12,6 +12,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/build.js` | Descarga el meta de PvPoke, el Team GO Rocket y el radar, y genera `index.html`, `sw.js` y `datos/`. | No |
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `tools/test-consejo.js` | Prueba el consejero «Qué hacer ahora» del modo combate con situaciones típicas. | No |
+| `tools/test-partida.js` | Prueba la partida leída del móvil (inicio, rivales, caídas, escudos, vida y fin) con secuencias de lecturas. | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
 | `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
@@ -95,26 +96,31 @@ En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, 
 2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
 3. Los dos cuadros blancos de arriba (tuyo a la izquierda, del rival a la derecha) se buscan solos en cada lectura: filas claras y poco saturadas en el 30 % de arriba, descartando la barra de título de la ventana. Si alguno no cuadra, «Ajustar recuadros» permite marcarlo a mano (se guarda en `teamgo.captura`) y «Volver a buscarlos solos» lo deshace.
 
-Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). Si el nombre sale exacto se aplica a la primera; si no, hacen falta dos lecturas iguales. El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Los escudos se cuentan por color: hexágonos rosas = escudos que quedan. Con dos lecturas iguales seguidas:
+Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Las Poké Balls (rojas = le quedan) y los escudos (hexágonos rosas) se cuentan por color.
 
-- El rival va al primer hueco libre, o salta a su hueco si ya había salido. Si los tres están llenos, o no se ha visto ningún rival en 30 s, empieza otro combate.
-- Tu Pokémon pasa a «En juego» y arranca el reloj de cambio (salvo que el anterior haya caído).
-- **Tus Poké Balls** (arriba a la izquierda): si te queda una menos, te han debilitado al que estaba en juego. Se marca como caído y arriba sale «Saca a X» (a quién de los otros dos sacar) hasta que entra el siguiente. Lo mismo con las del rival.
-- Los escudos tuyos y suyos se actualizan.
+**La partida, de hito a hito** (bloque `//<PARTIDA>`, se prueba con `node tools/test-partida.js`). Lo que manda es lo que enseñan los dos recuadros de arriba: el nombre (arriba a la izquierda el tuyo, arriba a la derecha el suyo) y las Poké Balls que le quedan a cada uno.
+
+- **Empieza** cuando se ven los dos recuadros con Poké Balls a los dos lados (3 lecturas seguidas). Si empiezas a leer a mitad, empieza con las que haya.
+- **Rivales:** un nombre cuenta si se repite (2 lecturas exactas o 3 aproximadas). En cada partida son 3 y nunca más: un cuarto nombre se ignora (sale el aviso) y nunca borra ni sustituye a los que ya hay. Si vuelve uno que ya salió, solo cambia cuál está en juego.
+- **Caídas:** una Poké Ball menos (3 lecturas iguales) = ha caído el que estaba en juego cuando se vio. Las Poké Balls y los escudos solo bajan dentro de una partida: una lectura que sube es un error.
+- **Termina** cuando a uno no le quedan Poké Balls, o tras 40 s sin ver los recuadros. Si los dos vuelven a tener las 3 (otra partida seguida), se cierra la anterior y empieza otra con los rivales desde cero.
+- **Tu Pokémon** pasa a «En juego» y arranca el reloj de cambio (salvo que el anterior haya caído).
+- «Descargar registro» guarda lo leído en cada lectura (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado en una partida real.
 
 **Zona del centro** (verde en «Ajustar recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
 
 - Si coincide con un cargado del rival en juego (o de sus otras formas), se marca como visto, se le descuenta la energía y, si es de otra forma regional, se cambia a esa forma.
-- Si al empezar (sin rivales, o 20 s sin ver ninguno) coincide con un Pokémon, se pone como primer rival antes de que salga su cuadro.
+- Si quien lo usa es uno de sus rivales ya vistos, se apunta a ese. Si es tuyo, cuenta como tu cargado.
+- El «¡Adelante, X!» del centro ya no pone rivales: el nombre se toma del recuadro de arriba.
 
 El ataque rápido del rival no se puede leer: el juego no escribe su nombre.
 
-**Barras de vida.** Encima de cada Pokémon flota su barra (marco claro, relleno verde turquesa, un trozo naranja con el daño que se está restando y el resto oscuro). En cada lectura se buscan en la franja del 25 % al 72 % de la altura: la de la izquierda es la tuya y la de la derecha la del rival; las barritas de tu reserva se descartan por estrechas y no se leen durante los avisos de cargado. Vida = relleno ÷ ancho de la barra; con dos lecturas parecidas seguidas pasa a ser la vida real y deja de estimarse. **La vida solo baja:** si una lectura suelta da más de la que quedaba confirmada (+3 % de margen), es errónea y se descarta (el tablero cuenta cuántas). Para que una mala lectura no lo bloquee: una bajada de más del 25 % necesita 3 lecturas seguidas iguales, y si la barra insiste en un valor más alto durante 2,5 s, se corrige a ese valor. Tampoco se lee durante 1,5 s después de un cambio ni si el recuadro de arriba enseña a otro Pokémon del combate.
+**Barras de vida.** Encima de cada Pokémon flota su barra (marco claro, relleno verde turquesa, un trozo naranja con el daño que se está restando y el resto oscuro). En cada lectura se buscan en la franja del 25 % al 72 % de la altura: la de la izquierda es la tuya y la de la derecha la del rival; las barritas de tu reserva se descartan por estrechas y no se leen durante los avisos de cargado. Vida = relleno ÷ ancho de la barra. La barra se apunta al Pokémon que pone el recuadro en esa misma lectura (no durante un aviso ni en los 1,5 s después de entrar); hacen falta 3 lecturas seguidas que coincidan (±6 %) y se toma la del medio. **La vida solo baja** y cada Pokémon guarda la suya: una barra más alta se ignora. Con la pantalla compartida la vida sale solo de las barras (o de tu corrección a mano): no se estima por el tiempo ni por los cargados, para que no suba y baje.
 
-**Vida y energía estimadas.** La energía del rival no se ve, y la vida tampoco cuando no se encuentra la barra, así que con la pantalla compartida se estiman:
+**Energía estimada.** La energía no se ve en la pantalla, así que se estima:
 
 - **Energía (suya y tuya):** por el tiempo que lleva cada uno en el campo con su ataque rápido (solo cuenta mientras se ven los dos recuadros de arriba y no hay aviso de cargado), en un rango [mín, máx]. Se vuelve a contar desde cero tras cada cargado. «+1 rápido» y «± E» la corrigen.
-- **Vida (tuya y suya):** se le restan los rápidos estimados y los cargados que salen en la franja gris (los suyos y los tuyos). Un cargado solo resta si en 6 s el que lo recibe no ha gastado escudo. Si le queda una Poké Ball menos, el que estaba ha caído.
+- **Vida:** leyendo el móvil ya no se estima (solo barras y corrección a mano). Sin leer el móvil, se le restan los rápidos estimados y los cargados que marques.
 - Los botones 100 / 75 / 50 / 25 del panel corrigen la vida a ojo cuando no cuadra con la barra del juego.
 
 Sin la pantalla compartida, la energía es la que cuentas con <kbd>Espacio</kbd> y la vida se corrige con esos botones (y con «Ha lanzado…» más los escudos).

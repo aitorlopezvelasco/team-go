@@ -66,8 +66,8 @@ const casos = [
     for(const k of ['skarmory', 'galvantula']) corre(P, rep(3, () => L(['medicham', 2, 1], [k, 2, 1])));
     const ev = corre(P, rep(4, () => L(['registeel', 3, 2], ['lanturn', 3, 2])));
     return ev.some(e => e.e === 'fin') && ev.some(e => e.e === 'inicio') && P.rivs.join() === 'lanturn'; }],
-  ['Mucho rato sin recuadros: se da la partida por terminada', () => {
-    const P = partidaNueva(); corre(P, inicio()); T += 45000;
+  ['Más de 8 s sin recuadros: se da la partida por terminada', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 9000;
     return corre(P, [L(null, null)]).some(e => e.e === 'fin') && P.fase === 'fuera'; }],
   ['Escudos: dos lecturas iguales y solo bajan', () => {
     const P = partidaNueva(); corre(P, inicio());
@@ -97,6 +97,28 @@ const casos = [
     corre(P, rep(3, () => L(['medicham', 3, 2], ['skarmory', 3, 2]))); T += 2000;
     corre(P, rep(3, () => L(['medicham', 3, 2], ['skarmory', 3, 2], {barras:{riv:0.9}})));
     return P.lados.riv.vida.swampert === 0.6 && P.lados.riv.vida.skarmory === 0.9; }],
+  ['Al rival le queda 1 y desaparecen los recuadros (¡Has ganado!): cae su último y ganas', () => {
+    const P = partidaNueva(); corre(P, inicio());
+    corre(P, rep(3, () => L(['medicham', 2, 1], ['lanturn', 1, 0])));
+    T += 9000; const ev = corre(P, [L(null, null)]);
+    return ev.some(e => e.e === 'cae' && e.lado === 'riv' && e.k === 'lanturn' && e.quedan === 0) && ev.some(e => e.e === 'fin' && e.gana === 'yo'); }],
+  ['A los dos les queda 1: pierde el que tenía menos vida en la barra', () => {
+    const P = partidaNueva(); corre(P, inicio());
+    corre(P, rep(3, () => L(['medicham', 1, 0], ['lanturn', 1, 0], {barras:{yo:0.4, riv:0.05}})));
+    T += 9000; const ev = corre(P, [L(null, null)]);
+    return ev.some(e => e.e === 'fin' && e.gana === 'yo'); }],
+  ['Los recuadros se van un rato a mitad y vuelven: sigue la misma partida (no borra rivales)', () => {
+    const P = partidaNueva(); corre(P, inicio());
+    corre(P, rep(3, () => L(['medicham', 3, 2], ['skarmory', 2, 2])));
+    T += 9000; const a = corre(P, [L(null, null)]);
+    const b = corre(P, rep(4, () => L(['medicham', 3, 2], ['skarmory', 2, 2])));
+    return a.some(e => e.e === 'fin') && b.some(e => e.e === 'sigue') && !b.some(e => e.e === 'inicio') && P.rivs.join() === 'swampert,skarmory'; }],
+  ['Tras ganar, la siguiente partida empieza con las 3 Poké Balls y rivales nuevos', () => {
+    const P = partidaNueva(); corre(P, inicio());
+    corre(P, rep(3, () => L(['medicham', 2, 1], ['lanturn', 1, 0]))); T += 9000; corre(P, [L(null, null)]);
+    const a = corre(P, rep(4, () => L(['medicham', 2, 1], ['lanturn', 1, 0])));
+    const b = corre(P, rep(4, () => L(['registeel', 3, 2], ['azumarill', 3, 2])));
+    return !a.length && b.some(e => e.e === 'inicio') && P.rivs.join() === 'azumarill'; }],
   ['Empezar a leer a mitad de partida también vale (con las Poké Balls que haya)', () => {
     const P = partidaNueva(); const ev = corre(P, rep(4, () => L(['medicham', 2, 1], ['swampert', 1, 0])));
     return ev[0].e === 'inicio' && P.lados.riv.bolas === 1 && P.rivs.join() === 'swampert'; }],

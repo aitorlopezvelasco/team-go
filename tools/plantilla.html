@@ -1282,29 +1282,54 @@ function plan(p){
    partidaPaso(P, o) actualiza P y devuelve los hitos:
      {e:'inicio'} · {e:'fin', gana:'yo'|'riv'|null} · {e:'nuevo', lado:'riv', k, id, i} · {e:'entra', lado, k, id, i}
      {e:'cae', lado, k, quedan} · {e:'esc', lado, n} · {e:'vida', lado, k, v} · {e:'ignorado', k}
+   Fin: a uno no le quedan Poké Balls, o los recuadros desaparecen 8 s (pantalla de «¡Has ganado!»): si a uno le
+   quedaba 1, ha caído su último (si a los dos, el que tenía menos vida en la barra). Si los recuadros vuelven con la
+   misma partida (mismos rivales, Poké Balls que no suben), se sigue donde estaba: {e:'sigue'}.
    Reglas: en cada partida el rival tiene 3 Pokémon y nunca más; un nombre cuenta solo si se repite; las Poké Balls
    y los escudos solo bajan dentro de una partida (una lectura que sube es un error, salvo que empiece otra: las dos a 3);
    la vida de cada Pokémon solo baja y se toma de varias lecturas que coinciden. */
-const PARTIDA = {REP_EXACTO:2, REP_APROX:3, REP_BOLAS:3, REP_ESC:2, SIN_PANELES:40000, TRAS_CAMBIO:1500, VIDA_N:3, VIDA_DISP:0.06};
+const PARTIDA = {REP_EXACTO:2, REP_APROX:3, REP_BOLAS:3, REP_ESC:2, SIN_PANELES:8000, TRAS_CAMBIO:1500, VIDA_N:3, VIDA_DISP:0.06};
 const ladoPartida = () => ({act:null, cand:null, n:0, bolas:null, bolC:null, bolN:0, bolAct:null, esc:null, escC:null, escN:0, cambioT:0, vida:{}, lect:[], ids:{}});
-function partidaNueva(){ return {fase:'fuera', t0:0, visto:0, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}}; }
+function partidaNueva(){ return {fase:'fuera', t0:0, visto:0, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}, prev:null}; }
 function partidaPaso(P, o){
   const C = PARTIDA, ev = [], t = o.t;
   const ve = l => !!(o[l] && o[l].bolas != null && o[l].bolas >= 0 && o[l].bolas <= 3);
   const ambos = ve('yo') && ve('riv');
   if(ve('yo') || ve('riv')) P.visto = t;
   const empezar = () => {
-    Object.assign(P, {fase:'juego', t0:t, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}});
+    Object.assign(P, {fase:'juego', t0:t, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}, prev:null});
     for(const l of ['yo', 'riv']) P.lados[l].bolas = o[l].bolas;
     ev.push({e:'inicio', bolas:{yo:o.yo.bolas, riv:o.riv.bolas}});
   };
+  /* Se cierra la partida; se guarda por si los recuadros vuelven y era la misma. */
+  const cerrar = (gana, por) => {
+    P.fase = 'fuera'; P.arr = 0;
+    P.prev = {rivs:P.rivs.slice(), lados:JSON.parse(JSON.stringify(P.lados)), ign:P.ign, t0:P.t0, gana};
+    ev.push({e:'fin', gana, por});
+  };
   if(P.fase === 'fuera'){
-    /* Hito de inicio: se ven los dos recuadros, con Poké Balls a los dos lados, varias lecturas seguidas. */
-    if(ambos && o.yo.bolas >= 1 && o.riv.bolas >= 1){ if(++P.arr >= C.REP_BOLAS) empezar(); }
-    else P.arr = 0;
-    if(P.fase === 'fuera') return ev;
+    /* Hito de inicio: se ven los dos recuadros, con Poké Balls a los dos lados, varias lecturas seguidas.
+       Tras una partida, la siguiente empieza con las 3 Poké Balls a los dos lados; si no, es la misma que vuelve. */
+    const tres = ambos && o.yo.bolas === 3 && o.riv.bolas === 3;
+    if(ambos && o.yo.bolas >= 1 && o.riv.bolas >= 1){ if(++P.arr < C.REP_BOLAS) return ev; }
+    else { P.arr = 0; return ev; }
+    const q = P.prev;
+    if(!q || (tres && (q.lados.yo.bolas < 3 || q.lados.riv.bolas < 3))) empezar();
+    else if(q.gana == null && o.yo.bolas <= q.lados.yo.bolas && o.riv.bolas <= q.lados.riv.bolas && (!o.riv.k || q.rivs.includes(o.riv.k))){
+      Object.assign(P, {fase:'juego', rivs:q.rivs, lados:q.lados, ign:q.ign, t0:q.t0, prev:null, arr:0, otra:0});
+      ev.push({e:'sigue'});
+    } else if(tres) empezar();
+    else return ev;
   } else {
-    if(t - P.visto > C.SIN_PANELES){ P.fase = 'fuera'; P.arr = 0; ev.push({e:'fin', gana:null, por:'sin recuadros'}); return ev; }
+    if(t - P.visto > C.SIN_PANELES){
+      /* Los recuadros se han ido (pantalla final). Al que le quedaba 1 Poké Ball le han debilitado el último. */
+      const Y = P.lados.yo, R = P.lados.riv;
+      let pierde = Y.bolas === 1 && R.bolas !== 1 ? 'yo' : R.bolas === 1 && Y.bolas !== 1 ? 'riv' : null;
+      if(!pierde && Y.bolas === 1 && R.bolas === 1 && Y.ultBar != null && R.ultBar != null) pierde = Y.ultBar < R.ultBar ? 'yo' : 'riv';
+      if(pierde){ const L = P.lados[pierde]; ev.push({e:'cae', lado:pierde, k:L.act, quedan:0}); if(L.act) L.vida[L.act] = 0; L.bolas = 0; }
+      cerrar(pierde ? (pierde === 'yo' ? 'riv' : 'yo') : null, 'sin recuadros');
+      return ev;
+    }
     /* Otra partida sin haber visto el final: los dos vuelven a tener las 3 Poké Balls y antes no. */
     const L0 = P.lados;
     if(ambos && o.yo.bolas === 3 && o.riv.bolas === 3 && (L0.yo.bolas < 3 || L0.riv.bolas < 3)){
@@ -1334,7 +1359,7 @@ function partidaPaso(P, o){
       for(let q = L.bolas - 1; q >= x.bolas; q--) ev.push({e:'cae', lado, k:q === L.bolas - 1 ? L.bolAct : null, quedan:q});
       L.bolas = x.bolas;
       if(L.bolAct) L.vida[L.bolAct] = 0;
-      if(x.bolas === 0){ P.fase = 'fuera'; P.arr = 0; ev.push({e:'fin', gana:lado === 'yo' ? 'riv' : 'yo', por:'sin Poké Balls'}); return ev; }
+      if(x.bolas === 0){ cerrar(lado === 'yo' ? 'riv' : 'yo', 'sin Poké Balls'); return ev; }
     }
     /* Escudos: 0, 1 o 2, solo bajan. */
     if(x.esc != null && x.esc >= 0 && x.esc <= 2){
@@ -1346,6 +1371,7 @@ function partidaPaso(P, o){
      después de entrar. Hacen falta varias lecturas seguidas que coincidan; si sale más alta, se ignora. */
   for(const lado of ['yo', 'riv']){
     const L = P.lados[lado], v = o.barras ? o.barras[lado] : null;
+    if(v != null && !o.aviso) L.ultBar = v;
     const ok = v != null && !o.aviso && L.act && ve(lado) && o[lado].k === L.act && t - L.cambioT >= C.TRAS_CAMBIO && L.vida[L.act] !== 0;
     if(!ok){ if(o.aviso || (ve(lado) && o[lado].k && o[lado].k !== L.act)) L.lect = []; continue; }
     L.lect.push(v); if(L.lect.length > C.VIDA_N) L.lect.shift();
@@ -3155,8 +3181,11 @@ function capDetectar(v){
    que se está restando y el resto oscuro. Se busca cada fila con un tramo de relleno y se sigue hacia la
    derecha (naranja y oscuro) hasta el marco: vida = relleno / ancho total. Las barritas de los Pokémon
    en reserva (abajo a la derecha) son mucho más estrechas y se descartan por el ancho. */
-const capRelleno = (r, g, b) => (g > 200 && r < 120 && b > 120 && b < 235) || (r > 200 && g > 200 && b < 110) || (r > 210 && g < 90 && b < 90);
-const capNaranja = (r, g, b) => r > 220 && g > 105 && g < 195 && b < 70;
+/* Relleno: verde turquesa (28,255,189), amarillo claro (255,252,115) o rojo salmón (240,100,100) según la vida. */
+const capRelleno = (r, g, b) => (g > 200 && r < 120 && b > 120 && b < 235) || (r > 215 && g > 215 && b < 170) || (r > 210 && g < 135 && b < 140 && r - g > 90);
+/* Naranja: el trozo de daño que se está restando y también el marco de la barra (que a veces es naranja, no blanco). */
+const capNaranja = (r, g, b) => r > 190 && g > 100 && g < 200 && b < 70;
+const capMarco = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return (mx > 180 && mx - mn < 60) || capNaranja(r, g, b); };
 function capBarras(v){
   const W = 360, H = Math.max(80, Math.round(W * v.videoHeight / v.videoWidth)), y0 = Math.round(H * 0.25), alto = Math.round(H * 0.47);
   const c = cap.lienzoBar || (cap.lienzoBar = document.createElement('canvas')); c.width = W; c.height = alto;
@@ -3171,17 +3200,23 @@ function capBarras(v){
       const ini = x;
       while(x < W){ const j = (y * W + x) * 4; if(!capRelleno(d[j], d[j+1], d[j+2])) break; x++; }
       const finR = x;
-      /* Hacia la derecha: naranja y oscuro, con hasta 2 píxeles de transición sueltos, hasta el marco claro. */
-      let fin = x, otros = 0, marco = false;
-      while(x < W){ const j = (y * W + x) * 4, r = d[j], gg = d[j+1], b = d[j+2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
-        if(capNaranja(r, gg, b) || (mx < 170 && !capRelleno(r, gg, b))){ fin = ++x; otros = 0; continue; }
-        if(mx > 180 && mx - mn < 40){ marco = true; fin = x; break; }
-        if(capRelleno(r, gg, b) || ++otros > 2) break;
-        x++;
+      /* La barra mide siempre lo mismo (≈ 28 % del ancho): el marco de la derecha (blanco o naranja) está entre
+         el 26,5 % y el 32 % del ancho desde el principio del relleno. Hasta él solo puede haber naranja (daño que se
+         está restando) u oscuro (vida perdida); así el escenario oscuro de detrás no alarga la barra. */
+      let fin = -1, malos = 0;
+      for(let q = finR; q < Math.min(W, ini + W * 0.32); q++){
+        const j = (y * W + q) * 4, r = d[j], gg = d[j+1], b = d[j+2], mx = Math.max(r, gg, b);
+        if(q - ini >= W * 0.265 && capMarco(r, gg, b)){ fin = q; break; }
+        if(!(capNaranja(r, gg, b) || mx < 170) && ++malos > 2) break;
       }
-      if(!marco){ x = Math.max(x, ini + 1); continue; }
+      x = Math.max(finR, ini + 1);
+      if(fin < 0 || finR - ini < 1) continue;
       const total = fin - ini;
-      if(total >= W * 0.18 && total <= W * 0.45 && finR - ini >= 1){
+      /* Y empieza pegada a su marco (blanco o naranja, con a lo sumo un hueco oscuro): así no se confunden con ella
+         colores del Pokémon (el amarillo de Muk de Alola, por ejemplo). */
+      let marcoIzq = false;
+      for(let k = 1; k <= 3 && ini - k >= 0; k++){ const j = (y * W + ini - k) * 4; if(capMarco(d[j], d[j+1], d[j+2])){ marcoIzq = true; break; } }
+      if(marcoIzq){
         const cx = (ini + fin) / 2 / W, lado = cx < 0.42 ? 'yo' : cx > 0.58 ? 'riv' : null;
         if(lado) filas[lado].push({y, v:(finR - ini) / total, total});
       }

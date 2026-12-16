@@ -297,6 +297,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .cap-ay p{margin:4px 0 0}
 .cap.on{padding:8px 10px;border:1px solid var(--linea);border-radius:14px;background:var(--sup);font-size:13px}
 .cap.on #capLeido{color:var(--tinta2)}
+.tb-bolas{color:#e5473c;letter-spacing:1px;font-size:.8em} .tb-bolas i{font-style:normal;color:var(--tinta2);opacity:.45}
 .cap-led{width:10px;height:10px;border-radius:5px;background:var(--bien);box-shadow:0 0 0 3px color-mix(in srgb,var(--bien) 30%,transparent);flex:none}
 .cap-bot{margin-left:auto;display:flex;gap:6px}
 .cap-bot button{min-height:32px;border-radius:16px;border:1px solid var(--linea);background:var(--sup2);padding:0 12px;font-size:13px;font-weight:700}
@@ -1270,6 +1271,93 @@ function plan(p){
   return {lineas:out, siguiente, guardaEsc};
 }
 //</CONSEJO>
+
+//<PARTIDA>
+/* La partida, de hito a hito, con lo que enseñan los dos recuadros de arriba. JavaScript puro (tools/test-partida.js).
+   Arriba a la izquierda va tu Pokémon y arriba a la derecha el del rival: nombre, Poké Balls (rojas = le quedan)
+   y escudos. Eso es lo que manda; el aviso del centro solo sirve para los cargados.
+   Cada lectura (o) = {t, yo:{k, id, exacto, bolas, esc} | null, riv:{…} | null, barras:{yo, riv}, aviso}
+     k = nombre leído (clave) o null; bolas = Poké Balls rojas contadas (0–3) o null si no se ve el recuadro;
+     barras = vida leída de cada barra (0–1) o null; aviso = hay franja gris de cargado o «¡Adelante!».
+   partidaPaso(P, o) actualiza P y devuelve los hitos:
+     {e:'inicio'} · {e:'fin', gana:'yo'|'riv'|null} · {e:'nuevo', lado:'riv', k, id, i} · {e:'entra', lado, k, id, i}
+     {e:'cae', lado, k, quedan} · {e:'esc', lado, n} · {e:'vida', lado, k, v} · {e:'ignorado', k}
+   Reglas: en cada partida el rival tiene 3 Pokémon y nunca más; un nombre cuenta solo si se repite; las Poké Balls
+   y los escudos solo bajan dentro de una partida (una lectura que sube es un error, salvo que empiece otra: las dos a 3);
+   la vida de cada Pokémon solo baja y se toma de varias lecturas que coinciden. */
+const PARTIDA = {REP_EXACTO:2, REP_APROX:3, REP_BOLAS:3, REP_ESC:2, SIN_PANELES:40000, TRAS_CAMBIO:1500, VIDA_N:3, VIDA_DISP:0.06};
+const ladoPartida = () => ({act:null, cand:null, n:0, bolas:null, bolC:null, bolN:0, bolAct:null, esc:null, escC:null, escN:0, cambioT:0, vida:{}, lect:[], ids:{}});
+function partidaNueva(){ return {fase:'fuera', t0:0, visto:0, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}}; }
+function partidaPaso(P, o){
+  const C = PARTIDA, ev = [], t = o.t;
+  const ve = l => !!(o[l] && o[l].bolas != null && o[l].bolas >= 0 && o[l].bolas <= 3);
+  const ambos = ve('yo') && ve('riv');
+  if(ve('yo') || ve('riv')) P.visto = t;
+  const empezar = () => {
+    Object.assign(P, {fase:'juego', t0:t, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}});
+    for(const l of ['yo', 'riv']) P.lados[l].bolas = o[l].bolas;
+    ev.push({e:'inicio', bolas:{yo:o.yo.bolas, riv:o.riv.bolas}});
+  };
+  if(P.fase === 'fuera'){
+    /* Hito de inicio: se ven los dos recuadros, con Poké Balls a los dos lados, varias lecturas seguidas. */
+    if(ambos && o.yo.bolas >= 1 && o.riv.bolas >= 1){ if(++P.arr >= C.REP_BOLAS) empezar(); }
+    else P.arr = 0;
+    if(P.fase === 'fuera') return ev;
+  } else {
+    if(t - P.visto > C.SIN_PANELES){ P.fase = 'fuera'; P.arr = 0; ev.push({e:'fin', gana:null, por:'sin recuadros'}); return ev; }
+    /* Otra partida sin haber visto el final: los dos vuelven a tener las 3 Poké Balls y antes no. */
+    const L0 = P.lados;
+    if(ambos && o.yo.bolas === 3 && o.riv.bolas === 3 && (L0.yo.bolas < 3 || L0.riv.bolas < 3)){
+      if(++P.otra >= C.REP_BOLAS){ ev.push({e:'fin', gana:null, por:'otra partida'}); empezar(); }
+    } else P.otra = 0;
+  }
+  for(const lado of ['riv', 'yo']){
+    const L = P.lados[lado], x = o[lado];
+    if(!ve(lado)) continue;
+    /* Nombre: cuenta cuando se repite (2 lecturas exactas o 3 aproximadas). */
+    if(x.k){
+      if(x.k === L.cand){ L.n++; L.ex = L.ex && !!x.exacto; } else { L.cand = x.k; L.n = 1; L.ex = !!x.exacto; }
+      if(x.id) L.ids[x.k] = x.id;
+      if(L.cand !== L.act && L.n >= (L.ex ? C.REP_EXACTO : C.REP_APROX)){
+        const k = L.cand, id = L.ids[k];
+        if(lado === 'riv'){
+          let i = P.rivs.indexOf(k);
+          if(i < 0 && P.rivs.length < 3){ P.rivs.push(k); i = P.rivs.length - 1; ev.push({e:'nuevo', lado, k, id, i}); }
+          if(i < 0){ if(P.ign !== k){ P.ign = k; ev.push({e:'ignorado', k}); } }
+          else { L.act = k; L.cambioT = t; L.lect = []; ev.push({e:'entra', lado, k, id, i}); }
+        } else { L.act = k; L.cambioT = t; L.lect = []; ev.push({e:'entra', lado, k, id}); }
+      }
+    }
+    /* Poké Balls: solo bajan. Cae el que estaba cuando se vio la primera lectura con una menos. */
+    if(x.bolas === L.bolC) L.bolN++; else { L.bolC = x.bolas; L.bolN = 1; L.bolAct = L.act; }
+    if(L.bolN === C.REP_BOLAS && L.bolas != null && x.bolas < L.bolas){
+      for(let q = L.bolas - 1; q >= x.bolas; q--) ev.push({e:'cae', lado, k:q === L.bolas - 1 ? L.bolAct : null, quedan:q});
+      L.bolas = x.bolas;
+      if(L.bolAct) L.vida[L.bolAct] = 0;
+      if(x.bolas === 0){ P.fase = 'fuera'; P.arr = 0; ev.push({e:'fin', gana:lado === 'yo' ? 'riv' : 'yo', por:'sin Poké Balls'}); return ev; }
+    }
+    /* Escudos: 0, 1 o 2, solo bajan. */
+    if(x.esc != null && x.esc >= 0 && x.esc <= 2){
+      if(x.esc === L.escC) L.escN++; else { L.escC = x.esc; L.escN = 1; }
+      if(L.escN === C.REP_ESC && (L.esc == null || x.esc < L.esc)){ L.esc = x.esc; ev.push({e:'esc', lado, n:x.esc}); }
+    }
+  }
+  /* Vida: la barra es del Pokémon que pone el recuadro en esta misma lectura, sin aviso en el centro y no justo
+     después de entrar. Hacen falta varias lecturas seguidas que coincidan; si sale más alta, se ignora. */
+  for(const lado of ['yo', 'riv']){
+    const L = P.lados[lado], v = o.barras ? o.barras[lado] : null;
+    const ok = v != null && !o.aviso && L.act && ve(lado) && o[lado].k === L.act && t - L.cambioT >= C.TRAS_CAMBIO && L.vida[L.act] !== 0;
+    if(!ok){ if(o.aviso || (ve(lado) && o[lado].k && o[lado].k !== L.act)) L.lect = []; continue; }
+    L.lect.push(v); if(L.lect.length > C.VIDA_N) L.lect.shift();
+    if(L.lect.length < C.VIDA_N) continue;
+    const s = L.lect.slice().sort((a, b) => a - b);
+    if(s[s.length - 1] - s[0] > C.VIDA_DISP) continue;
+    const m = s[s.length >> 1], antes = L.vida[L.act] == null ? 1 : L.vida[L.act];
+    if(m < antes - 0.005){ L.vida[L.act] = m; ev.push({e:'vida', lado, k:L.act, v:m}); }
+  }
+  return ev;
+}
+//</PARTIDA>
 
 //<QR>
 /* Generador de códigos QR mínimo: modo byte, corrección M, versiones 1–40, máscara elegida por penalización.
@@ -2274,6 +2362,8 @@ normCb();
 /* Toda la vida pasa por aquí: nunca sube salvo que la corrijas tú. lado 'yo' → x = índice; 'riv' → x = rival. */
 function ponVida(lado, x, v, fuente){
   const t = Date.now();
+  /* Leyendo el móvil, la vida sale solo de las barras (o de tu corrección a mano): sin estimaciones que la suban y bajen. */
+  if(fuente === 'est' && cap.on) return false;
   if(lado === 'yo'){
     cb.vPend = cb.vPend || [null, null, null];
     const n = vidaNueva({vida:cb.vida[x], max:cb.vMax[x], pend:cb.vPend[x]}, v, fuente, t);
@@ -2433,7 +2523,7 @@ function guardaDe(x, vivos, r){
   return null;
 }
 function rivalesVivos(r){
-  const b = cap.on && cap.l.riv.bolasR;
+  const b = cap.on && cap.partida.fase === 'juego' && cap.partida.lados.riv.bolas;
   return b ? Math.max(0, b - 1) : Math.max(0, 2 - cb.r.filter(o => o && o !== r && o.caido).length);
 }
 function datosConsejo(vals, act, r, B){
@@ -2541,7 +2631,7 @@ function tableroHTML(D){
   }).join('');
   const desc = (cap.l.yo.desc || 0) + (cap.l.riv.desc || 0);
   return `<div class="tablero">
-    <div class="tb-lado"><h3>Tú <small>escudos</small> ${esc3('misEsc')}</h3>${mios}</div>
+    <div class="tb-lado"><h3>Tú ${bolasTb('yo')} <small>escudos</small> ${esc3('misEsc')}</h3>${mios}</div>
     <div class="tb-cen">
       <div class="reloj${queda ? '' : ' ok'}" id="cReloj" aria-live="off">${queda ? queda + ' s' : 'Puedes cambiar'}</div>
       <small>${queda ? 'para poder cambiar' : `cambio (${pe.timer} s)`}</small>
@@ -2551,7 +2641,7 @@ function tableroHTML(D){
         <span>Suya:</span>${[1, .75, .5, .25].map(x => `<button type="button" data-cb="suVida" data-v="${x}">${x * 100}</button>`).join('')}</div>` : ''}
       ${desc ? `<small title="Lecturas de las barras con más vida de la que quedaba: imposibles, se ignoran">${desc} lectura${desc === 1 ? '' : 's'} imposible${desc === 1 ? '' : 's'} descartada${desc === 1 ? '' : 's'}</small>` : ''}
     </div>
-    <div class="tb-lado"><h3>Rival <small>escudos</small> ${esc3('suEsc')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}>↺ Nuevo <kbd>N</kbd></button></h3>${suyos}</div>
+    <div class="tb-lado"><h3>Rival ${bolasTb('riv')} <small>escudos</small> ${esc3('suEsc')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}>↺ Nuevo <kbd>N</kbd></button></h3>${suyos}</div>
   </div>`;
 }
 /* Un cargado acaba de salir: en 6 s se mira si el que lo recibe ha gastado un escudo; si no, se le resta la vida. */
@@ -2760,7 +2850,7 @@ function alternarOscuro(){
   if(EX.esp[otro]){ r.id = otro; det = {k:'p', id:otro}; pintarDer(); }
 }
 function deshacer(){ const s = hist.pop(); if(!s) return; cb = JSON.parse(s); normCb(); guardarCb(); repintarCombate(); }
-function nuevoCombate(){ foto(); cb = cbVacio(); guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
+function nuevoCombate(){ foto(); cb = cbVacio(); cap.partida = partidaNueva(); guardarCb(); repintarCombate(); const i = $('#cBus'); if(i) i.focus(); }
 
 /* ───────── Modo combate: leer el combate de la pantalla del móvil ─────────
    El móvil se duplica en el PC (scrcpy) y aquí se comparte esa ventana con getDisplayMedia.
@@ -2777,7 +2867,7 @@ const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)', cen:'del ce
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
 const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
   /* Zonas por defecto, medidas en capturas reales (Pixel 9) y relativas a la pantalla del móvil, sin bordes ni barra de título. */
-  zonas:{riv:{x:.56, y:.058, w:.43, h:.062}, yo:{x:.01, y:.058, w:.43, h:.062}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}};
+  zonas:{riv:{x:.56, y:.058, w:.43, h:.062}, yo:{x:.01, y:.058, w:.43, h:.062}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}, partida:partidaNueva(), reg:[]};
 try{
   const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
   /* Las zonas guardadas antes de la versión 2 eran relativas a toda la ventana (con bordes negros y barra de título):
@@ -2846,11 +2936,19 @@ function capHTML(){
     <small>Los cuadros blancos de arriba se buscan solos (rival en amarillo, tú en azul; el centro, en verde, es donde sale el nombre del cargado del rival y el anuncio del primer Pokémon). Si alguno no cuadra, arrastra sobre la imagen un recuadro encima del cuadro ${CAP_LADOS[cap.marca]}.</small>
     ${cap.manual.riv || cap.manual.yo ? '<div class="mini"><button type="button" data-cap="auto">Volver a buscarlos solos</button></div>' : ''}</div></div>` : '';
   return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
-    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
+    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="registro" title="Descarga lo leído en este rato (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado">Descargar registro</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
+}
+/* Poké Balls que le quedan a cada uno (las del recuadro del juego si se está leyendo; si no, por los KO marcados). */
+function bolasTb(lado){
+  const L = cap.on && cap.partida.fase === 'juego' ? cap.partida.lados[lado] : null;
+  const n = L && L.bolas != null ? L.bolas : 3 - (lado === 'yo' ? cb.caido.filter(Boolean).length : cb.r.filter(o => o && o.caido).length);
+  return `<span class="tb-bolas" title="Le quedan ${n} de 3" aria-label="Quedan ${n} de 3">${'●'.repeat(n)}<i>${'●'.repeat(3 - n)}</i></span>`;
 }
 function capResumen(){
-  const f = (k, n) => { const s = cap.l[k]; return `${n}: ${s.ult || '—'}${s.esc != null ? ` · ${s.esc} escudo${s.esc === 1 ? '' : 's'}` : ''}`; };
-  return f('riv', 'Rival') + '   |   ' + f('yo', 'Tú');
+  const P = cap.partida, enJ = P.fase === 'juego';
+  const f = (k, n, q) => { const s = cap.l[k], L = P.lados[k];
+    return `${n}: ${s.ult || '—'}${enJ && L.bolas != null ? ` · ${q} ${L.bolas} de 3` : ''}${enJ && L.esc != null ? ` · ${L.esc} escudo${L.esc === 1 ? '' : 's'}` : ''}`; };
+  return (enJ ? '' : 'Esperando a que empiece un combate · ') + f('riv', 'Rival', 'le quedan') + '   |   ' + f('yo', 'Tú', 'te quedan');
 }
 function pintarCap(){ const c = $('#cCap'); if(c) c.innerHTML = capHTML(); }
 function capTexto(est){
@@ -2879,7 +2977,7 @@ async function capIniciar(){
   cap.stream = s; cap.vid = document.createElement('video'); cap.vid.muted = true; cap.vid.playsInline = true; cap.vid.srcObject = s;
   s.getVideoTracks()[0].addEventListener('ended', () => capParar('La ventana ha dejado de compartirse.'));
   try{ await cap.vid.play(); }catch(e){}
-  Object.assign(cap, {on:true, visto:Date.now(), est:'Cargando el lector de texto…', l:{riv:capLado(), yo:capLado()}}); pintarCap();
+  Object.assign(cap, {on:true, est:'Cargando el lector de texto…', l:{riv:capLado(), yo:capLado()}, partida:partidaNueva(), reg:[]}); pintarCap();
   try{ await capWorker(); }
   catch(e){ capParar('No se pudo cargar el lector de texto. ¿Hay conexión?'); return; }
   if(!cap.on) return;
@@ -3105,27 +3203,6 @@ function capBarras(v){
   }
   return res;
 }
-/* Dos lecturas parecidas seguidas (±4 %) y se toma como la vida real, pero solo si es posible:
-   la vida no sube, así que una lectura por encima de la más baja confirmada se descarta (ver vidaNueva).
-   Tampoco se lee justo después de un cambio, ni si el recuadro de arriba enseña a otro de los Pokémon
-   del combate (la barra sería del que entra, no del que se ha ido). */
-function capVida(lado, val, ahora){
-  const s = cap.l[lado];
-  if(val == null){ s.vidaC = null; return; }
-  if(s.vidaC != null && Math.abs(val - s.vidaC) <= 0.04 && ahora - (cap.cambioT || 0) > 1500){
-    const r = rivalAct(), v = Math.max(0.01, Math.min(1, val));
-    const otros = lado === 'yo' ? trio().filter((p, i) => i !== cb.act).map(p => claveNombre(p.n))
-      : cb.r.filter(o => o && o !== r).map(o => claveNombre(espDe(o.id).n));
-    if(s.ultK && otros.includes(s.ultK)){ s.vidaC = val; return; }
-    const antes = lado === 'yo' ? cb.vida[cb.act] : r && r.vida;
-    let ok = null;
-    if(lado === 'yo' && !cb.caido[cb.act] && !cb.elegir){ ok = ponVida('yo', cb.act, v, 'lect'); if(ok){ cb.vidaT = cb.vidaT || [0,0,0]; cb.vidaT[cb.act] = ahora; } }
-    if(lado === 'riv' && r && !r.caido){ ok = ponVida('riv', r, v, 'lect'); if(ok) r.vidaT = ahora; }
-    if(ok === false) s.desc = (s.desc || 0) + 1;
-    if(ok && Math.abs((lado === 'yo' ? cb.vida[cb.act] : r.vida) - antes) >= 0.01) segC.sucio = true;
-  }
-  s.vidaC = val;
-}
 /* Zona que se lee de cada lado: la marcada a mano si la hay; si no, la encontrada sola. */
 const capZona = lado => cap.manual[lado] ? cap.zonas[lado] : (cap.auto[lado] || cap.zonas[lado]);
 /* ───── Zona del centro: nombre del cargado que te tira el rival y Pokémon que anuncia al empezar ─────
@@ -3191,12 +3268,15 @@ async function capTickCentro(){
     if(!capIgual(rc.firma, s.firma)){ s.firma = rc.firma; const {data} = await cap.workers.cen.recognize(rc.c); s.texto = (data.text || '').trim(); }
     const texto = s.texto;
     if(!texto) return;
-    const r = rivalAct(), ahora = Date.now();
-    /* «¡Swampert ha usado Hidrocañón!»: sale también con tus ataques. Si quien lo usa es tu Pokémon, no cuenta. */
+    const ahora = Date.now();
+    /* «¡Swampert ha usado Hidrocañón!»: sale también con tus ataques. Si quien lo usa es tu Pokémon, no cuenta.
+       Si es uno de sus rivales ya vistos, el ataque se apunta a ese (aunque el recuadro aún no haya cambiado). */
     const plano = texto.replace(/\s+/g, ' '), u = plano.match(/^(.*?)\b(ha usado|has used|used)\b(.*)$/i);
     let quien = null, ataque = plano;
     if(u){ quien = capBuscar(u[1], capIndice()); ataque = u[3]; }
-    if(quien && quien.k === cap.l.yo.cand && !(r && claveNombre(espDe(r.id).n) === quien.k)){ capMiCargado(ataque, ahora); return; }
+    const iq = quien ? rivalDe(quien.k) : -1, r = iq > -1 ? cb.r[iq] : rivalAct();
+    const mio = quien && iq < 0 && (quien.k === cap.partida.lados.yo.act || trio().some(p => claveNombre(p.n) === quien.k));
+    if(mio){ capMiCargado(ataque, ahora); return; }
     const mv = r ? capBuscar(ataque, capIndiceMovs(r)) : null;
     if(mv){
       if(mv.id === s.cand) s.n++; else { s.cand = mv.id; s.n = 1; }
@@ -3205,19 +3285,7 @@ async function capTickCentro(){
       }
       return;
     }
-    /* «¡Adelante, Skarmory!»: sale al entrar cada Pokémon, el tuyo y el del rival, en la misma franja.
-       Si es uno de tus tres (y no es el rival que ya está), es el tuyo; si no, el del rival. */
-    const ad = plano.match(/adelante[,.]?\s*(.+)$/i);
-    if(!ad && cb.r.some(Boolean) && ahora - cap.visto < 20000) return;
-    const m = capBuscar(ad ? ad[1] : plano, capIndice());
-    if(!m) return;
-    if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
-    if(!(s.n >= 2 || (m.s === 0 && m.t.length >= 4))) return;
-    if(s.ultAd === m.k && ahora - s.ultAdT < 8000) return;
-    s.ultAd = m.k; s.ultAdT = ahora; s.cand = null; s.n = 0;
-    const esMio = trio().some(p => claveNombre(p.n) === m.k), yaRival = cb.r.some(x => x && claveNombre(espDe(x.id).n) === m.k);
-    if(esMio && !yaRival){ capMio(m, cap.l.yo, cap.l.yo.bolasAhora); capTexto(`Sales con ${espDe(m.id).n}`); return; }
-    const hueco = ahora - cap.visto; cap.visto = ahora; capAplicar(m, hueco);
+    /* «¡Adelante, X!» y demás textos del centro no ponen rivales: el nombre manda en el recuadro de arriba. */
   }catch(e){ console.warn('captura centro', e); }
   finally{ s.ocupado = false; }
 }
@@ -3246,15 +3314,14 @@ function capCargado(r, mv){
   guardarCb(); repintarCombate();
   capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
 }
+/* Cada lectura de los dos recuadros de arriba (y de las barras) pasa por la partida (bloque //<PARTIDA>),
+   que decide cuándo empieza y acaba, quién entra, quién cae, los escudos y la vida; aquí solo se aplican sus hitos. */
 async function capTick(){
   if(!cap.on || cap.ocupado || !cap.vid || cap.vid.readyState < 2 || !cap.vid.videoWidth || !$('#pCombate') || !listo()) return;
   cap.ocupado = true;
   try{
-    const v = capPantalla();
+    const v = capPantalla(), ahora = Date.now();
     const det = capDetectar(v);
-    if(det.riv && det.yo) cap.panelesT = Date.now();
-    /* Barras de vida (no durante los avisos de cargado: ahí la pantalla cambia). */
-    if(Date.now() - (cap.bannerT || 0) > 800){ const bv = capBarras(v), ah = Date.now(); capVida('yo', bv.yo, ah); capVida('riv', bv.riv, ah); }
     for(const lado of ['riv', 'yo']) if(det[lado]){ const a = cap.auto[lado], z = det[lado];
       if(!a || Math.abs(a.x - z.x) + Math.abs(a.y - z.y) + Math.abs(a.w - z.w) + Math.abs(a.h - z.h) > 0.02) cap.auto[lado] = z; }
     capMiniatura(v);
@@ -3266,7 +3333,14 @@ async function capTick(){
         s.res = {texto:(data.text || '').trim()}; s.firma = rc.firma;
       }
     }));
-    for(const lado of ['riv', 'yo']) capLeido(lado, cap.l[lado], rcs[lado]);
+    const aviso = ahora - (cap.bannerT || 0) < 800;
+    const bv = aviso ? {} : capBarras(v);
+    const o = {t:ahora, barras:{yo:bv.yo == null ? null : bv.yo, riv:bv.riv == null ? null : bv.riv}, aviso};
+    for(const lado of ['riv', 'yo']) o[lado] = capObs(lado, cap.l[lado], rcs[lado], det[lado]);
+    if(det.riv && det.yo) cap.panelesT = ahora;
+    const ev = partidaPaso(cap.partida, o);
+    capRegistro(o, ev);
+    for(const e of ev) capHito(e);
     capTexto();
   }catch(e){ console.warn('captura', e); }
   finally{ cap.ocupado = false; }
@@ -3275,78 +3349,89 @@ async function capTick(){
 function capIndiceMio(){
   return trio().map((p, i) => ({k:claveNombre(p.n), id:p.id, r:i, i}));
 }
-function capLeido(lado, s, rc){
+/* Lo que enseña un recuadro en esta lectura. Las Poké Balls solo cuentan si de verdad se ve el recuadro
+   (se ha encontrado solo o se lee un nombre); 0 Poké Balls, solo con nombre (si no, sería cielo). */
+function capObs(lado, s, rc, detectado){
   const m = s.res && s.res.texto ? capBuscar(s.res.texto, lado === 'riv' ? capIndice() : capIndiceMio().concat(capIndice().map(x => ({...x, r:x.r + 100})))) : null;
   s.ult = m ? espDe(m.id).n : s.res && s.res.texto ? '¿' + s.res.texto.replace(/\s+/g, ' ').slice(0, 24) + '?' : '';
-  /* Escudos: solo si se ve el recuadro (al menos una Poké Ball) y salen 0, 1 o 2. */
-  if(rc.bolas >= 1) s.bolasAhora = rc.bolas;
-  const esc = rc.bolas >= 1 && rc.escudos <= 2 ? rc.escudos : null;
-  if(esc != null){ if(esc === s.esc) s.escN++; else { s.esc = esc; s.escN = 1; } }
-  if(!m){ s.cand = null; s.n = 0; }
-  else { if(m.k === s.cand) s.n++; else { s.cand = m.k; s.n = 1; }
-    /* Último nombre reconocido con seguridad en el recuadro (para no apuntar la barra a otro Pokémon). */
-    if(s.n >= 1 && s.ultK !== m.k && (m.s === 0 || s.n >= 2)){ s.ultK = m.k; cap.cambioT = Date.now(); }
-    /* Si el nombre se lee exacto, no hace falta esperar a la segunda lectura. */
-    if(s.n === 1 && m.s === 0 && m.t.length >= 4) s.n = 2; }
-  if(lado === 'riv'){
-    const ahora = Date.now();
-    if(m) cap.panelesT = ahora;
-    /* Le queda una Poké Ball menos (dos lecturas iguales): el rival que estaba ha caído. */
-    if(rc.bolas >= 1 && rc.bolas <= 3){
-      if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
-      if(s.bolN === 2){
-        /* Cae el que estaba en juego en la lectura anterior (el nuevo nombre puede haberse leído ya). */
-        if(s.bolasR != null && rc.bolas < s.bolasR){ const o = cb.r[s.slotR != null ? s.slotR : cb.slot]; if(o && !o.caido){ foto(); o.caido = 1; o.vida = 0; o.vMax = 0; guardarCb(); repintarCombate(); } }
-        s.bolasR = rc.bolas;
-      }
-      if(s.bolN >= 2 && rc.bolas === s.bolasR){ const o = rivalAct(); if(o && !o.caido) s.slotR = cb.slot;
-      }
-    }
-    if(m){ const hueco = ahora - cap.visto; cap.visto = ahora; if(s.n === 2) capAplicar(m, hueco); }
-    if(s.escN === 2 && rivalAct() && cb.suEsc !== s.esc){ foto(); cb.suEsc = s.esc; guardarCb(); repintarCombate(); }
-  } else {
-    /* Arriba a la izquierda, tus Poké Balls: una menos (dos lecturas iguales) = te han debilitado al que estaba.
-       El juego te deja elegir entre los otros dos (abajo) y eso no gasta el cambio. */
-    if(rc.bolas >= 1 && rc.bolas <= 3){
-      if(rc.bolas === s.bolC) s.bolN++; else { s.bolC = rc.bolas; s.bolN = 1; }
-      if(s.bolN === 2){
-        if(s.bolasR != null && rc.bolas < s.bolasR && !cb.caido[cb.act] && cb.r.some(Boolean)){
-          foto(); cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0;
-          if(cb.caido.some(c => !c)) cb.elegir = Date.now();
-          guardarCb(); repintarCombate(); capTexto('Te han debilitado a ' + ((trio()[cb.act] || {}).n || 'tu Pokémon'));
-        }
-        s.bolasR = rc.bolas;
-      }
-    }
-    if(m && s.n === 2) capMio(m, s, rc.bolas);
-    if(s.escN === 2 && cb.misEsc !== s.esc){ foto(); cb.misEsc = s.esc; guardarCb(); repintarCombate(); }
-  }
+  if(m) s.ultK = m.k;
+  const ve = !!m || !!detectado;
+  let bolas = ve && rc.bolas <= 3 ? rc.bolas : null;
+  if(bolas === 0 && !m) bolas = null;
+  if(bolas == null) return null;
+  return {k:m ? m.k : null, id:m ? m.id : null, exacto:!!m && m.s === 0 && m.t.length >= 4, bolas, esc:rc.escudos <= 2 ? rc.escudos : null};
 }
-/* Pone el rival leído: si ya está en el combate, salta a su hueco; si no, al primero libre.
-   Si los tres están ocupados o no se ha visto ningún rival en 30 s, empieza otro combate. */
-function capAplicar(m, hueco){
-  const i = cb.r.findIndex(r => r && claveNombre(espDe(r.id).n) === m.k);
-  if(i > -1){
-    if(i !== cb.slot){ cb.slot = i; cap.cambioT = Date.now(); guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
+/* Guarda las últimas lecturas e hitos para poder descargarlas y ver qué ha pasado en una partida real. */
+function capRegistro(o, ev){
+  const r = cap.reg || (cap.reg = []);
+  const f = x => x ? [x.k, x.bolas, x.esc] : null;
+  r.push({t:o.t, yo:f(o.yo), riv:f(o.riv), txt:[cap.l.yo.ult, cap.l.riv.ult], bar:[o.barras.yo, o.barras.riv], av:o.aviso ? 1 : 0, ev:ev.length ? ev : undefined});
+  if(r.length > 6000) r.splice(0, r.length - 6000);
+}
+function capDescargar(){
+  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, auto:cap.auto, bordes:cap.bordes, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'registro-combate-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const rivalDe = k => cb.r.findIndex(r => r && claveNombre(espDe(r.id).n) === k);
+/* Aplica un hito de la partida al combate de la pantalla. */
+function capHito(e){
+  const ahora = Date.now();
+  if(e.e === 'inicio'){
+    foto(); cb = cbVacio(); guardarCb(); repintarCombate();
+    capTexto('Empieza un combate'); return;
+  }
+  if(e.e === 'fin'){ capTexto(e.gana === 'yo' ? 'Combate terminado: has ganado' : e.gana === 'riv' ? 'Combate terminado: has perdido' : 'Combate terminado'); repintarCombate(); return; }
+  if(e.e === 'ignorado'){ capTexto(`Leído «${(espDe(cap.partida.lados.riv.ids[e.k]) || {n:e.k}).n}», pero el rival ya tiene sus 3: no se añade`); return; }
+  if(e.e === 'nuevo'){
+    if(rivalDe(e.k) < 0){ cb.slot = e.i; ponerRival(e.id); }
+    capTexto(`Rival ${e.i + 1}: ${espDe(e.id).n}`); return;
+  }
+  if(e.e === 'entra' && e.lado === 'riv'){
+    const i = rivalDe(e.k);
+    if(i > -1 && i !== cb.slot){ cb.slot = i; cap.cambioT = ahora; guardarCb(); repintarCombate(); det = {k:'p', id:cb.r[i].id}; pintarDer(); }
     return;
   }
-  if(cb.r.some(Boolean) && (cb.r.every(Boolean) || hueco > 30000)){
-    foto(); cb = cbVacio();
-  } else if(cb.r[cb.slot]) cb.slot = cb.r.findIndex(r => !r);
-  ponerRival(m.id);
-  capTexto(`Rival ${cb.slot + 1}: ${espDe(m.id).n}`);
-}
-/* Tu Pokémon en juego: si es uno de tus tres, lo marca como «En juego» (y arranca el reloj de cambio). */
-function capMio(m, s, bolas){
-  const T = trio(), i = T.findIndex(p => claveNombre(p.n) === m.k);
-  if(i < 0){ capTexto(`Tu ${espDe(m.id).n} no está en tu equipo de ${liga().n}: cámbialo a la izquierda.`); return; }
-  const antes = s.bolas; if(bolas >= 1) s.bolas = bolas;
-  if(i === cb.act) return;
-  /* Si te queda una Poké Ball menos, el anterior ha caído: no hay reloj de cambio. */
-  const cayo = (antes != null && bolas >= 1 && bolas < antes) || cb.caido[cb.act] || cb.elegir;
-  if(cayo && !cb.caido[cb.act]){ cb.caido[cb.act] = 1; cb.vida[cb.act] = 0; cb.vMax[cb.act] = 0; }
-  if(cb.r.some(Boolean) && !cayo) cb.cambio = Date.now() + pe.timer * 1000;
-  cb.act = i; cb.elegir = 0; cap.cambioT = Date.now(); guardarCb(); repintarCombate();
+  if(e.e === 'entra' && e.lado === 'yo'){
+    const T = trio(), i = T.findIndex(p => claveNombre(p.n) === e.k);
+    if(i < 0){ capTexto(`Tu ${(espDe(e.id) || {n:e.k}).n} no está en tu equipo de ${liga().n}: cámbialo a la izquierda.`); return; }
+    if(i === cb.act) return;
+    /* Sacar otro tras caer el tuyo no gasta el cambio; cambiar con el tuyo vivo, sí (temporizador real). */
+    const cayo = cb.caido[cb.act] || cb.elegir;
+    if(cb.r.some(Boolean) && !cayo) cb.cambio = ahora + pe.timer * 1000;
+    cb.act = i; cb.elegir = 0; cap.cambioT = ahora; guardarCb(); repintarCombate(); return;
+  }
+  if(e.e === 'cae'){
+    /* Si faltan varias Poké Balls de golpe (empezaste a leer tarde), las de más no se sabe de quién son. */
+    if(!e.k) return;
+    foto();
+    if(e.lado === 'riv'){
+      const o = cb.r[rivalDe(e.k)];
+      if(o && !o.caido){ o.caido = 1; o.vida = 0; o.vMax = 0; }
+    } else {
+      const T = trio(), i = T.findIndex(p => claveNombre(p.n) === e.k);
+      if(i > -1 && !cb.caido[i]){ cb.caido[i] = 1; cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = ahora; }
+      /* Si el nuevo ya se había leído antes de confirmar la caída, ese cambio no gastó el temporizador. */
+      if(i > -1 && i !== cb.act && ahora - (cap.cambioT || 0) < 6000) cb.cambio = 0;
+      capTexto('Te han debilitado a ' + ((T[i] || {}).n || 'tu Pokémon'));
+    }
+    guardarCb(); repintarCombate(); return;
+  }
+  if(e.e === 'esc'){
+    const k = e.lado === 'yo' ? 'misEsc' : 'suEsc';
+    if(cb[k] !== e.n){ foto(); cb[k] = e.n; guardarCb(); repintarCombate(); }
+    return;
+  }
+  if(e.e === 'vida'){
+    if(e.lado === 'yo'){
+      const i = trio().findIndex(p => claveNombre(p.n) === e.k); if(i < 0 || cb.caido[i]) return;
+      cb.vida[i] = cb.vMax[i] = e.v; cb.vidaT = cb.vidaT || [0, 0, 0]; cb.vidaT[i] = ahora;
+    } else {
+      const o = cb.r[rivalDe(e.k)]; if(!o || o.caido) return;
+      o.vida = o.vMax = e.v; o.vidaT = ahora;
+    }
+    segC.sucio = true;
+  }
 }
 /* Arrastrar sobre la miniatura marca el recuadro elegido. */
 let capArr = null;
@@ -3765,7 +3850,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; capGuardarZonas(); pintarCap(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; capGuardarZonas(); pintarCap(); } else if(a === 'registro') capDescargar(); else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

@@ -3383,10 +3383,14 @@ const capRelleno = (r, g, b) => (g > 200 && r < 120 && b > 120 && b < 235) || (r
 const capNaranja = (r, g, b) => r > 190 && g > 100 && g < 200 && b < 70;
 const capMarco = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return (mx > 180 && mx - mn < 60) || capNaranja(r, g, b); };
 function capBarras(v){
-  const W = 360, H = Math.max(80, Math.round(W * v.videoHeight / v.videoWidth)), y0 = Math.round(H * 0.25), alto = Math.round(H * 0.47);
+  /* La barra va encima del Pokémon, así que su altura depende de lo grande que sea (Toxtricity la lleva muy arriba,
+     Mimikyu muy abajo): se busca en toda la franja entre los recuadros de arriba (acaban hacia el 10 %) y los botones
+     de los cargados (empiezan hacia el 85 %), sin suponer ninguna fila. */
+  const Y0 = 0.11, Y1 = 0.83;
+  const W = 360, H = Math.max(80, Math.round(W * v.videoHeight / v.videoWidth)), alto = Math.round(H * (Y1 - Y0));
   const c = cap.lienzoBar || (cap.lienzoBar = document.createElement('canvas')); c.width = W; c.height = alto;
   const g = c.getContext('2d', {willReadFrequently:true});
-  g.drawImage(v, 0, v.videoHeight * 0.25, v.videoWidth, v.videoHeight * 0.47, 0, 0, W, alto);
+  g.drawImage(v, 0, v.videoHeight * Y0, v.videoWidth, v.videoHeight * (Y1 - Y0), 0, 0, W, alto);
   const d = g.getImageData(0, 0, W, alto).data, filas = {yo:[], riv:[]};
   for(let y = 0; y < alto; y++){
     let x = 0;

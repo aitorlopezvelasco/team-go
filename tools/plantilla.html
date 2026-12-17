@@ -3031,9 +3031,11 @@ function capRecorte(v, z, lado){
   const g = c.getContext('2d', {willReadFrequently:true}); g.imageSmoothingQuality = 'high'; g.drawImage(v, sx, sy, sw, sh, 0, 0, cw, ch);
   const im = g.getImageData(0, 0, cw, ch), d = im.data, N = cw * ch;
   const lum = new Uint8Array(N), hist = new Uint32Array(256), rosa = new Uint16Array(cw), rojo = new Uint16Array(cw);
+  let claro = 0;
   for(let i = 0, p = 0; p < N; i += 4, p++){
     const r = d[i], gr = d[i+1], b = d[i+2], L = (r * 299 + gr * 587 + b * 114) / 1000 | 0;
     lum[p] = L; hist[L]++;
+    const mx = Math.max(r, gr, b); if(mx > 195 && mx - Math.min(r, gr, b) < 45) claro++;
     const x = p % cw;
     /* Poké Balls y escudos van en la fila de abajo del cuadro: lo de encima (los iconos redondos que el juego pone
        sobre los cuadros, uno de ellos rosa) no cuenta. */
@@ -3060,7 +3062,9 @@ function capRecorte(v, z, lado){
   const o = document.createElement('canvas'); o.width = cw; o.height = oh;
   o.getContext('2d').putImageData(im, 0, 0, 0, 0, cw, oh);
   const minA = Math.max(3, cw * 0.02);
-  return {c:o, firma, escudos:capGrupos(rosa, cw, minA), bolas:capGrupos(rojo, cw, minA)};
+  const escudos = capGrupos(rosa, cw, minA), bolas = capGrupos(rojo, cw, minA);
+  /* ¿Se ve el cuadro del juego? Fondo claro y al menos una Poké Ball o un escudo de color (con nubes no hay ni una ni otro). */
+  return {c:o, firma, escudos, bolas, visible:claro / N > 0.35 && bolas + escudos >= 1};
 }
 function capIgual(a, b){
   if(!a || !b) return false;
@@ -3329,8 +3333,8 @@ async function capTick(){
     const aviso = ahora - (cap.bannerT || 0) < 800;
     const bv = aviso ? {} : capBarras(v);
     const o = {t:ahora, barras:{yo:bv.yo == null ? null : bv.yo, riv:bv.riv == null ? null : bv.riv}, aviso};
-    for(const lado of ['riv', 'yo']) o[lado] = capObs(lado, cap.l[lado], rcs[lado], det[lado]);
-    if(det.riv && det.yo) cap.panelesT = ahora;
+    for(const lado of ['riv', 'yo']) o[lado] = capObs(lado, cap.l[lado], rcs[lado], rcs[lado].visible);
+    if(rcs.riv.visible && rcs.yo.visible) cap.panelesT = ahora;
     const ev = partidaPaso(cap.partida, o);
     capRegistro(o, ev);
     for(const e of ev) capHito(e);

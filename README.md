@@ -94,7 +94,7 @@ En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, 
 
 1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB; en Windows, `winget install Genymobile.scrcpy` y luego `scrcpy`).
 2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
-3. Las zonas que se leen son **fijas** (no se pueden mover ni cambian solas, en ninguna versión): relativas a la pantalla del móvil, ya sin bandas negras ni barra de título; tú `x .01, y .066, w .43, h .07`, el rival `x .56` igual, el centro `x .08, y .17, w .84, h .16`. Cubren los cuadros de arriba tanto en el Pixel 9 (≈ 6 % del alto) como en el Pixel 9a con scrcpy (≈ 9 %). «Ver recuadros» solo enseña dónde se lee.
+3. Las zonas que se leen son **fijas** (no se pueden mover ni cambian solas, en ninguna versión): relativas a la pantalla del móvil, ya sin bandas negras ni barra de título (la barra se quita por su color y, si no se reconoce, por la proporción de la pantalla: 1080 × 2424, lo que sobra arriba es barra); tú `x .01, y .066, w .43, h .07`, el rival `x .56` igual, el centro `x .08, y .17, w .84, h .16`. Cubren los cuadros de arriba tanto en el Pixel 9 (≈ 6 % del alto) como en el Pixel 9a con scrcpy (≈ 9 %). «Ver recuadros» solo enseña dónde se lee. Las Poké Balls y los escudos se cuentan solo en el 70 % de abajo de cada zona (encima hay iconos redondos del juego, uno rosa).
 
 Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Las Poké Balls (rojas = le quedan) y los escudos (hexágonos rosas) se cuentan por color.
 
@@ -105,7 +105,7 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 - **Caídas:** una Poké Ball menos (3 lecturas iguales) = ha caído el que estaba en juego cuando se vio. Las Poké Balls y los escudos solo bajan dentro de una partida: una lectura que sube es un error.
 - **Termina** cuando a uno no le quedan Poké Balls o cuando los recuadros desaparecen 8 s (la pantalla de «¡Has ganado!»): si a uno le quedaba 1 Poké Ball, ha caído su último. Si los recuadros vuelven con la misma partida, sigue donde estaba. La siguiente partida empieza con las 3 Poké Balls a los dos lados y los rivales desde cero.
 - **Tu Pokémon** pasa a «En juego» y arranca el reloj de cambio (salvo que el anterior haya caído).
-- «Descargar registro» guarda lo leído en cada lectura (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado en una partida real.
+- «Descargar registro» guarda lo leído en cada lectura (nombres, Poké Balls, escudos, barras e hitos) y una foto de la ventana compartida en ese momento, para ver qué ha fallado en una partida real.
 
 **Zona del centro** (verde en «Ver recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
 

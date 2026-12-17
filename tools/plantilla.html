@@ -3035,7 +3035,10 @@ function capRecorte(v, z, lado){
     const r = d[i], gr = d[i+1], b = d[i+2], L = (r * 299 + gr * 587 + b * 114) / 1000 | 0;
     lum[p] = L; hist[L]++;
     const x = p % cw;
-    if(r > 170 && b > 170 && gr < Math.min(r, b) - 25) rosa[x]++;
+    /* Poké Balls y escudos van en la fila de abajo del cuadro: lo de encima (los iconos redondos que el juego pone
+       sobre los cuadros, uno de ellos rosa) no cuenta. */
+    if(p < cw * ch * 0.3){}
+    else if(r > 170 && b > 170 && gr < Math.min(r, b) - 25) rosa[x]++;
     else if(r > 170 && gr < 110 && b < 110) rojo[x]++;
   }
   let suma = 0; for(let i = 0; i < 256; i++) suma += i * hist[i];
@@ -3067,7 +3070,7 @@ function capIgual(a, b){
 }
 function capMiniatura(v){
   const c = $('#capVer'); if(!c || !v.videoWidth) return;
-  const h = Math.min(540, Math.round(c.width * v.videoHeight / v.videoWidth)); if(c.height !== h) c.height = h;
+  const h = Math.round(c.width * v.videoHeight / v.videoWidth); if(c.height !== h) c.height = h;
   const g = c.getContext('2d');
   g.drawImage(v, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
@@ -3082,8 +3085,9 @@ function capMiniatura(v){
    salen bandas negras a los lados o arriba y abajo; y al compartir una ventana suele venir también la barra de
    título. Todo lo demás mide en proporción a la pantalla del móvil, así que primero se recorta: se quitan las
    filas y columnas casi todo negras de los bordes y, arriba, una franja lisa y gris (la barra de título). */
+const CAP_PROP = 2424 / 1080;
 function capBordes(v){
-  const VW = v.videoWidth, VH = v.videoHeight, k = 400 / Math.max(VW, VH);
+  const VW = v.videoWidth, VH = v.videoHeight, k = Math.min(1, 800 / Math.max(VW, VH));
   const W = Math.max(20, Math.round(VW * k)), H = Math.max(20, Math.round(VH * k));
   const c = cap.lienzoBorde || (cap.lienzoBorde = document.createElement('canvas')); c.width = W; c.height = H;
   const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, 0, 0, W, H);
@@ -3111,7 +3115,13 @@ function capBordes(v){
     let t = y0 + 3; while(t - y0 <= tope){ const f = lisa(t); if(f == null || Math.abs(f - f0) > 40) break; t++; }
     if(t - y0 <= tope) y0 = t;
   }
-  return {x:x0 / W * VW, y:y0 / H * VH, w:(x1 - x0) / W * VW, h:(y1 - y0) / H * VH};
+  /* Y por si la barra no se ha reconocido (o solo en parte): la pantalla del móvil mide siempre 1080 × 2424 (Pixel 9 y 9a).
+     Si lo que queda es más alto que eso, lo que sobra está arriba (barra de título) y se quita. */
+  const X = x0 / W * VW, Wd = (x1 - x0) / W * VW;
+  let Y = y0 / H * VH, Hd = (y1 - y0) / H * VH;
+  const sobra = Hd - Wd * CAP_PROP;
+  if(sobra > Hd * 0.006 && sobra < Hd * 0.12){ Y += sobra; Hd -= sobra; }
+  return {x:X, y:Y, w:Wd, h:Hd};
 }
 /* Devuelve un lienzo con solo la pantalla del móvil (con videoWidth/videoHeight, para usarlo como el vídeo). */
 function capPantalla(){
@@ -3352,7 +3362,11 @@ function capRegistro(o, ev){
   if(r.length > 6000) r.splice(0, r.length - 6000);
 }
 function capDescargar(){
-  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, bordes:cap.bordes, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
+  /* Con una foto de lo que se ve ahora mismo en la ventana compartida (tal cual, con barra de título y bordes), para ver qué ha fallado. */
+  let foto = null;
+  try{ const v = cap.vid; if(v && v.videoWidth){ const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0); foto = c.toDataURL('image/png'); } }catch(e){}
+  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, bordes:cap.bordes, foto, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'registro-combate-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }

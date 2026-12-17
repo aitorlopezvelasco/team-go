@@ -303,7 +303,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .cap-bot button{min-height:32px;border-radius:16px;border:1px solid var(--linea);background:var(--sup2);padding:0 12px;font-size:13px;font-weight:700}
 .cap-bot button[aria-pressed="true"]{border-color:var(--liga)}
 .cap-aj{display:flex;align-items:flex-start;gap:12px}
-#capVer{width:240px;border-radius:8px;background:#000;cursor:crosshair;touch-action:none;flex:none}
+#capVer{width:240px;border-radius:8px;background:#000;flex:none}
 .cap-txt{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}
 .cap-txt small{color:var(--tinta2)}
 .slots{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:6px}
@@ -2891,21 +2891,14 @@ const TESS_JS = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.
 const CAP_LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÁÉÍÓÚÑáéíóúñü♀♂.\'- ';
 const CAP_LADOS = {riv:'del rival (derecha)', yo:'tuyo (izquierda)', cen:'del centro (cargados del rival y anuncio del primero)'};
 const capLado = () => ({firma:null, res:null, cand:null, n:0, esc:null, escN:0, ult:''});
-const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, marca:'riv', idx:null,
-  /* Zonas por defecto, medidas en capturas reales (Pixel 9 y Pixel 9a con scrcpy) y relativas a la pantalla del móvil, sin
-     bordes ni barra de título. Según el móvil los cuadros de arriba salen entre el 6 % y el 9 % del alto: la zona cubre los dos. */
-  zonas:{riv:{x:.56, y:.066, w:.43, h:.07}, yo:{x:.01, y:.066, w:.43, h:.07}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, manual:{}, auto:{}, workers:{}, l:{riv:capLado(), yo:capLado()}, partida:partidaNueva(), reg:[]};
-try{
-  const g = JSON.parse(localStorage.getItem(LSCAP)) || {};
-  /* Las zonas guardadas antes de la versión 2 eran relativas a toda la ventana (con bordes negros y barra de título):
-     ya no valen, se vuelve a las automáticas. */
-  if(g.v === 2){
-    /* Solo las que marcaste a mano: las demás siguen las de por defecto de esta versión. */
-    cap.manual = g.manual || {};
-    for(const k of ['riv', 'yo', 'cen']) if(g[k] && cap.manual[k]) Object.assign(cap.zonas[k], g[k]);
-  }
-}catch(e){}
-const capGuardarZonas = () => { try{ localStorage.setItem(LSCAP, JSON.stringify(Object.assign({v:2, manual:cap.manual}, cap.zonas))); }catch(e){} };
+const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:false, visto:0, idx:null,
+  /* Zonas FIJAS (no cambian entre versiones ni se pueden mover): medidas en capturas reales (Pixel 9 y Pixel 9a con scrcpy)
+     y relativas a la pantalla del móvil, sin bordes ni barra de título. Los cuadros de arriba salen entre el 6 % y el 9 % del
+     alto según el móvil: la zona cubre los dos. */
+  zonas:{riv:{x:.56, y:.066, w:.43, h:.07}, yo:{x:.01, y:.066, w:.43, h:.07}, cen:{x:.08, y:.17, w:.84, h:.16}}, cen:{}, workers:{}, l:{riv:capLado(), yo:capLado()}, partida:partidaNueva(), reg:[]};
+/* Las zonas son fijas: no se pueden mover ni cambian solas. Se borra lo que guardaban las versiones anteriores. */
+Object.values(cap.zonas).forEach(Object.freeze); Object.freeze(cap.zonas);
+try{ localStorage.removeItem(LSCAP); }catch(e){}
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
 /* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
 const claveNombre = s => norm(String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
@@ -2956,15 +2949,13 @@ function capHTML(){
     <li>En el portátil, instala <a href="https://github.com/Genymobile/scrcpy/releases/latest" target="_blank" rel="noopener">scrcpy</a> (o <code>winget install Genymobile.scrcpy</code>).</li>
     <li>Conecta el móvil por USB, acepta en el móvil «¿Permitir depuración USB?» y escribe <code>scrcpy</code> en una terminal: verás el móvil en una ventana. No la minimices.</li>
     <li>Pulsa aquí «Leer el combate del móvil», elige la ventana de scrcpy y <b>Compartir</b>.</li>
-    <li>Los cuadros blancos de arriba (el tuyo y el del rival) se buscan solos. Si alguno no cuadra, pulsa «Ajustar recuadros» y márcalo a mano.</li></ol>
+    <li>Se lee siempre en los mismos sitios: el cuadro de arriba a la izquierda (tú), el de la derecha (el rival) y el centro. Con «Ver recuadros» ves dónde.</li></ol>
     <p>Si el rival le ha puesto mote, no se puede reconocer: escríbelo a mano como siempre. Las formas regionales y los oscuros salen como la versión más jugada en la liga; corrige con el buscador o con <kbd>S</kbd>.</p></details>`;
   if(!cap.on) return `<div class="cap"><div class="fila"><button type="button" class="bs" data-cap="on">📱 Leer el combate del móvil</button>${cap.est ? `<small class="cap-est">${esc(cap.est)}</small>` : ''}</div>${ayuda}</div>`;
-  const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480" title="Arrastra para marcar el recuadro ${CAP_LADOS[cap.marca]}"></canvas>
-    <div class="cap-txt"><div class="mini" role="group" aria-label="Qué recuadro marcas al arrastrar">${Object.keys(CAP_LADOS).map(k => `<button type="button" data-cap="marca" data-l="${k}" aria-pressed="${cap.marca === k}">${{riv:'Marcar el del rival', yo:'Marcar el tuyo', cen:'Marcar el centro'}[k]}</button>`).join('')}</div>
-    <small>Los cuadros blancos de arriba se buscan solos (rival en amarillo, tú en azul; el centro, en verde, es donde sale el nombre del cargado del rival y el anuncio del primer Pokémon). Si alguno no cuadra, arrastra sobre la imagen un recuadro encima del cuadro ${CAP_LADOS[cap.marca]}.</small>
-    ${cap.manual.riv || cap.manual.yo ? '<div class="mini"><button type="button" data-cap="auto">Volver a buscarlos solos</button></div>' : ''}</div></div>` : '';
+  const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480"></canvas>
+    <div class="cap-txt"><small>Dónde se lee (siempre en el mismo sitio): tú en azul, el rival en amarillo y, en verde, el centro, donde sale el nombre del cargado y el anuncio del primer Pokémon.</small></div></div>` : '';
   return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
-    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ajustar recuadros</button><button type="button" data-cap="registro" title="Descarga lo leído en este rato (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado">Descargar registro</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
+    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ver recuadros</button><button type="button" data-cap="registro" title="Descarga lo leído en este rato (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado">Descargar registro</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
 }
 /* Poké Balls que le quedan a cada uno (las del recuadro del juego si se está leyendo; si no, por los KO marcados). */
 function bolasTb(lado){
@@ -3081,9 +3072,9 @@ function capMiniatura(v){
   g.drawImage(v, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, c.width, c.height);
   for(const [k, col] of [['riv', '#ffd23f'], ['yo', '#4fb3ff'], ['cen', '#5be37d']]){
-    const z = k === 'cen' ? cap.zonas.cen : capZona(k);
+    const z = cap.zonas[k];
     g.drawImage(v, z.x * v.videoWidth, z.y * v.videoHeight, z.w * v.videoWidth, z.h * v.videoHeight, z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
-    g.strokeStyle = col; g.lineWidth = k === cap.marca ? 2.5 : 1.5; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
+    g.strokeStyle = col; g.lineWidth = 2; g.strokeRect(z.x * c.width, z.y * c.height, z.w * c.width, z.h * c.height);
   }
 }
 /* ───── La pantalla del móvil dentro de la ventana compartida ─────
@@ -3135,57 +3126,6 @@ function capPantalla(){
   c.getContext('2d').drawImage(v, b.x, b.y, b.w, b.h, 0, 0, w, h);
   c.videoWidth = w; c.videoHeight = h; cap.marcoT = ahora;
   return c;
-}
-/* Busca solos los dos cuadros claros de arriba (tuyo a la izquierda, del rival a la derecha).
-   Mira el 30 % de arriba de la imagen reducida: filas donde más de la mitad de cada lado es gris claro
-   y poco saturado, sin que el centro también lo sea (eso sería la barra de título de la ventana). */
-function capDetectar(v){
-  const W = 240, H = Math.max(40, Math.round(W * v.videoHeight / v.videoWidth)), alto = Math.round(H * 0.3);
-  const c = cap.lienzoDet || (cap.lienzoDet = document.createElement('canvas')); c.width = W; c.height = alto;
-  const g = c.getContext('2d', {willReadFrequently:true}); g.drawImage(v, 0, 0, v.videoWidth, v.videoHeight * 0.3, 0, 0, W, alto);
-  const d = g.getImageData(0, 0, W, alto).data, claro = new Uint8Array(W * alto);
-  for(let i = 0, p = 0; p < claro.length; i += 4, p++){
-    const r = d[i], gr = d[i+1], b = d[i+2], mx = Math.max(r, gr, b), mn = Math.min(r, gr, b);
-    claro[p] = mx > 195 && mx - mn < 45 ? 1 : 0;
-  }
-  const frac = (y, x0, x1) => { let n = 0; for(let x = x0; x < x1; x++) n += claro[y * W + x]; return n / (x1 - x0); };
-  const cand = {};
-  for(const [lado, x0, x1] of [['yo', 0, W / 2 | 0], ['riv', W / 2 | 0, W]]){
-    /* Las filas con letras o iconos tienen menos gris claro: se admiten huecos de hasta 3 filas. */
-    let mejor = null, ini = -1, fin = -1;
-    for(let y = 0; y <= alto; y++){
-      const ok = y < alto && frac(y, x0, x1) > 0.3 && frac(y, W * 0.47 | 0, W * 0.53 | 0) < 0.6;
-      if(ok){ if(ini < 0) ini = y; fin = y; }
-      else if(ini >= 0 && (y - fin > 3 || y === alto)){
-        /* Solo vale algo con la forma y el sitio del cuadro (y 3–20 %, alto 2,5–9 %): las nubes claras del cielo
-           pegadas al cuadro dan franjas mucho más altas y se descartan. Si hay varias, la de más arriba. */
-        const h = fin - ini + 1;
-        if(ini > 1 && ini >= H * 0.03 && ini <= H * 0.2 && h >= Math.max(4, H * 0.025) && h <= H * 0.09 && !mejor) mejor = {y:ini, h};
-        ini = -1;
-      }
-    }
-    if(!mejor) continue;
-    let a = -1, b = -1;
-    for(let x = x0; x < x1; x++){
-      let n = 0; for(let y = mejor.y; y < mejor.y + mejor.h; y++) n += claro[y * W + x];
-      if(n / mejor.h > 0.5){ if(a < 0) a = x; b = x; }
-    }
-    if(a < 0 || b - a < W * 0.2) continue;
-    const mx = 0.02, my = 0.008, x = Math.max(0, a / W - mx);
-    const z = {x, y:Math.max(0, mejor.y / H - my), w:Math.min(1 - x, (b - a + 1) / W + 2 * mx), h:(mejor.h / H) + 2 * my};
-    if(z.h >= 0.03 && z.h <= 0.08 && z.w >= 0.3 && z.w <= 0.5) cand[lado] = z;
-  }
-  /* Con cielo de nubes claras el cuadro se confunde con ellas: se acepta si cae cerca de la zona por defecto,
-     o si salen los dos cuadros (el tuyo y el del rival) a la misma altura: según el móvil y la barra de estado
-     el juego los baja algo (en el Pixel 9a con scrcpy salen hacia el 10 % del alto, no al 6 %), y una nube no
-     da dos franjas iguales a los dos lados con el centro libre. */
-  const res = {}, {yo, riv} = cand;
-  const juntos = yo && riv && Math.abs(yo.y - riv.y) <= 0.012 && yo.y >= 0.02 && yo.y <= 0.16;
-  for(const lado of ['yo', 'riv']){
-    const z = cand[lado]; if(!z) continue;
-    if(juntos || Math.abs(z.y - cap.zonas[lado].y) <= 0.025) res[lado] = z;
-  }
-  return res;
 }
 /* ───── Barras de vida: flotan encima de cada Pokémon (la tuya a la izquierda, la del rival a la derecha) ─────
    Marco claro con el relleno verde turquesa (amarillo o rojo con poca vida), un trozo naranja con el daño
@@ -3249,8 +3189,8 @@ function capBarras(v){
   }
   return res;
 }
-/* Zona que se lee de cada lado: la marcada a mano si la hay; si no, la encontrada sola. */
-const capZona = lado => cap.manual[lado] ? cap.zonas[lado] : (cap.auto[lado] || cap.zonas[lado]);
+/* Zona que se lee de cada lado: siempre la fija. */
+const capZona = lado => cap.zonas[lado];
 /* ───── Zona del centro: nombre del cargado que te tira el rival y Pokémon que anuncia al empezar ─────
    Ese texto sale en blanco grande sobre el escenario: se queda solo con lo blanco y poco saturado. */
 function capRecorteCentro(v, z){
@@ -3367,9 +3307,6 @@ async function capTick(){
   cap.ocupado = true;
   try{
     const v = capPantalla(), ahora = Date.now();
-    const det = capDetectar(v);
-    for(const lado of ['riv', 'yo']) if(det[lado]){ const a = cap.auto[lado], z = det[lado];
-      if(!a || Math.abs(a.x - z.x) + Math.abs(a.y - z.y) + Math.abs(a.w - z.w) + Math.abs(a.h - z.h) > 0.02) cap.auto[lado] = z; }
     capMiniatura(v);
     const rcs = {};
     await Promise.all(['riv', 'yo'].map(async lado => {
@@ -3415,7 +3352,7 @@ function capRegistro(o, ev){
   if(r.length > 6000) r.splice(0, r.length - 6000);
 }
 function capDescargar(){
-  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, auto:cap.auto, bordes:cap.bordes, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
+  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, bordes:cap.bordes, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'registro-combate-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -3479,28 +3416,6 @@ function capHito(e){
     segC.sucio = true;
   }
 }
-/* Arrastrar sobre la miniatura marca el recuadro elegido. */
-let capArr = null;
-document.addEventListener('pointerdown', ev => {
-  if(ev.target.id !== 'capVer') return;
-  const r = ev.target.getBoundingClientRect();
-  capArr = {r, x0:(ev.clientX - r.left) / r.width, y0:(ev.clientY - r.top) / r.height};
-  ev.target.setPointerCapture(ev.pointerId); ev.preventDefault();
-});
-document.addEventListener('pointermove', ev => {
-  if(!capArr) return;
-  const {r, x0, y0} = capArr, cl = n => Math.max(0, Math.min(1, n));
-  const x1 = cl((ev.clientX - r.left) / r.width), y1 = cl((ev.clientY - r.top) / r.height);
-  if(Math.abs(x1 - x0) < .03 || Math.abs(y1 - y0) < .01) return;
-  cap.manual[cap.marca] = true;
-  cap.zonas[cap.marca] = {x:Math.min(x0, x1), y:Math.min(y0, y1), w:Math.abs(x1 - x0), h:Math.abs(y1 - y0)};
-  if(cap.vid) capMiniatura(capPantalla());
-});
-document.addEventListener('pointerup', () => {
-  if(!capArr) return; capArr = null; (cap.l[cap.marca] || cap.cen).firma = null;
-  capGuardarZonas();
-});
-
 /* ───────── Ficha de detalle (columna derecha) ───────── */
 let det = null;
 function detalleHTML(){
@@ -3896,7 +3811,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'marca'){ cap.marca = cp.dataset.l; pintarCap(); } else if(a === 'auto'){ cap.manual = {}; capGuardarZonas(); pintarCap(); } else if(a === 'registro') capDescargar(); else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'registro') capDescargar(); else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

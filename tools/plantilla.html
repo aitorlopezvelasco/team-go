@@ -3495,10 +3495,12 @@ async function capTickCentro(){
   try{
     const v = capPantalla();
     const rc = capRecorteCentro(v, cap.zonas.cen);
+    /* Sin apenas blanco no hay texto: no se gasta el lector. Una franja gris sin letras blancas no es un aviso
+       (en partidas reales el fondo de algunos escenarios daba franja gris casi siempre y apagaba las barras). */
+    const hayTexto = rc.firma && rc.tinta >= 0.002 && rc.tinta <= 0.5;
     /* Mientras hay aviso en la franja gris (cargado o «¡Adelante!») no corren los rápidos. */
-    if(rc.firma) cap.bannerT = Date.now();
-    /* Sin apenas blanco no hay texto: no se gasta el lector. */
-    if(!rc.firma || rc.tinta < 0.002 || rc.tinta > 0.5){ s.cand = null; s.n = 0; s.firma = null; return; }
+    if(hayTexto) cap.bannerT = Date.now();
+    if(!hayTexto){ s.cand = null; s.n = 0; s.firma = null; return; }
     /* Si la franja no ha cambiado se reutiliza lo leído (cuenta como segunda lectura igual). */
     if(!capIgual(rc.firma, s.firma)){ s.firma = rc.firma; const {data} = await cap.workers.cen.recognize(rc.c); s.texto = (data.text || '').trim(); }
     const texto = s.texto;
@@ -3567,10 +3569,12 @@ async function capTick(){
       }
     }));
     const aviso = ahora - (cap.bannerT || 0) < 800;
-    const bv = aviso ? {} : capBarras(v);
+    /* Las barras se leen siempre: durante un cargado la única barra va centrada y capBarras ya la descarta. */
+    const bv = capBarras(v);
     const o = {t:ahora, barras:{yo:bv.yo == null ? null : bv.yo, riv:bv.riv == null ? null : bv.riv}, aviso};
     for(const lado of ['riv', 'yo']) o[lado] = capObs(lado, cap.l[lado], rcs[lado], rcs[lado].visible);
     if(rcs.riv.visible && rcs.yo.visible) cap.panelesT = ahora;
+    capGuardaFoto(ahora, rcs.riv.visible || rcs.yo.visible);
     const ev = partidaPaso(cap.partida, o);
     capRegistro(o, ev);
     for(const e of ev) capHito(e);
@@ -3601,12 +3605,23 @@ function capRegistro(o, ev){
   r.push({t:o.t, yo:f(o.yo), riv:f(o.riv), txt:[cap.l.yo.ult, cap.l.riv.ult], bar:[o.barras.yo, o.barras.riv], av:o.aviso ? 1 : 0, ev:ev.length ? ev : undefined});
   if(r.length > 6000) r.splice(0, r.length - 6000);
 }
+/* Fotos de la partida para el registro: una cada 8 s mientras se ven los recuadros de arriba (las 20 últimas). */
+function capGuardaFoto(ahora, enCombate){
+  if(!enCombate || ahora - (cap.fotoT || 0) < 8000) return;
+  try{ const v = cap.vid; if(!v || !v.videoWidth) return;
+    const k = Math.min(1, 600 / v.videoWidth), c = cap.lienzoFoto || (cap.lienzoFoto = document.createElement('canvas'));
+    c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const f = cap.fotos || (cap.fotos = []); f.push({t:ahora, img:c.toDataURL('image/jpeg', 0.85)}); if(f.length > 20) f.shift();
+    cap.fotoT = ahora;
+  }catch(e){}
+}
 function capDescargar(){
   /* Con una foto de lo que se ve ahora mismo en la ventana compartida (tal cual, con barra de título y bordes), para ver qué ha fallado. */
   let foto = null;
   try{ const v = cap.vid; if(v && v.videoWidth){ const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d').drawImage(v, 0, 0); foto = c.toDataURL('image/png'); } }catch(e){}
-  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, bordes:cap.bordes, foto, partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
+  const b = new Blob([JSON.stringify({version:VERSION_APP, zonas:cap.zonas, bordes:cap.bordes, foto, fotos:cap.fotos || [], partida:cap.partida, lecturas:cap.reg || []})], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'registro-combate-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }

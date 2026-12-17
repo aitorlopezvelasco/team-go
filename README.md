@@ -13,6 +13,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `tools/test-consejo.js` | Prueba el consejero «Qué hacer ahora» del modo combate con situaciones típicas. | No |
 | `tools/test-partida.js` | Prueba la partida leída del móvil (inicio, rivales, caídas, escudos, vida y fin) con secuencias de lecturas. | No |
+| `tools/test-tope.js` | Prueba el tope de PC por liga: un Pokémon cuyo nivel ya pasa del tope no cuenta como «lo tengo» (no se puede bajar de nivel). | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
 | `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
@@ -227,7 +228,7 @@ GitHub desactiva las tareas programadas de un repositorio público tras 60 días
 
 Si usas la herramienta `pogo-scan`, su botón «Exportar para la web team-go» genera `mis_pokemon.json` con cada ejemplar que tienes (IV, nivel y puesto en Super, Ultra y Master). En la app: **Sincronizar → Importar archivo** y elige ese archivo.
 
-- Marca «Tengo» en todas las ligas donde esté cada especie.
+- Marca «Tengo» en todas las ligas donde esté cada especie **y algún ejemplar tuyo quepa en el tope de PC**. En el juego no se puede bajar de nivel: un Annihilape a nivel 43 sirve para la Master, pero no para la Copa Festiva (1500 PC) ni para la Ultra. En esas ligas sale «⛔ No cabe en 1500 PC», no cuenta como tuyo para el equipo, el combate ni «Qué buscar», y «Mi plan» lo pone en «Buscar». Si tienes otro que aún no está escaneado, pulsa ✓ igualmente y cuenta.
 - Cada Pokémon del Top 40 muestra tu mejor ejemplar: puesto entre las 4096 combinaciones de IV, IV y % del máximo.
 - El simulador de combate usa los IV reales de tu mejor ejemplar en vez de los IV por defecto de PvPoke.
 

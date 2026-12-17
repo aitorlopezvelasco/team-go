@@ -138,6 +138,7 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .pk .mov b{font-weight:700}
 .pk .nt{margin-top:2px;font-size:12px;line-height:1.3;color:var(--tinta2)}
 .pk .mej{margin-top:3px;font-size:12px;font-weight:600;color:var(--tinta)}
+.pk .mej.fuera{color:#c62f3a}
 .pl-ok,.pl-sub,.pl-evo,.pl-bus{display:inline-block;padding:1px 8px;border-radius:99px;font-weight:700;font-size:12px;color:#fff}
 .pl-ok{background:#2e8b57}.pl-sub{background:#c77d00}.pl-evo{background:#3a6fd8}.pl-bus{background:#8a4fbf}
 .carams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -1404,6 +1405,36 @@ function partidaPaso(P, o){
 }
 //</PARTIDA>
 
+//<TOPE>
+/* ¿Puede jugar este ejemplar en una liga con tope de PC? En el juego no se puede bajar de nivel: si su
+   nivel actual ya pasa del máximo que cabe bajo el tope (l[k].lv, que calcula pogo-scan), no sirve para
+   esa liga aunque PvPoke diga que a nivel 16 iría perfecto. Sin nivel se mira el PC escaneado, salvo que
+   sea imposible para la especie (lectura mala del OCR). Si no se sabe, se le da por bueno. */
+function cabeEnTope(s, k, tope){
+  if(!s || !tope || tope >= 10000 || k === 'master') return true;
+  const L = s.l && s.l[k], max = s.l && s.l.master && s.l.master.cp;
+  const pcFiable = s.pc > 0 && (!max || s.pc <= max * 1.05);
+  if(s.lv != null && L && Number.isFinite(L.lv) && L.lv < 50) return s.lv <= L.lv + 1e-6;
+  if(pcFiable) return s.pc <= tope;
+  return true;
+}
+/* Ejemplares escaneados de una especie repartidos en los que caben en la liga y los que no.
+   null si no hay ninguno escaneado (entonces mandan solo tus marcas). */
+function topeEspecie(lista, k, tope){
+  if(!lista || !lista.length) return null;
+  const ok = [], fuera = [];
+  for(const s of lista) (cabeEnTope(s, k, tope) ? ok : fuera).push(s);
+  return {ok, fuera};
+}
+/* ¿Cuenta como «lo tengo» en esa liga? marca: falsa = no; 1 = marcado (a mano o al importar);
+   2 = forzado a mano aunque los escaneados no quepan (p. ej. uno nuevo que aún no está escaneado). */
+function cuentaComoTengo(marca, est){
+  if(!marca) return false;
+  if(marca === 2 || !est) return true;
+  return est.ok.length > 0;
+}
+//</TOPE>
+
 //<QR>
 /* Generador de códigos QR mínimo: modo byte, corrección M, versiones 1–40, máscara elegida por penalización.
    Sigue la norma ISO/IEC 18004 (mismo esquema que la biblioteca de Nayuki, MIT). Devuelve un SVG. */
@@ -1580,23 +1611,34 @@ const liga = () => LIGAS.find(l => l.id === st.liga) || LIGAS[0];
 const pokes = () => (DATOS.ligas[st.liga] || []);
 const porId = id => pokes().find(p => p.id === id);
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
-const tengo = id => !!mis().t[id], quiero = id => !!mis().q[id];
+const tengo = id => cuentaComoTengo(mis().t[id], topeDe(id)), quiero = id => !!mis().q[id];
+const tengoEn = (Lid, id) => { const L = LIGAS.find(x => x.id === Lid), m = st.mis[Lid]; return !!L && !!m && cuentaComoTengo(m.t[id], topeDe(id, L)); };
 /* ───────── Mi colección real (pogo-scan): ejemplares con IV y puesto por liga ─────────
    COL.por[id] = [{u, iv:[atq,def,ps], pc, lv, l:{great|ultra|master:{r:puesto, p:% del máximo, lv, cp}}}]
    Se guarda aparte de las marcas (clave propia) para no inflar `st`, que se escribe en cada clic. */
 const LSC = 'teamgo.col';
 let COL = {por:{}, ts:0, n:0, evo:{}};
 try{ const c = JSON.parse(localStorage.getItem(LSC)); if(c && c.por) COL = c; }catch(e){}
-const capLiga = () => { const c = liga().cp; return c <= 1500 ? 'great' : c <= 2500 ? 'ultra' : 'master'; };
+const capDe = c => c <= 1500 ? 'great' : c <= 2500 ? 'ultra' : 'master';
+const capLiga = () => capDe(liga().cp);
+/* Tus ejemplares de esa especie que caben (o no) en el tope de PC de la liga (la elegida si no se dice). */
+const topeDe = (id, L) => { L = L || liga(); return topeEspecie(COL.por[id], capDe(L.cp), L.cp); };
 function mejorDe(id){
-  const L = COL.por[id]; if(!L || !L.length) return null;
+  const est = topeDe(id); if(!est || !est.ok.length) return null;
   const k = capLiga();
-  return L.reduce((m, x) => !m || x.l[k].r < m.l[k].r ? x : m, null);
+  return est.ok.reduce((m, x) => !m || x.l[k].r < m.l[k].r ? x : m, null);
 }
+const nivTxt = lv => String(lv).replace('.', ',');
 function badgeCol(id){
-  const m = mejorDe(id); if(!m) return '';
-  const x = m.l[capLiga()], n = COL.por[id].length;
-  return `<div class="mej" title="Tu mejor ejemplar en esta liga, de ${n}: puesto ${x.r} de 4096 por producto de estadísticas">🏅 puesto ${x.r} · IV ${m.iv.join('/')} · ${x.p}%${n > 1 ? ' · ' + n + ' ej.' : ''}</div>`;
+  const est = topeDe(id); if(!est) return '';
+  const tope = liga().cp;
+  if(!est.ok.length){
+    const f = est.fuera, n = f.length, x = f.reduce((a, b) => (b.pc || 0) < (a.pc || 0) ? b : a);
+    const dato = [x.lv != null ? 'nivel ' + nivTxt(x.lv) : '', x.pc ? x.pc + ' PC' : ''].filter(Boolean).join(', ');
+    return `<div class="mej fuera" title="En el juego no se puede bajar de nivel. Si consigues otro que quepa, pulsa ✓ para contarlo igualmente.">⛔ No cabe en ${tope} PC: ${n > 1 ? 'tus ' + n + ' ejemplares se pasan' : 'el tuyo se pasa'}${dato ? ' (' + dato + ')' : ''}</div>`;
+  }
+  const m = mejorDe(id), x = m.l[capLiga()], n = est.ok.length, nf = est.fuera.length;
+  return `<div class="mej" title="Tu mejor ejemplar en esta liga, de ${n} que caben en ${tope} PC: puesto ${x.r} de 4096 por producto de estadísticas">🏅 puesto ${x.r} · IV ${m.iv.join('/')} · ${x.p}%${n > 1 ? ' · ' + n + ' ej.' : ''}${nf ? ' · ' + nf + ' se pasa' + (nf > 1 ? 'n' : '') + ' de PC' : ''}</div>`;
 }
 async function importarColeccion(o){
   try{ await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]); }catch(e){}   /* sin el pokedex solo se conocen los ids del top 40 */
@@ -1621,7 +1663,10 @@ async function importarColeccion(o){
   for(const L of LIGAS){
     const P = DATOS.ligas[L.id]; if(!P) continue;
     const m = st.mis[L.id] = st.mis[L.id] || {t:{}, q:{}}; m.t = m.t || {};
-    for(const p of P) if(por[p.id] && !m.t[p.id]){ m.t[p.id] = 1; marcadas++; }
+    for(const p of P){
+      const est = topeEspecie(por[p.id], capDe(L.cp), L.cp);
+      if(est && est.ok.length && !m.t[p.id]){ m.t[p.id] = 1; marcadas++; }   /* si ninguno cabe en el tope de PC, no cuenta como tuyo */
+    }
   }
   memoS = {}; cacheM = {}; memoSim.clear();
   guardar(); pintar();
@@ -2178,7 +2223,12 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if(!b) return;
   const id = b.dataset.id, a = b.dataset.act, m = mis();
   if(a === 'dlg'){ abrirDlg(); return; }
-  if(a === 'tengo'){ m.t[id] ? delete m.t[id] : (m.t[id] = 1); }
+  if(a === 'tengo'){
+    const est = topeDe(id);
+    if(tengo(id)) delete m.t[id];
+    else if(est && !est.ok.length){ m.t[id] = 2; toast(`Contado como tuyo aunque los escaneados se pasan de ${liga().cp} PC.`); }
+    else m.t[id] = 1;
+  }
   else if(a === 'quiero'){ m.q[id] ? delete m.q[id] : (m.q[id] = 1); }
   else if(a === 'poner'){
     const sit = situacion();
@@ -3569,7 +3619,7 @@ function cazaHTML(){
   const m = new Map();
   for(const L of ligasCaza()){
     const P = DATOS.ligas[L.id] || [], mm = st.mis[L.id] || {t:{}, q:{}};
-    P.forEach((p, i) => { if(mm.t[p.id]) return; const x = m.get(p.id) || {p, ls:[], q:false, i:99}; x.ls.push({L, i}); x.q = x.q || !!mm.q[p.id]; x.i = Math.min(x.i, i); m.set(p.id, x); });
+    P.forEach((p, i) => { if(tengoEn(L.id, p.id)) return; const x = m.get(p.id) || {p, ls:[], q:false, i:99}; x.ls.push({L, i}); x.q = x.q || !!mm.q[p.id]; x.i = Math.min(x.i, i); m.set(p.id, x); });
   }
   const lst = [...m.values()].sort((a, b) => (b.q - a.q) || a.i - b.i).slice(0, 40);
   if(!lst.length) return '<div class="vacio">Ya tienes todos los del top 40 de estas ligas. 🎉</div>';
@@ -3686,17 +3736,22 @@ function polvoSubir(l0, l1){
 function planFila(p, cp){
   const e = EX.esp[p.id]; if(!e) return null;
   if(esOscuro(p.id)) return {p, k:'osc'};
-  const cad = cadena(p.id), mejores = [];
+  const cad = cadena(p.id), mejores = [], k = capDe(cp);
+  let pasados = 0;
   cad.forEach((id, paso) => {
     for(const s of (COL.por[id] || [])){
       const R = rangoDe(e, cp, s.iv); if(!R) continue;
+      /* No se puede bajar de nivel: si ya está por encima del nivel que cabe en el tope, no sirve
+         (al evolucionar conserva el nivel, así que se compara con el de la forma final). */
+      const pasa = cp < 10000 && (paso ? s.lv != null && R.x.lv < 50 && s.lv > R.x.lv + 1e-6 : !cabeEnTope(s, k, cp));
+      if(pasa){ pasados++; continue; }
       mejores.push({s, id, paso, R});
     }
   });
   mejores.sort((a, b) => a.R.r - b.R.r || a.paso - b.paso);
   const m = mejores[0], um = pe.umbralIV;
-  if(!m) return {p, k:'buscar', mejor:tablaIV(e, cp)[0]};
-  if(m.R.r > um) return {p, k:'buscar', mejor:tablaIV(e, cp)[0], mio:m};
+  if(!m) return {p, k:'buscar', mejor:tablaIV(e, cp)[0], pasados};
+  if(m.R.r > um) return {p, k:'buscar', mejor:tablaIV(e, cp)[0], mio:m, pasados};
   const lvObj = m.R.x.lv, lvAct = m.s.lv;
   if(m.paso === 0){
     const falta = lvAct != null && lvAct < lvObj - 1e-9;
@@ -3733,7 +3788,7 @@ function planHTML(){
       accion = `<span class="pl-evo">Evolucionar</span> <small>tu ${esc(nom(f.m.id))} ${f.m.s.iv.join('/')} → ${esc(p.n)}: puesto ${f.m.R.r}, nivel ${lv(f.lvObj)}</small>`;
       coste = `${f.cost == null ? '? caramelos' : f.cost + ' caramelos' + (falta ? ' <b>(faltan ' + falta + ')</b>' : ' ✓')}${f.items.length ? '<br><small>' + esc(f.items.join(', ')) + '</small>' : ''}<br><small>+ ${kfmt(f.polvo)} polvo</small>`;
     } else if(f.k === 'osc') accion = '<span class="pl-bus">Oscuro</span> <small>solo en Team GO Rocket</small>';
-    else accion = `<span class="pl-bus">Buscar</span> <small>${f.mio ? 'tu mejor es el puesto ' + f.mio.R.r + ' (' + f.mio.s.iv.join('/') + ')' : 'no tienes ninguno de su línea'} · ideal ${f.mejor.a}/${f.mejor.d}/${f.mejor.h}</small>`;
+    else accion = `<span class="pl-bus">Buscar</span> <small>${f.mio ? 'tu mejor es el puesto ' + f.mio.R.r + ' (' + f.mio.s.iv.join('/') + ')' : f.pasados ? (f.pasados > 1 ? 'los ' + f.pasados + ' tuyos de su línea se pasan' : 'el tuyo de su línea se pasa') + ' de ' + liga().cp + ' PC (no se puede bajar de nivel)' : 'no tienes ninguno de su línea'} · ideal ${f.mejor.a}/${f.mejor.d}/${f.mejor.h}</small>`;
     return `<tr><td>${x.i + 1}</td><td><b data-ficha="${esc(p.id)}">${esc(p.n)}</b></td><td>${accion}</td><td>${coste}</td></tr>`;
   };
   const raices = [...new Set(filas.filter(x => x.f.k === 'evolucionar').map(x => x.f.raiz))];

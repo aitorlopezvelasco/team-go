@@ -94,7 +94,7 @@ En el modo combate, el botón **📱 Leer el combate del móvil** rellena solo, 
 
 1. Duplica el móvil en el portátil con [scrcpy](https://github.com/Genymobile/scrcpy) (depuración USB activada en el móvil y cable USB; en Windows, `winget install Genymobile.scrcpy` y luego `scrcpy`).
 2. Pulsa el botón, elige la ventana de scrcpy y *Compartir*.
-3. Los dos cuadros blancos de arriba (tuyo a la izquierda, del rival a la derecha) se buscan solos en cada lectura: filas claras y poco saturadas en el 30 % de arriba, descartando la barra de título de la ventana. Si alguno no cuadra, «Ajustar recuadros» permite marcarlo a mano (se guarda en `teamgo.captura`) y «Volver a buscarlos solos» lo deshace.
+3. Las zonas que se leen son **fijas** (no se pueden mover ni cambian solas, en ninguna versión): relativas a la pantalla del móvil, ya sin bandas negras ni barra de título; tú `x .01, y .066, w .43, h .07`, el rival `x .56` igual, el centro `x .08, y .17, w .84, h .16`. Cubren los cuadros de arriba tanto en el Pixel 9 (≈ 6 % del alto) como en el Pixel 9a con scrcpy (≈ 9 %). «Ver recuadros» solo enseña dónde se lee.
 
 Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). El nombre se lee con [tesseract.js](https://github.com/naptha/tesseract.js) (OCR dentro del navegador, se descarga de jsDelivr la primera vez; la imagen no sale del ordenador) y se busca el más parecido en la Pokédex (el tuyo, primero entre tus tres). Las Poké Balls (rojas = le quedan) y los escudos (hexágonos rosas) se cuentan por color.
 
@@ -107,7 +107,7 @@ Cada 0,3 s se recortan los dos cuadros y se leen a la vez (un lector por lado). 
 - **Tu Pokémon** pasa a «En juego» y arranca el reloj de cambio (salvo que el anterior haya caído).
 - «Descargar registro» guarda lo leído en cada lectura (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado en una partida real.
 
-**Zona del centro** (verde en «Ajustar recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
+**Zona del centro** (verde en «Ver recuadros»): ahí sale en blanco grande el nombre del cargado que te tira el rival y, al empezar, el Pokémon con el que abre. Se lee con un tercer lector cada 0,25 s, solo cuando hay texto blanco nuevo:
 
 - Si coincide con un cargado del rival en juego (o de sus otras formas), se marca como visto, se le descuenta la energía y, si es de otra forma regional, se cambia a esa forma.
 - Si quien lo usa es uno de sus rivales ya vistos, se apunta a ese. Si es tuyo, cuenta como tu cargado.

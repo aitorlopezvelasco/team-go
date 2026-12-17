@@ -52,6 +52,25 @@ const casos = [
     o => o[0].k === 'tira' && /Puño Hielo/.test(o[0].t) && /disfraz/.test(o[0].d)],
   ['Su último Pokémon es Mimikyu sin escudos y con disfraz: no gana el primer cargado', s => { s.riv.vivos = 0; s.riv.esc = 0; s.riv.disfraz = true; return s; },
     o => o.some(x => /último/.test(x.t) && /disfraz/.test(x.d))],
+  /* Formas de combate (Cramorant, Aegislash, Minior, Morpeko). */
+  ['Su Cramorant con la bolsa llena: avisa del 15 % y de la bajada de defensa', s => { s.riv.n = 'Cramorant'; s.riv.forma = {tipo:'cramorant', bolsa:'arrokuda'}; s.yo.en = [60, 66]; return s; },
+    o => o.some(x => x.k === 'ojo' && /bolsa llena/.test(x.t) && /15 %/.test(x.d) && /defensa/.test(x.d)) && o.some(x => x.k === 'tira' && /Puño Hielo/.test(x.t))],
+  ['Su Cramorant con la bolsa llena y te queda un 10 %: caerías tú también', s => { s.riv.forma = {tipo:'cramorant', bolsa:'pikachu'}; s.yo.vida = 0.1; return s; },
+    o => o.some(x => /bolsa llena/.test(x.t) && /caerías tú también/.test(x.d) && /2 de ataque/.test(x.d))],
+  ['Su Cramorant sin bolsa: no avisa', s => { s.riv.forma = {tipo:'cramorant', bolsa:null}; return s; }, o => !o.some(x => /bolsa/.test(x.t))],
+  ['Tu Cramorant con la bolsa llena: aguanta su cargado (se lo devuelves)', s => { s.yo.forma = {tipo:'cramorant', bolsa:'arrokuda', llena:['Surf']}; s.riv.en = [44, 50]; s.riv.cs[0].ef = 1.6; s.riv.cs[0].d = 0.45; return s; },
+    o => o[0].k === 'aguanta' && /bolsa se lo devuelve/.test(o[0].t)],
+  ['Tu Cramorant sin bolsa y con Surf: explica cómo llenarla', s => { s.yo.forma = {tipo:'cramorant', bolsa:null, llena:['Surf']}; return s; }, o => o.some(x => /Tu Surf llena la bolsa/.test(x.t) && /Arrokuda/.test(x.d))],
+  ['Su Aegislash en Escudo a punto de tirar y tú con energía: espera a que pase a Espada', s => { s.riv.n = 'Aegislash'; s.riv.forma = {tipo:'aegislash', espada:false, dEspada:{'Psíquico':0.9}}; s.riv.en = [44, 50]; s.yo.en = [60, 66]; return s; },
+    o => o.some(x => x.k === 'aguanta' && /Espera a su cargado/.test(x.t) && /90 %/.test(x.d)) && !o.some(x => x.k === 'tira')],
+  ['Su Aegislash en Escudo y su cargado lejos: solo informa', s => { s.riv.forma = {tipo:'aegislash', espada:false, dEspada:{'Psíquico':0.9}}; s.yo.en = [60, 66]; return s; },
+    o => o.some(x => /forma Escudo/.test(x.t)) && o.some(x => x.k === 'tira')],
+  ['Su Aegislash en Espada: avisa de que es frágil', s => { s.riv.forma = {tipo:'aegislash', espada:true}; return s; }, o => o.some(x => /forma Espada/.test(x.t))],
+  ['Tu Aegislash en Espada: avisa de tu defensa baja', s => { s.yo.forma = {tipo:'aegislash', espada:true}; return s; }, o => o.some(x => x.k === 'ojo' && /Estás en forma Espada/.test(x.t))],
+  ['Su Minior con coraza: avisa de lo que pegará sin ella', s => { s.riv.n = 'Minior'; s.riv.forma = {tipo:'minior', nucleo:false, dNucleo:{n:'Joya de Luz', d:0.62}}; return s; },
+    o => o.some(x => /tiene coraza/.test(x.t) && /Joya de Luz te quitaría ≈ 62 %/.test(x.d))],
+  ['Su Morpeko: la Rueda Aural cambia de tipo', s => { s.riv.n = 'Morpeko'; s.riv.forma = {tipo:'morpeko', rueda:{t:'Siniestro', d:0.2, otro:{t:'Eléctrico', d:0.6}}}; return s; },
+    o => o.some(x => /Rueda Aural ahora es de tipo Siniestro/.test(x.t) && /Eléctrico \(≈ 60 %\)/.test(x.d))],
 ];
 let ok = 0;
 for(const [n, prep, comp] of casos){

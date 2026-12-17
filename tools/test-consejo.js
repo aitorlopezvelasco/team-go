@@ -35,6 +35,23 @@ const casos = [
     o => o[0].k === 'noesc' && /Registeel/.test(o[0].d)],
   ['Último escudo reservado, pero este gana: sí escuda', s => { s.yo.esc = 1; s.riv.en = [44, 50]; s.yo.vida = 0.5; s.yo.valioso = true; s.guardaEsc = {para:'Registeel', d:'x'}; return s; },
     o => o[0].k === 'esc'],
+  /* Mimikyu: el disfraz absorbe el primer cargado que no se escude (después baja su defensa). */
+  ['Tu Mimikyu con el disfraz: su cargado letal no se escuda (lo absorbe el disfraz)', s => { s.yo.n = 'Mimikyu'; s.yo.disfraz = true; s.riv.en = [44, 50]; s.yo.vida = 0.5; return s; },
+    o => o[0].k === 'noesc' && /disfraz/.test(o[0].t) && !o.some(x => x.k === 'esc')],
+  ['Tu Mimikyu con el disfraz ya roto: vuelve a pedir escudo si te deja KO', s => { s.yo.n = 'Mimikyu'; s.yo.disfraz = false; s.riv.en = [44, 50]; s.yo.vida = 0.5; return s; },
+    o => o[0].k === 'esc'],
+  ['Tu Mimikyu con el disfraz: avisa de lo que te quitará después (defensa más baja)', s => { s.yo.disfraz = true; s.riv.en = [44, 50]; return s; },
+    o => o[0].k === 'noesc' && /Terremoto te quitaría ≈ 88 %/.test(o[0].d)],
+  ['Tu Mimikyu con el disfraz y su cargado aún lejos: no dice que lo escudes', s => { s.yo.disfraz = true; s.yo.vida = 0.4; return s; },
+    o => o[0].k === 'info' && /disfraz/.test(o[0].d) && !o.some(x => /escúdalo/.test(x.d))],
+  ['Su Mimikyu con el disfraz y sin escudos: rómpelo con el barato, no lo rematas', s => { s.riv.n = 'Mimikyu'; s.riv.disfraz = true; s.riv.esc = 0; s.riv.vida = 0.25; s.yo.en = [60, 66]; return s; },
+    o => o[0].k === 'tira' && /Puño Hielo para romperle el disfraz/.test(o[0].t) && !o.some(x => /le deja KO/.test(x.d))],
+  ['Su Mimikyu con el disfraz roto y sin escudos: ya se puede rematar', s => { s.riv.disfraz = false; s.riv.esc = 0; s.riv.vida = 0.25; s.yo.en = [42, 48]; return s; },
+    o => o[0].k === 'tira' && /Tira Puño Hielo ya/.test(o[0].t)],
+  ['Su Mimikyu con escudos y disfraz: tira el barato y lo explica', s => { s.riv.disfraz = true; s.yo.en = [60, 66]; return s; },
+    o => o[0].k === 'tira' && /Puño Hielo/.test(o[0].t) && /disfraz/.test(o[0].d)],
+  ['Su último Pokémon es Mimikyu sin escudos y con disfraz: no gana el primer cargado', s => { s.riv.vivos = 0; s.riv.esc = 0; s.riv.disfraz = true; return s; },
+    o => o.some(x => /último/.test(x.t) && /disfraz/.test(x.d))],
 ];
 let ok = 0;
 for(const [n, prep, comp] of casos){
@@ -80,6 +97,10 @@ const casosPlan = [
   ['Si el que te tumba ya ha caído, no hay aviso', p => { p.rivs[1].vivo = false; p.mios.forEach(m => m.golpes = m.golpes.filter(g => g.r !== 'Galvantula')); return p; },
     o => !o.lineas.some(x => /para el final/.test(x.t)) && !o.guardaEsc],
   ['Con el cambio bloqueado lo dice', p => { p.cambio = {listo:false, seg:30}; return p; }, o => o.lineas.some(x => /Cambio en 30 s/.test(x.t))],
+  ['Tu cierre es Mimikyu con el disfraz: no cae de un golpe, no hace falta reservarle escudo', p => { p.mios[2].n = 'Mimikyu'; p.mios[2].disfraz = true; return p; },
+    o => !o.lineas.some(x => /para el final/.test(x.t)) && !o.guardaEsc],
+  ['Tu cierre es Mimikyu con el disfraz roto: vuelve el aviso', p => { p.mios[2].n = 'Mimikyu'; p.mios[2].disfraz = false; return p; },
+    o => o.lineas.some(x => /No dejes a Mimikyu para el final/.test(x.t)) && o.guardaEsc],
   ['Escudos por detrás: no gastarlos en perdidos', p => { p.esc.yo = 1; return p; }, o => o.lineas.some(x => /vas por detrás/.test(x.t))],
 ];
 for(const [n, prep, comp] of casosPlan){

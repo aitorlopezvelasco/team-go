@@ -397,6 +397,7 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .tb-nom{flex:1;min-width:0;font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb-nom em{font:800 10.5px/1 var(--f-tit);font-style:normal;letter-spacing:.08em;text-transform:uppercase;background:var(--liga);color:var(--liga-tinta);border-radius:4px;padding:3px 4px 2px;vertical-align:middle}
 .tb-nom em.sg{background:var(--bien);color:#fff}
+.tb-nom em.dz{background:#6b4fa0;color:#fff} .tb-nom em.dz.roto{background:var(--sup2);color:var(--tinta2)}
 .tb-nom .vac{font-weight:600;color:var(--tinta2)}
 .tb-v{font:900 15px/1 var(--f-tit);text-transform:uppercase;white-space:nowrap} .tb-v.gana{color:var(--bien)} .tb-v.igual{color:var(--aviso)} .tb-v.pierde{color:var(--mal)}
 .tb-n kbd{font-size:10px}
@@ -1069,7 +1070,11 @@ const veredicto = r => r >= 550 ? 'gana' : r > 450 ? 'igual' : 'pierde';
    }
    yo.valioso = este Pokémon gana el enfrentamiento o es tu única respuesta a otro rival (merece escudo).
    riv.rapS = segundos que tarda su ataque rápido (para saber cuánto aguantas hasta poder cambiar).
+   yo.disfraz / riv.disfraz = es Mimikyu con el disfraz intacto: el primer cargado que le llegue SIN escudo no le quita vida
+   (se rompe el disfraz y desde entonces tiene un nivel menos de defensa). Si se escuda, el disfraz sigue intacto.
    Devuelve una lista de consejos {k, t, d} por prioridad: k = tira | esc | noesc | cambia | quedate | aguanta | ojo | info. */
+/* Pokémon con disfraz (Disguise en el juego): absorbe una vez por combate el primer cargado que no se escude. */
+const tieneDisfraz = id => /^mimikyu/.test(id || '');
 function consejo(s){
   const Y = s.yo, R = s.riv, out = [], P = x => Math.max(0, Math.round(x * 100)) + ' %';
   const ya = new Set();
@@ -1094,15 +1099,26 @@ function consejo(s){
   /* Cuánto aguantas aquí con sus rápidos (segundos), para saber si llegarás a poder cambiar. */
   const aguantoS = Y.vida / Math.max(0.001, (R.rapD || 0) / Math.max(0.5, R.rapS || 1));
 
+  /* 0. Su disfraz: el primer cargado sin escudo no le quita nada. Que lo rompa el barato, no el fuerte. */
+  if(R.disfraz && R.esc === 0 && misListos.length){
+    const b = misListos.slice().sort((a, b) => a.e - b.e)[0];
+    mete('tira', `Tira ${b.n} para romperle el disfraz`, `Su disfraz absorbe tu primer cargado sin quitarle vida (no le quedan escudos). Gasta ahí el barato (${b.e} E) y luego le quitas vida de verdad, con un nivel menos de defensa.`
+      + (b.listo ? '' : ' Tu energía es estimada: tíralo en cuanto se encienda.'));
+  }
   /* 1. Rematar: sin escudos y con un cargado que le deja KO. */
-  if(R.esc === 0){
+  if(R.esc === 0 && !R.disfraz){
     const ko = misListos.filter(c => c.d >= R.vida - 0.005).sort((a, b) => a.e - b.e)[0];
     if(ko) mete('tira', `Tira ${ko.n} ya`, `No le quedan escudos y le deja KO (le quitas ${P(ko.d)}, le queda ≈ ${P(R.vida)}).`
       + (ko.listo ? '' : ' Tu energía es estimada: tíralo en cuanto se encienda.'));
   }
 
   /* 2. Lo que te puede tirar ahora. */
-  if(peor){
+  if(peor && Y.disfraz){
+    /* Tu disfraz se come su primer cargado: escudarlo solo gasta un escudo y deja el disfraz para luego (es lo mismo). */
+    const otro = suyos.filter(c => c !== peor).sort((a, b) => b.d - a.d)[0], sig = otro && otro.d > peor.d ? otro : peor;
+    const tras = Math.min(1, sig.d * 1.25);
+    mete('noesc', `No escudes su ${peor.n}: tu disfraz lo absorbe`, `${peor.seguro ? 'Ya lo tiene' : 'Puede tenerlo ya' + seg}. Tu disfraz lo para sin quitarte vida (te quedas con ≈ ${P(Y.vida)}). Después tu defensa baja: su ${sig.n} te quitaría ≈ ${P(tras)}${tras >= Y.vida - 0.005 ? ', te dejaría KO' : ''}.`);
+  } else if(peor){
     const pre = peor.seguro ? `Su ${peor.n} ya está` : `Su ${peor.n} puede estar ya${seg}`;
     if(peor.letal){
       if(Y.esc > 0){
@@ -1135,7 +1151,8 @@ function consejo(s){
   } else {
     const prox = suyos.slice().sort((a, b) => a.faltan - b.faltan || a.e - b.e)[0];
     if(prox) mete('info', `Su ${prox.n} en ≈ ${prox.faltan} rápido${prox.faltan === 1 ? '' : 's'}`,
-      prox.letal ? (Y.esc > 0 ? (sacrificable || caesIgual ? `Te deja KO (te queda ≈ ${P(Y.vida)}), pero no merece la pena escudarlo: guarda el escudo.` : `Te deja KO (te queda ≈ ${P(Y.vida)}): escúdalo cuando llegue.`) : 'Te deja KO y no te quedan escudos: lanza lo tuyo antes o cambia.')
+      Y.disfraz ? `Tu disfraz lo absorberá sin quitarte vida: no hace falta escudarlo.`
+      : prox.letal ? (Y.esc > 0 ? (sacrificable || caesIgual ? `Te deja KO (te queda ≈ ${P(Y.vida)}), pero no merece la pena escudarlo: guarda el escudo.` : `Te deja KO (te queda ≈ ${P(Y.vida)}): escúdalo cuando llegue.`) : 'Te deja KO y no te quedan escudos: lanza lo tuyo antes o cambia.')
                  : `Te quitará ${P(prox.d)} (te quedaría ≈ ${P(Y.vida - prox.d)}).`);
   }
 
@@ -1159,14 +1176,15 @@ function consejo(s){
   if(!out.some(o => o.k === 'tira') && misListos.length){
     const barato = misListos.slice().sort((a, b) => a.e - b.e)[0], fuerte = misListos.slice().sort((a, b) => b.d - a.d)[0];
     const todosFuerte = mios.slice().sort((a, b) => b.d - a.d)[0];
-    if(R.esc > 0) mete('tira', `Tira ${barato.n}`, `Le quedan ${R.esc} escudo${R.esc === 1 ? '' : 's'}: fuérzalo con el barato${todosFuerte && todosFuerte !== barato ? ` y guarda ${todosFuerte.n}` : ''}.`);
+    if(R.esc > 0) mete('tira', `Tira ${barato.n}`, `Le quedan ${R.esc} escudo${R.esc === 1 ? '' : 's'}${R.disfraz ? ' y el disfraz (si no escuda, se come el golpe sin perder vida)' : ''}: fuérzalo con el barato${todosFuerte && todosFuerte !== barato ? ` y guarda ${todosFuerte.n}` : ''}.`);
     else if(todosFuerte && todosFuerte !== fuerte && !(peor && peor.letal))
       mete('info', `Guarda energía para ${todosFuerte.n}`, `Sin escudos suyos, ${todosFuerte.n} le quita ${P(todosFuerte.d)}; ${fuerte.n}, ${P(fuerte.d)}. Tira ${fuerte.n} solo si vas a caer antes.`);
     else mete('tira', `Tira ${fuerte.n}`, `No le quedan escudos: le quitas ${P(fuerte.d)} (le queda ≈ ${P(R.vida)}).`);
   }
 
   /* 5. Situación de escudos y de lo que le queda. */
-  if(R.vivos === 0) mete('info', 'Es su último Pokémon', R.esc === 0 ? 'Sin escudos: el primer cargado que le deje KO gana el combate.' : 'Si cae, ganas.');
+  if(R.vivos === 0) mete('info', 'Es su último Pokémon', R.esc === 0 ? (R.disfraz ? 'Sin escudos, pero con el disfraz: tu primer cargado no le quita nada; el segundo que le deje KO gana el combate.' : 'Sin escudos: el primer cargado que le deje KO gana el combate.') : 'Si cae, ganas.');
+  if(Y.disfraz && !peor && R.esc > 0 && Y.esc > 0) mete('info', 'Tienes el disfraz intacto', 'Cuenta como un escudo más: su primer cargado sin escudar no te quita vida.');
   /* Primero lo que hay que hacer; los avisos, detrás (sin cambiar el orden dentro de cada grupo). */
   return out.filter(o => o.k !== 'info').concat(out.filter(o => o.k === 'info'));
 }
@@ -1196,7 +1214,7 @@ function vidaNueva(o, v, fuente, t){
 
 /* Estrategia del combate entero, con todo lo que se ha visto. JavaScript puro (tools/test-consejo.js la prueba).
    p = {
-     mios: [{n, vida, vivo, act, orden, v, guarda, golpes:[{r, m, d, ef}]}]
+     mios: [{n, vida, vivo, act, orden, v, guarda, disfraz, golpes:[{r, m, d, ef}]}]   disfraz = Mimikyu con el disfraz intacto
            v = resultado contra el rival en juego (0–1000); guarda = rival al que solo gana él;
            golpes = por cada rival vivo que se ha visto, su cargado más fuerte contra él (d = fracción de vida llena).
      rivs: [{n, vivo, act, vida}], sinVer: rivales que aún no ha enseñado,
@@ -1207,7 +1225,8 @@ function plan(p){
   const P = x => Math.max(0, Math.round(x * 100)) + ' %', out = [];
   const vivos = p.mios.filter(x => x.vivo), banca = vivos.filter(x => !x.act);
   /* ¿Le deja KO de un golpe algún rival vivo con la vida que tiene ahora? */
-  const fragil = x => x.golpes.filter(g => g.d >= x.vida - 0.005).sort((a, b) => b.d - a.d)[0] || null;
+  /* Con el disfraz intacto, el primer cargado no le quita vida: no cae de un golpe. */
+  const fragil = x => x.disfraz ? null : x.golpes.filter(g => g.d >= x.vida - 0.005).sort((a, b) => b.d - a.d)[0] || null;
   const txtF = (x, f) => `${f.r} le deja KO de un golpe con ${f.m} (${P(f.d / Math.max(x.vida, 0.01))} de su vida${f.ef > 1 ? ', súper eficaz' : ''})`;
   let siguiente = null, guardaEsc = null;
 
@@ -2377,7 +2396,7 @@ function sugHTML(lista, attr){
    miT/miRef/miEn0: tiempo en el campo y energía estimada de los tuyos; pend: cargados esperando a ver si se escudan. */
 /* vMax: la vida más baja confirmada de cada uno (la vida solo baja: ver vidaNueva); elegir: momento en que te han
    debilitado al que estaba en juego y tienes que sacar otro (0 = no). */
-const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0});
+const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0, roto:[0,0,0]});
 let cb = cbVacio();
 try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
 function normCb(){
@@ -2432,14 +2451,16 @@ function ponerRival(id){
   const i = $('#cBus'); if(i){ i.value = ''; $('#cSug').innerHTML = ''; if(esEsc()) i.blur(); }
 }
 function trio(){ const s = situacion(); return (s.ev ? s.ev.orden : s.manual).filter(Boolean); }
-function luchMio(p){
+/* roto = Mimikyu ya ha perdido el disfraz en este combate: un nivel menos de defensa hasta el final. */
+const conDisfrazRoto = (L, id, roto) => { if(L && roto && tieneDisfraz(id)) L.def *= multBuff(-1); return L; };
+function luchMio(p, roto){
   const e = EX.esp[p.id], m = mejorDe(p.id);
-  return e ? luchador(e, liga().cp, p.f, p.c, MOVSX(), undefined, m ? [m.l[capLiga()].lv, ...m.iv] : null) : null;
+  return e ? conDisfrazRoto(luchador(e, liga().cp, p.f, p.c, MOVSX(), undefined, m ? [m.l[capLiga()].lv, ...m.iv] : null), p.id, roto) : null;
 }
-function luchRiv(r){ const e = r && EX.esp[r.id]; return e && r.f ? luchador(e, liga().cp, r.f, r.c, MOVSX()) : null; }
+function luchRiv(r){ const e = r && EX.esp[r.id]; return e && r.f ? conDisfrazRoto(luchador(e, liga().cp, r.f, r.c, MOVSX()), r.id, r.roto) : null; }
 const memoSim = new Map();
 function simM(A, B, eA, eB){
-  const k = [st.liga, DATOS.fecha, A.id, A.f.id, A.c.map(m => m.id), B.id, B.f.id, B.c.map(m => m.id), eA, eB].join('|');
+  const k = [st.liga, DATOS.fecha, A.id, A.f.id, A.c.map(m => m.id), B.id, B.f.id, B.c.map(m => m.id), eA, eB, Math.round(A.def), Math.round(B.def)].join('|');
   let v = memoSim.get(k);
   if(!v){ if(memoSim.size > 5000) memoSim.clear(); v = simular(A, B, eA, eB); memoSim.set(k, v); }
   return v;
@@ -2557,9 +2578,9 @@ function datosConsejo(vals, act, r, B){
   const vivos = vals.filter(x => !cb.caido[x.i]), otros = vivos.filter(x => x !== act);
   return {
     v:act.v, cambio:{listo:cb.cambio <= ahora, seg:Math.max(0, Math.ceil((cb.cambio - ahora) / 1000))},
-    yo:{n:act.p.n, vida:cb.vida[i], esc:cb.misEsc, en:cap.on ? energiaMiaR(i, A) : [0, 0],
+    yo:{n:act.p.n, vida:cb.vida[i], esc:cb.misEsc, disfraz:tieneDisfraz(act.p.id) && !cb.roto[i], en:cap.on ? energiaMiaR(i, A) : [0, 0],
       cs:A.c.map(m => ({n:m.n, e:m.e, d:danoGolpe(A, B, m) / B.hp})), rapD:danoGolpe(A, B, A.f) / B.hp, vivos:otros.length},
-    riv:{n:B.n, vida:r.vida, esc:cb.suEsc, en:energiaRivR(r, B), g:B.f.g, seguro:!r.tAct,
+    riv:{n:B.n, vida:r.vida, esc:cb.suEsc, disfraz:tieneDisfraz(r.id) && !r.roto, en:energiaRivR(r, B), g:B.f.g, seguro:!r.tAct,
       cs:B.c.map(m => ({n:m.n, e:m.e, d:danoGolpe(B, A, m) / A.hp, ef:mult(m.t, A.t)})), rapD:danoGolpe(B, A, B.f) / A.hp, vivos:rivalesVivos(r)},
     alt:otros.map(x => ({n:x.p.n, v:x.v, vida:cb.vida[x.i],
       aguanta:Object.fromEntries(B.c.map(m => [m.n, danoGolpe(B, x.A, m) / x.A.hp / Math.max(0.01, cb.vida[x.i])])), guarda:guardaDe(x, vivos, r)}))
@@ -2571,7 +2592,7 @@ function datosCombate(){
   const r = rivalAct(), T = trio(); reservaEsc = null;
   if(cb.act >= T.length) cb.act = 0;
   const e = r && EX.esp[r.id], B = r ? luchRiv(r) : null;
-  const vals = T.map((p, i) => ({p, i, A:luchMio(p)})).filter(x => x.A).map(x => {
+  const vals = T.map((p, i) => ({p, i, A:luchMio(p, cb.roto[i])})).filter(x => x.A).map(x => {
     if(!B) return Object.assign(x, {sims:null, pv:null, ahora:null, v:null});
     const sims = [0,1,2].map(s => simM(x.A, B, s, s).r), pv = pvpoke(x.p.id, r.id);
     return Object.assign(x, {sims, pv, ahora:simM(x.A, B, cb.misEsc, cb.suEsc).r, v:pv != null ? pv : sims[1]});
@@ -2597,7 +2618,7 @@ function datosPlan(vals, r, B){
     eligiendo:!!cb.elegir, sinVer:Math.max(0, 3 - rivs.length),
     rivs:rivs.map(x => ({n:espDe(x.o.id).n, vivo:!x.o.caido, act:x.o === r, vida:x.o.vida})),
     mios:vals.map(x => ({n:x.p.n, vida:cb.vida[x.i], vivo:!cb.caido[x.i], act:x.i === cb.act && !cb.elegir, orden:x.i, v:x.v,
-      guarda:r && B ? guardaDe(x, vivosM, r) : null,
+      guarda:r && B ? guardaDe(x, vivosM, r) : null, disfraz:tieneDisfraz(x.p.id) && !cb.roto[x.i],
       golpes:vivosR.map(y => { const g = y.B.c.map(m => ({m, d:danoGolpe(y.B, x.A, m) / x.A.hp, ef:mult(m.t, x.A.t)})).sort((a, b) => b.d - a.d)[0];
         return g && {r:y.B.n, m:g.m.n, d:g.d, ef:g.ef}; }).filter(Boolean)}))
   };
@@ -2631,6 +2652,14 @@ function barraVida(v, leida, caido){
   const c = v > 0.5 ? 'ok' : v > 0.2 ? 'med' : 'baja';
   return `<div class="hp ${c}"><i style="width:${Math.round(Math.max(0, Math.min(1, v)) * 100)}%"></i><span>${leida ? '' : '≈ '}${pct(v)}</span></div>`;
 }
+/* Mimikyu: su disfraz absorbe el primer cargado sin escudo. Se rompe solo al ver un cargado sin escudar; si no, a mano. */
+const badgeDisfraz = (id, roto) => tieneDisfraz(id) ? ` <em class="dz${roto ? ' roto' : ''}" title="${roto ? 'Ya ha perdido el disfraz: tiene menos defensa' : 'Su primer cargado sin escudo no le quita vida'}">${roto ? 'sin disfraz' : 'disfraz'}</em>` : '';
+function botonesDisfraz(r){
+  const p = trio()[cb.act], b = [];
+  if(p && !cb.caido[cb.act] && tieneDisfraz(p.id)) b.push(`<button type="button" data-cb="disfraz" data-l="yo" aria-pressed="${!!cb.roto[cb.act]}" title="Pulsa si el disfraz de tu ${esc(p.n)} ya se ha roto (o para deshacerlo)">Tu disfraz: ${cb.roto[cb.act] ? 'roto' : 'intacto'}</button>`);
+  if(r && !r.caido && tieneDisfraz(r.id)) b.push(`<button type="button" data-cb="disfraz" data-l="riv" aria-pressed="${!!r.roto}" title="Pulsa si el disfraz de su ${esc(espDe(r.id).n)} ya se ha roto (o para deshacerlo)">Su disfraz: ${r.roto ? 'roto' : 'intacto'}</button>`);
+  return b.length ? `<div class="mini" style="justify-content:center">${b.join('')}</div>` : '';
+}
 /* Tablero: tus tres y sus tres con la vida, quién está en juego, escudos y el reloj de cambio. Todo en un sitio. */
 function tableroHTML(D){
   const {r, vals, P} = D, ahora = Date.now(), queda = Math.max(0, Math.ceil((cb.cambio - ahora) / 1000));
@@ -2640,7 +2669,7 @@ function tableroHTML(D){
     const enJ = x.i === cb.act && !cb.elegir, cae = !!cb.caido[x.i], vd = x.v != null ? veredicto(x.v) : null;
     return `<div class="tb-f${enJ ? ' enj' : ''}${cae ? ' ko' : ''}${sig === x.p.n ? ' sig' : ''}">
       <button type="button" class="tb-n" data-cb="activo" data-i="${x.i}" aria-pressed="${enJ}" title="Pulsa si es el que tienes en juego">
-        <span class="tb-nom">${esc(x.p.n)}${enJ ? ' <em>en juego</em>' : ''}</span>
+        <span class="tb-nom">${esc(x.p.n)}${badgeDisfraz(x.p.id, cb.roto[x.i])}${enJ ? ' <em>en juego</em>' : ''}</span>
         ${vd && !cae ? `<span class="tb-v ${vd}">${TXT_V[vd]} ${x.v}</span>` : ''}</button>
       ${barraVida(cb.vida[x.i], vidaLeida('yo', x.i, ahora), cae)}
       <button type="button" class="tb-x" data-cb="caido" data-i="${x.i}" aria-pressed="${cae}" title="${cae ? 'Deshacer: no ha caído' : 'Marcar que ha caído'}">KO</button>
@@ -2650,7 +2679,7 @@ function tableroHTML(D){
     const o = cb.r[i], e = o && espDe(o.id), sel = cb.slot === i;
     return `<div class="tb-f${sel && o && !o.caido ? ' enj' : ''}${o && o.caido ? ' ko' : ''}">
       <button type="button" class="tb-n" data-cb="slot" data-i="${i}" aria-pressed="${sel}" title="Rival ${i + 1} (F${i + 1})">
-        <span class="tb-nom">${e ? esc(e.n) : `<span class="vac">Rival ${i + 1} · vacío</span>`}${sel && o && !o.caido ? ' <em>en juego</em>' : ''}</span><kbd>F${i + 1}</kbd></button>
+        <span class="tb-nom">${e ? esc(e.n) : `<span class="vac">Rival ${i + 1} · vacío</span>`}${sel && o && !o.caido ? ' <em>en juego</em>' : ''}${o ? badgeDisfraz(o.id, o.roto) : ''}</span><kbd>F${i + 1}</kbd></button>
       ${o ? barraVida(o.vida, vidaLeida('riv', o, ahora), o.caido) : '<div class="hp vacia"></div>'}
       ${o ? `<button type="button" class="tb-x" data-cb="caeR" data-i="${i}" aria-pressed="${!!o.caido}" title="${o.caido ? 'Deshacer: no ha caído' : 'Marcar que ha caído'}">KO</button>` : '<span></span>'}
     </div>`;
@@ -2665,6 +2694,7 @@ function tableroHTML(D){
       ${r && !r.caido ? `<div class="mini corr" title="Corrige la vida si la lectura no cuadra">
         <span>Tu vida:</span>${[1, .75, .5, .25].map(x => `<button type="button" data-cb="vida" data-v="${x}">${x * 100}</button>`).join('')}
         <span>Suya:</span>${[1, .75, .5, .25].map(x => `<button type="button" data-cb="suVida" data-v="${x}">${x * 100}</button>`).join('')}</div>` : ''}
+      ${botonesDisfraz(r)}
       ${desc ? `<small title="Lecturas de las barras con más vida de la que quedaba: imposibles, se ignoran">${desc} lectura${desc === 1 ? '' : 's'} imposible${desc === 1 ? '' : 's'} descartada${desc === 1 ? '' : 's'}</small>` : ''}
     </div>
     <div class="tb-lado"><h3>Rival ${bolasTb('riv')} <small>escudos</small> ${esc3('suEsc')}<button type="button" class="nuevo" data-cb="nuevo" title="Vacía los tres rivales para el siguiente combate (se puede deshacer con Z)"${cb.r.some(Boolean) ? '' : ' disabled'}>↺ Nuevo <kbd>N</kbd></button></h3>${suyos}</div>
@@ -2673,7 +2703,7 @@ function tableroHTML(D){
 /* Un cargado acaba de salir: en 6 s se mira si el que lo recibe ha gastado un escudo; si no, se le resta la vida. */
 function enVuelo(q, r, m){
   const p = trio()[cb.act]; if(!p || !r) return;
-  const A = luchMio(p), B = luchRiv(r); if(!A || !B) return;
+  const A = luchMio(p, cb.roto[cb.act]), B = luchRiv(r); if(!A || !B) return;
   const d = q === 'riv' ? danoGolpe(B, A, m) / A.hp : danoGolpe(A, B, m) / B.hp;
   cb.pend.push({q, i:cb.act, s:cb.slot, d, esc:q === 'riv' ? cb.misEsc : cb.suEsc, t:Date.now()});
 }
@@ -2683,6 +2713,9 @@ function resolverPend(ahora){
     const escAhora = p.q === 'riv' ? cb.misEsc : cb.suEsc;
     if(escAhora < p.esc){ cambio = true; return false; }
     if(ahora - p.t < 6000) return true;
+    /* Sin escudo contra un Mimikyu con disfraz: el disfraz se come el golpe (no quita vida) y se rompe. */
+    if(p.q === 'riv'){ const pp = trio()[p.i]; if(pp && tieneDisfraz(pp.id) && !cb.roto[p.i]){ cb.roto[p.i] = 1; cambio = true; return false; } }
+    else { const o = cb.r[p.s]; if(o && tieneDisfraz(o.id) && !o.roto){ o.roto = 1; cambio = true; return false; } }
     if(vidaLeida(p.q === 'riv' ? 'yo' : 'riv', p.q === 'riv' ? p.i : cb.r[p.s], ahora)) return false;
     if(p.q === 'riv') ponVida('yo', p.i, Math.max(0.01, cb.vida[p.i] - p.d), 'est');
     else { const o = cb.r[p.s]; if(o) ponVida('riv', o, Math.max(0.01, o.vida - p.d), 'est'); }
@@ -2695,8 +2728,8 @@ const vidaLeida = (lado, x, ahora) => lado === 'yo' ? ahora - ((cb.vidaT || [])[
 const enJuego = ahora => cap.on && ahora - (cap.panelesT || 0) < 1500 && ahora - (cap.bannerT || 0) > 1500;
 const memoLucha = {k:'', v:null};
 function luchaAct(p, r){
-  const k = [st.liga, p.id, p.f, p.c, r.id, r.f, r.c].join('|');
-  if(memoLucha.k !== k){ const A = luchMio(p), B = luchRiv(r); memoLucha.k = k; memoLucha.v = A && B ? {A, B} : null; }
+  const k = [st.liga, p.id, p.f, p.c, r.id, r.f, r.c, cb.roto[cb.act], r.roto].join('|');
+  if(memoLucha.k !== k){ const A = luchMio(p, cb.roto[cb.act]), B = luchRiv(r); memoLucha.k = k; memoLucha.v = A && B ? {A, B} : null; }
   return memoLucha.v;
 }
 const segC = {t:0, pint:0, sucio:false};
@@ -2721,8 +2754,9 @@ function seguir(){
 }
 setInterval(seguir, 250);
 /* ¿Escudo o aguanto? Para uno de sus cargados contra tu Pokémon en juego. */
-function decisionEscudo(c, caro, vida){
+function decisionEscudo(c, caro, vida, disfraz){
   const P = pct(c.p), v = vida == null ? 1 : vida, Q = pct(Math.max(0, v - c.p));
+  if(disfraz) return {k:'ok', t:'No escudes', d:`Tu disfraz lo absorbe sin quitarte vida (luego tu defensa baja: ${pct(Math.min(1, c.p * 1.25))}).`};
   if(reservaEsc && cb.misEsc === 1) return c.p >= v - 0.005 ? {k:'ko', t:'No escudes', d:`Te deja KO, pero tu último escudo es para ${reservaEsc}.`} : {k:'ok', t:'Aguanta', d:`Te quita ${P}; tu último escudo es para ${reservaEsc}.`};
   if(c.p >= v - 0.005) return cb.misEsc > 0 ? {k:'esc', t:'Escuda', d:`Te deja KO (${P}; te queda ≈ ${pct(v)}).`} : {k:'ko', t:'Te deja KO', d:'Sin escudos: cambia o tira tu cargado antes.'};
   if(cb.misEsc === 0) return {k:'ojo', t:`Te quita ${P}`, d:`Sin escudos. Te quedaría ≈ ${Q}.`};
@@ -2738,7 +2772,7 @@ function jugadaHTML(x, B, r, e){
   const caro = sus.slice().sort((a, b) => b.m.e - a.m.e)[0], barato = sus.slice().sort((a, b) => a.m.e - b.m.e)[0];
   const esCebo = c => c === barato && caro && caro !== barato && caro.m.e - barato.m.e >= 10;
   const ellos = sus.map(c => {
-    const v = decisionEscudo(c, esCebo(c) ? caro : null, vida);
+    const v = decisionEscudo(c, esCebo(c) ? caro : null, vida, tieneDisfraz(x.p.id) && !cb.roto[x.i]);
     return `<div class="amz ${v.k}${c.f === 0 ? ' ya' : ''}">
       <div class="amz-n">${nMovX(e, c.m.id)} ${chip(c.m.t)}</div>
       <div class="amz-c">${c.f === 0 ? '¡YA!' : c.fx === 0 ? '¿YA?' : `en ${c.f} rápido${c.f === 1 ? '' : 's'}`}</div>
@@ -2751,8 +2785,10 @@ function jugadaHTML(x, B, r, e){
     const cebo = mios.slice().sort((a, b) => a.m.e - b.m.e)[0], fuerte = mios.slice().sort((a, b) => b.p - a.p)[0];
     const remata = mios.filter(c => c.p >= 1).sort((a, b) => a.m.e - b.m.e)[0];
     let tira, porque;
-    if(cb.suEsc === 0){ tira = remata || fuerte; porque = remata ? 'Sin escudos: le deja KO.' : `Sin escudos: el que más daño hace (${pct(fuerte.p)}).`; }
-    else if(cebo !== fuerte){ tira = cebo; porque = `Le quedan ${cb.suEsc} escudo${cb.suEsc === 1 ? '' : 's'}: fuérzalos con el barato y guarda ${fuerte.m.n}.`; }
+    const disR = tieneDisfraz(r.id) && !r.roto;
+    if(cb.suEsc === 0 && disR){ tira = cebo; porque = `Su disfraz absorbe tu primer cargado sin escudo: rómpelo con el barato${cebo !== fuerte ? ` y guarda ${fuerte.m.n}` : ''}.`; }
+    else if(cb.suEsc === 0){ tira = remata || fuerte; porque = remata ? 'Sin escudos: le deja KO.' : `Sin escudos: el que más daño hace (${pct(fuerte.p)}).`; }
+    else if(cebo !== fuerte){ tira = cebo; porque = `Le quedan ${cb.suEsc} escudo${cb.suEsc === 1 ? '' : 's'}${disR ? ' y el disfraz' : ''}: fuérzalos con el barato y guarda ${fuerte.m.n}.`; }
     else { tira = cebo; porque = `Le quedan escudos: tíralo en cuanto lo tengas.`; }
     yo = `<div class="tuj-rec"><span>Tira</span><b>${nMovX(eA, tira.m.id)}</b> ${chip(tira.m.t)}<small>${esc(porque)}</small></div>
       ${mios.map(c => `<div class="tuj-m${c === tira ? ' sel' : ''}"><span>${nMovX(eA, c.m.id)} ${chip(c.m.t)}</span><small>${c.n} rápidos · ${c.m.e} E</small><b>${pct(c.p)}</b></div>`).join('')}`;
@@ -2847,6 +2883,12 @@ function accionCb(a, b){
   }
   if(a === 'cambio'){ cb.cambio = Date.now() + pe.timer * 1000; guardarCb(); repintarCombate(); return; }
   if(a === 'parar'){ cb.cambio = 0; guardarCb(); repintarCombate(); return; }
+  if(a === 'disfraz'){
+    foto();
+    if(b.dataset.l === 'yo') cb.roto[cb.act] = cb.roto[cb.act] ? 0 : 1;
+    else if(r) r.roto = r.roto ? 0 : 1;
+    guardarCb(); repintarCombate(); return;
+  }
   if(a === 'suEsc' || a === 'misEsc'){ foto(); cb[a] = +b.dataset.n; guardarCb(); repintarCombate(); return; }
   if(a === 'deshacer'){ deshacer(); return; }
   if(a === 'nuevo'){ nuevoCombate(); return; }

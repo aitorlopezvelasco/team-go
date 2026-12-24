@@ -753,7 +753,15 @@ function indiceGM(gm){
   for(const m of gm.moves) M[m.moveId] = m;
   return {P, M, fecha:(gm.timestamp||'').slice(0,10)};
 }
+/* Pokémon que el juego no deja elegir ahora en la Liga Combates GO (PvPoke los sigue puntuando). Se quitan de todas las ligas:
+   ni top 40, ni equipos propuestos, ni rivales. Cuando Niantic los devuelva, deja la lista vacía ([]).
+   Fuente: «GO Battle League Known Issues» del Centro de Ayuda, 23-12-2026: fallo visual al cambiar durante un cambio de forma. */
+const VETADOS = [
+  {re:/^mimikyu/, n:'Mimikyu'}, {re:/^cramorant/, n:'Cramorant'}, {re:/^morpeko/, n:'Morpeko'}, {re:/^minior/, n:'Minior'}
+];
+const vetado = id => VETADOS.some(v => v.re.test(id || ''));
 function convertirLiga(ranking, ix, cp, cuantos, movs){
+  ranking = ranking.filter(x => !vetado(x.speciesId));
   const out = [];
   const ref = o => { const p = ix.P[o.opponent]; return [o.opponent, p ? esNombre(p.speciesName) : o.opponent, o.rating]; };
   for(const x of ranking.slice(0, cuantos||40)){
@@ -779,7 +787,7 @@ function convertirLiga(ranking, ix, cp, cuantos, movs){
     const s = x.scores||[];
     out.push({id:x.speciesId, n:esNombre(x.speciesName), d:p.dex, t:p.types.filter(t=>t&&t!=='none'), sc:x.score,
       r:[s[0]||0, s[1]||0, s[2]||0], f:x.moveset[0], c:x.moveset.slice(1),
-      w:(x.matchups||[]).map(ref), l:(x.counters||[]).map(ref), fl, ev});
+      w:(x.matchups||[]).filter(o => !vetado(o.opponent)).map(ref), l:(x.counters||[]).filter(o => !vetado(o.opponent)).map(ref), fl, ev});
   }
   return out;
 }
@@ -861,13 +869,15 @@ function convertirPokedex(ix){
 /* Ranking completo de una liga: [id, puntuación, scores, moveset, uso de rápidos, uso de cargados, gana a, pierde con].
    El uso va en % del total de simulaciones de PvPoke. Se recorta a «tope» si el archivo saldría demasiado grande. */
 function convertirLigaCompleta(ranking, ix, L, tope){
+  ranking = ranking.filter(x => !vetado(x.speciesId));
   const pct = arr => { const tot = (arr||[]).reduce((s,x) => s + (x.uses||0), 0) || 1; return (arr||[]).map(x => [x.moveId, Math.round(1000*(x.uses||0)/tot)/10]).filter(x => x[1] > 0); };
   const p = [];
   for(const x of ranking.slice(0, tope || ranking.length)){
     if(!ix.P[x.speciesId]) continue;
+    const libres = l => (l||[]).filter(o => !vetado(o.opponent)).map(o => [o.opponent, o.rating]);
     p.push([x.speciesId, x.score, (x.scores||[]).map(v => Math.round(v*10)/10), x.moveset || [],
       pct(x.moves && x.moves.fastMoves), pct(x.moves && x.moves.chargedMoves),
-      (x.matchups||[]).map(o => [o.opponent, o.rating]), (x.counters||[]).map(o => [o.opponent, o.rating])]);
+      libres(x.matchups), libres(x.counters)]);
   }
   return {v:1, id:L.id, fecha:ix.fecha, cp:L.cp, total:ranking.length, p};
 }
@@ -1724,6 +1734,7 @@ const MV = id => DATOS.moves[id] || {n:id, en:id, t:'normal', p:0, e:50, g:0, tu
 const chip = t => `<span class="tp${TIPOS[t].o?' osc':''}" style="--tc:${TIPOS[t].c}">${TIPOS[t].n}</span>`;
 const chips = ts => `<span class="chips">${ts.map(chip).join('')}</span>`;
 const liga = () => LIGAS.find(l => l.id === st.liga) || LIGAS[0];
+const avisoVetados = () => VETADOS.length ? ` <b>Ahora no se pueden elegir</b> en ninguna liga: ${VETADOS.map(v => v.n).join(', ')} (veto temporal de Niantic por un fallo).` : '';
 const pokes = () => (DATOS.ligas[st.liga] || []);
 const porId = id => pokes().find(p => p.id === id);
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
@@ -1968,7 +1979,7 @@ function pasosHTML(v){
 /* ───────── Paso 1: liga ───────── */
 function vistaLiga(){
   const L = liga();
-  return `<p class="reglas"><b>${esc(L.n)}</b> · ${esc(L.es)}. ${esc(L.reglas)}</p>
+  return `<p class="reglas"><b>${esc(L.n)}</b> · ${esc(L.es)}. ${esc(L.reglas)}${avisoVetados()}</p>
   <a class="bp sig" href="#top">Ver el top 40 de ${esc(L.n)}</a>
   <p class="ley">Toca una liga para ver su top 40. Meta de PvPoke del ${esc(DATOS.fecha.split('-').reverse().join('/'))}${datosPropios ? ' (actualizado por ti)' : ''}. <span id="estGuard"></span>
   <button class="enl" type="button" data-act="dlg">Actualizar datos</button> · <button class="enl" type="button" data-e="sync">Sincronizar</button></p>`;
@@ -3515,7 +3526,7 @@ async function capLeeBotones(v, ahora){
   segC.sucio = true; capTexto(`Tus cargados de ${p.n}: ${ids.map(id => MVX(id).n).join(' y ')}`);
 }
 /* Con qué tres empezar: los de la última partida real si no has tocado el equipo de la app desde entonces. */
-function capEquipoReal(){ try{ const o = JSON.parse(localStorage.getItem(LSEQ)); return o && o.k === claveEq() ? o.ids : null; }catch(e){ return null; } }
+function capEquipoReal(){ try{ const o = JSON.parse(localStorage.getItem(LSEQ)); return o && o.k === claveEq() && !o.ids.some(vetado) ? o.ids : null; }catch(e){ return null; } }
 /* Sale uno tuyo que la app no tenía: entra en el hueco de uno que aún no ha salido. Devuelve su hueco o -1. */
 function capFichar(id){
   if(!pokeDe(id)) return -1;
@@ -4095,7 +4106,7 @@ function izqHTML(){
       : `<div class="vacio">Aún no has marcado ninguno. <a href="#top">Top 40</a></div>`}
     <div class="fila"><button class="bp" type="button" data-act="auto">${s.modo === 'parcial' ? 'Completar' : 'Proponer el mejor'}</button>${s.manual.length ? '<button class="bs" type="button" data-act="limpiar">Vaciar</button>' : ''}</div>
     <label class="conm" style="border:0;background:none;padding:0;margin-top:6px"><input type="checkbox" id="cQuiero"${st.inclQuiero ? ' checked' : ''}> Contar también los ★</label>
-    <p class="ley">${esc(liga().reglas)}</p>`;
+    <p class="ley">${esc(liga().reglas)}${avisoVetados()}</p>`;
 }
 function panelTab(t){
   if(t === 'combate') return panelCombate();

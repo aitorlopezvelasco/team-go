@@ -70,6 +70,10 @@ Entre **900 y 1099 px** (media pantalla, junto a otra ventana) se ven dos column
 
 En la cabecera se ve siempre la fecha del meta, de las alineaciones Rocket y del radar, con un punto verde, ámbar o rojo según su antigüedad.
 
+### Pokémon vetados temporalmente
+
+Si Niantic impide elegir un Pokémon en la Liga Combates GO, se apunta en `VETADOS` (en `tools/plantilla.html`, bloque del convertidor) y desaparece del top 40, de los equipos propuestos y de los rivales de todas las ligas. Cuando vuelva, se quita de la lista. La lista oficial está en «GO Battle League Known Issues», en el Centro de Ayuda de Pokémon GO.
+
 ### Modo combate
 
 Escribe el rival en cuanto lo veas en el móvil y pulsa <kbd>Enter</kbd> (búsqueda por prefijos, sin tildes, en castellano o inglés: «medi», «galv», «stun g»). Al momento ves:

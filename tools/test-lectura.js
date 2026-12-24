@@ -26,6 +26,10 @@ casos.push(
   ['Barras de vida: verde, amarilla y roja, cada una en su lado', () => { const r = S.lecBarras(pantalla(NOCHE).barra(40, 520, 0.8, VERDE).barra(340, 430, 0.4, AMARILLO)), s = S.lecBarras(pantalla(NOCHE).barra(340, 430, 0.15, SALMON));
     return cerca(r.yo, 0.8) && cerca(r.riv, 0.4) && cerca(s.riv, 0.15) && s.yo === null; }],
   ['Con el trozo naranja del golpe cuenta solo lo que queda', () => cerca(S.lecBarras(pantalla(NOCHE).barra(40, 520, 0.5, VERDE, 0.2)).yo, 0.5)],
+  ['Barra con el marco apagado y la parte vacía medio transparente (así parpadea en el juego)', () => { const im = pantalla(DIA);
+    im.caja(36, 516, 40 + LEC.BARRA + 4, 532, [110, 150, 195]).caja(40, 520, 40 + LEC.BARRA, 528, [70, 85, 110]).caja(40, 520, 40 + LEC.BARRA * 0.3, 528, AMARILLO); return cerca(S.lecBarras(im).yo, 0.3); }],
+  ['El color tiene que cuadrar con lo llena que está: un efecto amarillo no es una barra llena', () => S.lecBarras(pantalla(NOCHE).barra(340, 430, 1, AMARILLO)).riv === null],
+  ['Una Poké Ball oscura detrás de una roja es una animación por encima: esa lectura no vale', () => { const im = pantalla(NOCHE).panel('riv', 143, 3, 2); im.disco(LEC.BOLAS.riv[2], 143, 10, () => CAIDA); return S.lecPanel(im, 'riv') === null; }],
   ['Un botón: la energía según lo lleno que está', () => [0.25, 0.5, 0.75].every(v => { const b = S.lecBotones(pantalla(NOCHE).boton(270, v)); return b.n === 1 && cerca(b.f[0], v, 0.05); })],
   ['Un botón lleno', () => { const b = S.lecBotones(pantalla(NOCHE).boton(270, 1)); return b.n === 1 ? b.f[0] === 1 : b.c === 1 || b.c == null; }],
   ['Un botón vacío no es energía', () => { const b = S.lecBotones(pantalla([12, 25, 28]).boton(270, 0)); return b.n === 0 && !b.c; }],

@@ -119,6 +119,32 @@ const casos = [
     const a = corre(P, rep(4, () => L(['medicham', 2, 1], ['lanturn', 1, 0])));
     const b = corre(P, rep(4, () => L(['registeel', 3, 2], ['azumarill', 3, 2])));
     return !a.length && b.some(e => e.e === 'inicio') && P.rivs.join() === 'azumarill'; }],
+  ['Una animación tapa el recuadro (nombre ilegible y una Poké Ball menos): no cae nadie ni empieza otra partida', () => {
+    const P = partidaNueva(); corre(P, inicio());
+    const ev = corre(P, rep(6, () => L(['medicham', 3, 2], [null, 2, 2]))).concat(corre(P, rep(5, () => L(['medicham', 3, 2], ['swampert', 3, 2]))));
+    return !ev.length && P.lados.riv.bolas === 3; }],
+  ['Si aun así se dio por caído y la pantalla insiste en 3, vuelve con la vida que tenía', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    corre(P, rep(3, () => L(['medicham', 3, 2], ['swampert', 3, 2], {barras:{riv:0.6}}))); corre(P, rep(3, () => L(['medicham', 3, 2], ['swampert', 2, 2])));
+    const ev = corre(P, rep(6, () => L(['medicham', 3, 2], ['swampert', 3, 2])));
+    return ev.some(e => e.e === 'revive' && e.k === 'swampert' && e.v === 0.6) && !ev.some(e => e.e === 'inicio') && P.lados.riv.bolas === 3; }],
+  ['Vida: dos lecturas clavadas bastan, aunque entre medias no se vea la barra', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    const b = v => L(['medicham', 3, 2], ['swampert', 3, 2], {barras:{yo:v}});
+    const ev = corre(P, [b(0.8), b(null), b(null), b(0.8)]);
+    return ev.some(e => e.e === 'vida' && e.v === 0.8); }],
+  ['Vida: con los recuadros escondidos por «¡Viene un ataque!» se sigue leyendo', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    return corre(P, rep(3, () => L(null, null, {barras:{yo:0.3}}))).some(e => e.e === 'vida' && e.lado === 'yo' && e.v === 0.3); }],
+  ['Vida: las lecturas rápidas de en medio también cuentan', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    const o = L(['medicham', 3, 2], ['swampert', 3, 2]); o.barrasL = [200, 100, 0].map(d => ({t:o.t - d, yo:0.34, riv:null}));
+    return corre(P, [o]).some(e => e.e === 'vida' && e.v === 0.34); }],
+  ['Vida: una mala lectura baja no se queda para siempre si la barra insiste en más', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    const b = v => L(['medicham', 3, 2], ['swampert', 3, 2], {barras:{yo:v}});
+    corre(P, rep(3, () => b(0.2))); corre(P, rep(3, () => b(0.7))); const a = P.lados.yo.vida.medicham;
+    corre(P, rep(4, () => b(0.7))); return a === 0.2 && P.lados.yo.vida.medicham === 0.7; }],
   ['Empezar a leer a mitad de partida también vale (con las Poké Balls que haya)', () => {
     const P = partidaNueva(); const ev = corre(P, rep(4, () => L(['medicham', 2, 1], ['swampert', 1, 0])));
     return ev[0].e === 'inicio' && P.lados.riv.bolas === 1 && P.rivs.join() === 'swampert'; }],

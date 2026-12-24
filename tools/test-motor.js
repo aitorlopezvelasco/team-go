@@ -11,6 +11,9 @@ const casos = [
   ['Sin escudos suyos y un cargado que le deja KO listo: se tira', () => { const a = medi({e:45}), d = M([a], [swam({h:0.2})], {sr:0}).tiro[0]; return d.sig >= 0 && d.faltan === 0; }],
   ['Le queda un rápido de vida: no se gasta energía en rematarlo', () => { const d = M([medi({e:45}), azu()], [regi({h:0.01}), alta()], {sr:1}).tiro[0]; return d.sig === -1; }],
   ['Su cargado te deja KO, tienes escudo y es tu último Pokémon: escuda', () => { const e = M([medi({h:0.4})], [swam({e:45, h:0.6})], {sy:1}).escudo; return e.usa && e.det.some(x => x.ko); }],
+  ['Tu último Pokémon, un escudo, perdiendo, y uno de sus cargados te deja KO: escuda siempre (partida real, 24-12-2026)', () => {
+    const lop = P('lopunny', 'LOW_KICK', ['TRIPLE_AXEL', 'THUNDER_PUNCH'], {h:0.3, e:26}), oink = P('oinkologne_female', 'TACKLE', ['DIG', 'BODY_SLAM'], {h:0.6});
+    return [1, 2].every(sr => [45, 60].every(e => { const x = M([lop], [P('jellicent', 'HEX', ['SURF', 'SHADOW_BALL'], {h:0.68, e}), oink], {sy:1, sr, eMax:e + 10, cambio:false}).escudo; return x.usa && x.ultimo && x.ko && !x.duda; })); }],
   ['Con el disfraz intacto no hace falta escudar', () => { const e = M([mimi({dis:1, h:0.6}), azu()], [swam({e:45})], {sy:1}).escudo; return !e.usa && e.det.every(x => x.d === 0); }],
   ['Sin escudos no propone escudar', () => { const e = M([medi()], [swam({e:80})], {sy:0}).escudo; return !e.usa && e.si === null; }],
   ['Te queda un hilo de vida y otros dos detrás: el escudo se guarda', () => !M([medi({h:0.03}), azu(), regi()], [alta({e:60}), swam()], {sy:1}).escudo.usa],

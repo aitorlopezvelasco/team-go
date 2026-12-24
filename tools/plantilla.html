@@ -1170,7 +1170,7 @@ function plan(p){
    Un Pokémon del motor: {F:luchador, h:vida 0–1, e:energía, dis:1 si conserva el disfraz de Mimikyu, b:[mejora atq, mejora def]}.
    Estado: {yo:[…], riv:[…], iy, ir (quién está en juego), sy, sr (escudos)}.
    Valor de un final: 0 = pierdes por mucho, 0,5 = igualado, 1 = ganas por mucho. */
-const MOTOR = {P_FUERTE:0.6, PESO_CAMBIO_RIVAL:0.15, MARGEN_CAMBIO:0.06, DUDA:0.015, UMBRAL:0.1};
+const MOTOR = {P_FUERTE:0.6, PESO_CAMBIO_RIVAL:0.15, MARGEN_CAMBIO:0.06, DUDA:0.015, ULTIMO:0.02, UMBRAL:0.1};
 const mtMemo = new Map();
 /* Lo que A le hace a D con cada ataque, sin mejoras (se guarda: se repite miles de veces). */
 function mtTabla(A, D){
@@ -1308,7 +1308,10 @@ function motor(p){
       if(vs != null) si += vs * peso(x); no += vn * peso(x);
       det.push({n:x.n, d:a.dis ? 0 : d, ko:!a.dis && d >= a.h - 0.005, si:vs, no:vn, e:x.e});
     }
-    out.escudo = {usa:p.sy > 0 && si > no, si:p.sy ? si : null, no, ya, duda:p.sy > 0 && Math.abs(si - no) < MOTOR.DUDA, det};
+    /* Tu último Pokémon: ya no hay para quién guardar el escudo. Si algún cargado suyo te puede dejar KO, se escuda siempre
+       (caer con un escudo sin usar es perder), y si da lo mismo, también. Solo se guarda si aguantas y claramente compensa. */
+    const ultimo = !banca.length, ko = det.some(x => x.ko);
+    out.escudo = {usa:p.sy > 0 && !a.dis && (ultimo ? ko || si > no - MOTOR.ULTIMO : si > no), ultimo, ko, si:p.sy ? si : null, no, ya, duda:p.sy > 0 && !(ultimo && ko) && Math.abs(si - no) < MOTOR.DUDA, det};
   }
   return out;
 }
@@ -1339,7 +1342,8 @@ function lecPanel(im, lado){
     for(const x of LEC.BOLAS[lado]){
       const c = lecMedia(im, x, y, 4, -5, -1);
       if(c[0] > 150 && c[1] < 100 && c[2] < 100 && c[0] - c[1] > 90) bolas++;
-      else if(!(lecLum(c) < 118 && c[0] >= c[2] - 12 && Math.max(...c) - Math.min(...c) < 75)){ ok = false; break; }
+      /* Las gastadas van siempre a la izquierda: una oscura detrás de una roja es un efecto por encima, no una baja. */
+      else if(bolas || !(lecLum(c) < 118 && c[0] >= c[2] - 12 && Math.max(...c) - Math.min(...c) < 75)){ ok = false; break; }
     }
     if(!ok) continue;
     for(const x of LEC.ESC[lado]){
@@ -1356,9 +1360,13 @@ function lecPanel(im, lado){
 const lecRelleno = (r, g, b) => (g > 190 && r < 140 && b > 110 && b < 235 && g - r > 80) || (r > 205 && g > 200 && b < 175 && r - b > 60) || (r > 195 && g < 145 && b < 150 && r - g > 70);
 const lecNaranja = (r, g, b) => r > 185 && g > 95 && g < 205 && b < 95;
 const lecMarco = (r, g, b) => { const mx = Math.max(r, g, b), mn = Math.min(r, g, b); return (mx > 125 && mx - mn < 80) || lecNaranja(r, g, b); };
-/* Barras de vida: relleno pegado a su marco por la izquierda y marco otra vez a la distancia exacta por la derecha. */
+const lecMediana = l => l.sort((a, b) => a - b)[l.length >> 1];
+/* Barras de vida: un rectángulo de relleno y, a la distancia exacta por la derecha, el final de la barra. El marco no siempre
+   es blanco: parpadea entre blanco, naranja, gris y casi transparente, y la parte vacía deja ver lo que hay detrás. Por eso hay
+   dos formas de darla por buena: con el marco a los dos lados, o (sin marco) con la parte vacía oscura y lisa y un corte seco
+   justo donde acaba. En las dos, las filas tienen que formar un rectángulo: así no cuelan los efectos de los ataques. */
 function lecBarras(im){
-  const W = im.width, H = im.height, d = im.data, filas = [];
+  const W = im.width, H = im.height, d = im.data, grupos = [];
   for(let y = Math.round(H * 0.14); y < H * 0.83; y++){
     let x = 2;
     while(x < W - 100){
@@ -1366,26 +1374,51 @@ function lecBarras(im){
       if(!lecRelleno(d[k], d[k+1], d[k+2])){ x++; continue; }
       const ini = x; while(x < W && lecRelleno(d[k = (y * W + x) * 4], d[k+1], d[k+2])) x++;
       const finR = x;
-      if(finR - ini < 2 || finR - ini > LEC.BARRA + 8) continue;
-      let izq = -1; for(let q = 1; q <= 6 && ini - q >= 0; q++){ const j = (y * W + ini - q) * 4; if(lecMarco(d[j], d[j+1], d[j+2]) && !lecRelleno(d[j], d[j+1], d[j+2])){ izq = ini - q; break; } }
-      if(izq < 0) continue;
-      const fin = ini + LEC.BARRA; let der = -1;
-      for(let q = fin - 3; q <= fin + 7 && q < W; q++){ const j = (y * W + q) * 4; if(q >= finR && lecMarco(d[j], d[j+1], d[j+2])){ der = q; break; } }
-      if(der < 0) continue;
-      let malos = 0; for(let q = finR + 2; q < der - 3; q++){ const j = (y * W + q) * 4; if(!(lecNaranja(d[j], d[j+1], d[j+2]) || Math.max(d[j], d[j+1], d[j+2]) < 110)) malos++; }
-      if(malos > 6) continue;
-      filas.push({y, ini, v:Math.min(1, (finR - ini) / LEC.BARRA)});
+      if(finR - ini < 2 || finR - ini > LEC.BARRA + 8 || ini + LEC.BARRA - 3 >= W) continue;
+      const g = grupos.find(o => y - o[o.length-1].y <= 2 && Math.abs(o[0].ini - ini) <= 4 && Math.abs(o[o.length-1].finR - finR) <= 4);
+      if(g) g.push({y, ini, finR}); else grupos.push([{y, ini, finR}]);
     }
   }
-  const res = {}, grupos = [];
-  for(const f of filas){ const g = grupos.find(o => f.y - o[o.length-1].y <= 2 && Math.abs(o[0].ini - f.ini) <= 4); if(g) g.push(f); else grupos.push([f]); }
+  const res = {};
   for(const g of grupos){
-    if(g.length < 3 || g.length > 16) continue;
+    if(g.length < 4 || g.length > 13) continue;
     const cx = (g[0].ini + LEC.BARRA / 2) / W, lado = cx < 0.44 ? 'yo' : cx > 0.56 ? 'riv' : null;
-    if(!lado || (res[lado] && res[lado].n >= g.length)) continue;
-    const vs = g.map(o => o.v).sort((a, b) => a - b); res[lado] = {n:g.length, v:vs[vs.length >> 1], y:g[0].y};
+    if(!lado) continue;
+    /* Rectángulo: casi todas las filas empiezan y acaban en el mismo sitio (un efecto por encima puede comerse alguna). */
+    const ini = lecMediana(g.map(f => f.ini)), finR = lecMediana(g.map(f => f.finR)), v = Math.min(1, (finR - ini) / LEC.BARRA);
+    if(g.filter(f => Math.abs(f.ini - ini) <= 1 && Math.abs(f.finR - finR) <= 2).length < Math.max(4, g.length * 0.6)) continue;
+    /* El color dice por dónde va: verde por encima del 50 %, amarilla hasta el 20 % y roja por debajo. */
+    const c = lecMedia(im, (ini + finR) / 2, g[g.length >> 1].y, Math.max(0, (finR - ini) / 2 - 2), 0, 0), color = c[0] < 170 ? 2 : c[1] > 170 ? 1 : 0;
+    if(color === 2 ? v < 0.46 : color === 1 ? v < 0.16 || v > 0.54 : v > 0.24) continue;
+    const marco = g.filter(f => lecConMarco(im, f)).length, peso = marco >= 3 ? 100 + marco : lecSinMarco(im, g, ini, finR) ? g.length : 0;
+    if(!peso || (res[lado] && res[lado].peso >= peso)) continue;
+    res[lado] = {peso, v};
   }
   return {yo:res.yo ? res.yo.v : null, riv:res.riv ? res.riv.v : null};
+}
+/* Una fila con el relleno pegado a su marco por la izquierda y marco otra vez a la distancia exacta por la derecha. */
+function lecConMarco(im, {y, ini, finR}){
+  const W = im.width, d = im.data; let izq = -1, der = -1, malos = 0;
+  for(let q = 1; q <= 6 && ini - q >= 0; q++){ const j = (y * W + ini - q) * 4; if(lecMarco(d[j], d[j+1], d[j+2]) && !lecRelleno(d[j], d[j+1], d[j+2])){ izq = ini - q; break; } }
+  if(izq < 0) return false;
+  const fin = ini + LEC.BARRA;
+  for(let q = fin - 3; q <= fin + 7 && q < W; q++){ const j = (y * W + q) * 4; if(q >= finR && lecMarco(d[j], d[j+1], d[j+2])){ der = q; break; } }
+  if(der < 0) return false;
+  for(let q = finR + 2; q < der - 3; q++){ const j = (y * W + q) * 4; if(!(lecNaranja(d[j], d[j+1], d[j+2]) || Math.max(d[j], d[j+1], d[j+2]) < 110)) malos++; }
+  return malos <= 6;
+}
+/* Sin marco claro: la parte vacía, oscura (o naranja) en casi todo su ancho, y al final un corte vertical en todas las filas. */
+function lecSinMarco(im, g, ini, fin){
+  if(g.length < 5 || fin - ini < LEC.BARRA * 0.12) return false;   /* un trocito de color sin marco puede ser cualquier cosa */
+  const W = im.width, d = im.data, medio = g.slice(1, -1), col = q => { const s = [0, 0, 0]; if(q < 0 || q >= W) return s; for(const f of medio){ const j = (f.y * W + q) * 4; for(let c = 0; c < 3; c++) s[c] += d[j+c] / medio.length; } return s; };
+  const dif = (a, b) => Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]);
+  const hasta = ini + LEC.BARRA; let corte = 0;
+  for(let q = hasta - 3; q <= hasta + 7 && q + 2 < W; q++) corte = Math.max(corte, dif(col(q - 2), col(q + 2)));
+  if(corte < 60) return false;
+  let malos = 0, n = 0;
+  for(let q = fin + 4; q < hasta - 5; q++){ const c = col(q); n++; if(!(lecNaranja(...c) || (lecLum(c) < 128 && Math.max(...c) - Math.min(...c) < 90))) malos++; }
+  /* Casi llena no queda parte vacía que mirar: solo vale con el marco. */
+  return n >= 8 && malos <= n * 0.08;
 }
 /* Cuánto está lleno un botón de cargado: el círculo se llena de abajo arriba con el color del ataque, así que el borde es un
    salto seco de una fila a la siguiente. 0–1 (1 = listo) o null si no se entiende (dedo encima, animación…). */
@@ -1424,18 +1457,21 @@ function lecPregunta(im){
    y escudos. Eso es lo que manda; el aviso del centro solo sirve para los cargados.
    Cada lectura (o) = {t, yo:{k, id, exacto, bolas, esc} | null, riv:{…} | null, barras:{yo, riv}, aviso}
      k = nombre leído (clave) o null; bolas = Poké Balls rojas contadas (0–3) o null si no se ve el recuadro;
-     barras = vida leída de cada barra (0–1) o null; aviso = hay franja gris de cargado o «¡Adelante!».
+     barras = vida leída de cada barra (0–1) o null (o barrasL = todas las leídas desde la lectura anterior, [{t, yo, riv, aviso}]); aviso = hay franja gris de cargado o «¡Adelante!».
    partidaPaso(P, o) actualiza P y devuelve los hitos:
      {e:'inicio'} · {e:'fin', gana:'yo'|'riv'|null} · {e:'nuevo', lado:'riv', k, id, i} · {e:'entra', lado, k, id, i}
-     {e:'cae', lado, k, quedan} · {e:'esc', lado, n} · {e:'vida', lado, k, v} · {e:'ignorado', k}
+     {e:'cae', lado, k, quedan} · {e:'revive', lado, k, v} (no había caído: era una mala lectura) · {e:'esc', lado, n} · {e:'vida', lado, k, v} · {e:'ignorado', k}
    Fin: a uno no le quedan Poké Balls, o los recuadros desaparecen 8 s (pantalla de «¡Has ganado!»): si a uno le
    quedaba 1, ha caído su último (si a los dos, el que tenía menos vida en la barra). Si los recuadros vuelven con la
    misma partida (mismos rivales, Poké Balls que no suben), se sigue donde estaba: {e:'sigue'}.
    Reglas: en cada partida el rival tiene 3 Pokémon y nunca más; un nombre cuenta solo si se repite; las Poké Balls
    y los escudos solo bajan dentro de una partida (una lectura que sube es un error, salvo que empiece otra: las dos a 3);
-   la vida de cada Pokémon solo baja y se toma de varias lecturas que coinciden. */
-const PARTIDA = {REP_EXACTO:2, REP_APROX:3, REP_BOLAS:3, REP_ESC:2, SIN_PANELES:8000, TRAS_CAMBIO:1500, VIDA_N:3, VIDA_DISP:0.06};
-const ladoPartida = () => ({act:null, cand:null, n:0, bolas:null, bolC:null, bolN:0, bolAct:null, esc:null, escC:null, escN:0, cambioT:0, vida:{}, lect:[], ids:{}});
+   la vida de cada Pokémon solo baja y se toma de varias lecturas que coinciden.
+   Los efectos de los ataques tapan los recuadros a medias: si el nombre no se entiende, las Poké Balls y los escudos de esa
+   lectura no cuentan. Y si algo de lo dicho era un error (la pantalla insiste en más Poké Balls o más vida), se corrige. */
+const PARTIDA = {REP_EXACTO:2, REP_APROX:3, REP_BOLAS:3, REP_SIN_NOMBRE:14, REP_CORRIGE:5, REP_ESC:2, SIN_PANELES:8000, TRAS_CAMBIO:1500,
+  VIDA_N:3, VIDA_DISP:0.05, VIDA_IGUAL:0.015, VIDA_SALTO:0.25, VIDA_MEM:15000, SUBE_N:6, SUBE_MS:1200};
+const ladoPartida = () => ({act:null, cand:null, n:0, bolas:null, bolC:null, bolN:0, bolAct:null, sinN:0, esc:null, escC:null, escN:0, cambioT:0, vida:{}, lect:[], sube:[], caidos:[], actT:0, ids:{}});
 function partidaNueva(){ return {fase:'fuera', t0:0, visto:0, arr:0, otra:0, rivs:[], ign:null, lados:{yo:ladoPartida(), riv:ladoPartida()}, prev:null}; }
 function partidaPaso(P, o){
   const C = PARTIDA, ev = [], t = o.t;
@@ -1478,7 +1514,9 @@ function partidaPaso(P, o){
     }
     /* Otra partida sin haber visto el final: los dos vuelven a tener las 3 Poké Balls y antes no. */
     const L0 = P.lados;
-    if(ambos && o.yo.bolas === 3 && o.riv.bolas === 3 && (L0.yo.bolas < 3 || L0.riv.bolas < 3)){
+    /* Con los mismos Pokémon de antes no es otra partida: es que una Poké Ball se había leído mal (se corrige abajo). */
+    const mismos = ambos && P.rivs.includes(o.riv.k) && o.yo.k in L0.yo.ids;
+    if(ambos && !mismos && o.riv.k && o.yo.k && o.yo.bolas === 3 && o.riv.bolas === 3 && (L0.yo.bolas < 3 || L0.riv.bolas < 3)){
       if(++P.otra >= C.REP_BOLAS){ ev.push({e:'fin', gana:null, por:'otra partida'}); empezar(); }
     } else P.otra = 0;
   }
@@ -1499,13 +1537,21 @@ function partidaPaso(P, o){
         } else { L.act = k; L.cambioT = t; L.lect = []; ev.push({e:'entra', lado, k, id}); }
       }
     }
+    if(!x.k){ if(++L.sinN < C.REP_SIN_NOMBRE) continue; } else L.sinN = 0;
     /* Poké Balls: solo bajan. Cae el que estaba cuando se vio la primera lectura con una menos. */
     if(x.bolas === L.bolC) L.bolN++; else { L.bolC = x.bolas; L.bolN = 1; L.bolAct = L.act; }
     if(L.bolN === C.REP_BOLAS && L.bolas != null && x.bolas < L.bolas){
       for(let q = L.bolas - 1; q >= x.bolas; q--) ev.push({e:'cae', lado, k:q === L.bolas - 1 ? L.bolAct : null, quedan:q});
       L.bolas = x.bolas;
-      if(L.bolAct) L.vida[L.bolAct] = 0;
+      if(L.bolAct){ L.caidos.push({k:L.bolAct, v:L.vida[L.bolAct]}); L.vida[L.bolAct] = 0; }
       if(x.bolas === 0){ cerrar(lado === 'yo' ? 'riv' : 'yo', 'sin Poké Balls'); return ev; }
+    }
+    /* Insiste en que hay más: el que dimos por caído seguía vivo. */
+    if(L.bolN === C.REP_CORRIGE && x.k && L.bolas != null && x.bolas > L.bolas){
+      for(let q = L.bolas; q < x.bolas; q++){ const c = L.caidos.pop(); if(!c) continue;
+        if(c.v == null) delete L.vida[c.k]; else L.vida[c.k] = c.v;
+        ev.push({e:'revive', lado, k:c.k, v:c.v == null ? 1 : c.v}); }
+      L.bolas = x.bolas;
     }
     /* Escudos: 0, 1 o 2, solo bajan. */
     if(x.esc != null && x.esc >= 0 && x.esc <= 2){
@@ -1513,19 +1559,32 @@ function partidaPaso(P, o){
       if(L.escN === C.REP_ESC && (L.esc == null || x.esc < L.esc)){ L.esc = x.esc; ev.push({e:'esc', lado, n:x.esc}); }
     }
   }
-  /* Vida: la barra es del Pokémon que pone el recuadro en esta misma lectura, sin aviso en el centro y no justo
-     después de entrar. Hacen falta varias lecturas seguidas que coincidan; si sale más alta, se ignora. */
+  /* Vida: la barra es del Pokémon que pone el recuadro, sin aviso en el centro y no justo después de entrar. Mientras el juego
+     esconde los recuadros («¡Viene un ataque!») nadie puede cambiar: sigue siendo del mismo. Vale con dos lecturas clavadas o
+     tres parecidas, aunque entre medias haya ratos sin ver la barra; una bajada grande necesita las tres. */
+  const lecturas = o.barrasL || [Object.assign({t, aviso:o.aviso}, o.barras)];
   for(const lado of ['yo', 'riv']){
-    const L = P.lados[lado], v = o.barras ? o.barras[lado] : null;
-    if(v != null && !o.aviso) L.ultBar = v;
-    const ok = v != null && !o.aviso && L.act && ve(lado) && o[lado].k === L.act && t - L.cambioT >= C.TRAS_CAMBIO && L.vida[L.act] !== 0;
-    if(!ok){ if(o.aviso || (ve(lado) && o[lado].k && o[lado].k !== L.act)) L.lect = []; continue; }
-    L.lect.push(v); if(L.lect.length > C.VIDA_N) L.lect.shift();
-    if(L.lect.length < C.VIDA_N) continue;
-    const s = L.lect.slice().sort((a, b) => a - b);
-    if(s[s.length - 1] - s[0] > C.VIDA_DISP) continue;
-    const m = s[s.length >> 1], antes = L.vida[L.act] == null ? 1 : L.vida[L.act];
-    if(m < antes - 0.005){ L.vida[L.act] = m; ev.push({e:'vida', lado, k:L.act, v:m}); }
+    const L = P.lados[lado], k = ve(lado) ? o[lado].k : null;
+    if(k && k === L.act) L.actT = t;
+    if(k && k !== L.act) L.lect = L.sube = [];
+    const suya = L.act && L.vida[L.act] !== 0 && (ve(lado) ? k === L.act : t - L.actT < C.VIDA_MEM);
+    for(const b of lecturas){
+      const v = b[lado]; if(v == null || b.aviso) continue;
+      L.ultBar = v;
+      if(!suya || b.t - L.cambioT < C.TRAS_CAMBIO) continue;
+      const antes = L.vida[L.act] == null ? 1 : L.vida[L.act], rango = l => Math.max(...l.map(x => x.v)) - Math.min(...l.map(x => x.v));
+      L.lect = L.lect.concat({t:b.t, v}).slice(-C.VIDA_N);
+      const dos = L.lect.slice(-2);
+      let m = null;
+      if(L.lect.length === C.VIDA_N && rango(L.lect) <= C.VIDA_DISP) m = L.lect.map(x => x.v).sort((x, y) => x - y)[C.VIDA_N >> 1];
+      if(dos.length === 2 && rango(dos) <= C.VIDA_IGUAL && (m != null || antes - v <= C.VIDA_SALTO)) m = Math.min(dos[0].v, dos[1].v);
+      if(m != null && m < antes - 0.005){ L.vida[L.act] = m; L.sube = []; ev.push({e:'vida', lado, k:L.act, v:m}); continue; }
+      /* La barra insiste en más vida de la apuntada: la apuntada era una mala lectura. */
+      if(v < antes + 0.03){ L.sube = []; continue; }
+      L.sube = L.sube.concat({t:b.t, v}).slice(-C.SUBE_N);
+      if(L.sube.length === C.SUBE_N && rango(L.sube) <= C.VIDA_DISP && b.t - L.sube[0].t >= C.SUBE_MS){
+        L.vida[L.act] = L.sube[C.SUBE_N - 1].v; L.sube = []; ev.push({e:'vida', lado, k:L.act, v:L.vida[L.act], corrige:true}); }
+    }
   }
   return ev;
 }
@@ -2838,7 +2897,8 @@ function motorAhora(E){
     memoMotor.k = k; const M = memoMotor.v = motor(E), e = M.escudo;
     /* Que el consejo del escudo no baile por una diferencia mínima: solo cambia si lo otro es claramente mejor. */
     if(e && e.si != null){
-      const q = [E.yo[E.iy].F.id, E.riv[E.ir].F.id, E.sy, E.sr].join();
+      /* Si ahora te puede dejar KO y antes no (o es tu último Pokémon), la situación es otra: manda el cálculo nuevo. */
+      const q = [E.yo[E.iy].F.id, E.riv[E.ir].F.id, E.sy, E.sr, e.ko, e.ultimo ? k : ''].join();
       if(memoMotor.q === q && memoMotor.usa !== e.usa && Math.abs(e.si - e.no) < 0.04) e.usa = memoMotor.usa;
       memoMotor.q = q; memoMotor.usa = e.usa;
     }
@@ -2909,8 +2969,8 @@ function ordenEscudo(D){
   if(dis) return {k:'noesc', t:'No escudes', d:'Tu disfraz lo absorbe sin quitarte vida.', l};
   if(!cb.misEsc) return {k:'sin', t:'Sin escudos', d:`${peor.n} te quita ${pct(peor.d)}${peor.ko ? ': te deja KO' : ` (te quedaría ≈ ${pct(vida - peor.d)})`}.`, l};
   const poco = e.duda ? ' Por muy poco: casi da igual.' : '';
-  return e.usa ? {k:'esc', t:'Escuda', d:`${peor.n} te quita ${pct(peor.d)}${peor.ko ? ' y te deja KO' : ` (te quedaría ≈ ${pct(vida - peor.d)})`}.${poco}`, l}
-    : {k:'noesc', t:'No escudes', d:(peor.ko ? `${peor.n} te deja KO, pero el escudo vale más para los que te quedan.` : `Aguantas ${peor.n}: te quedaría ≈ ${pct(vida - peor.d)}. El escudo te vale más después.`) + poco, l};
+  return e.usa ? {k:'esc', t:'Escuda', d:`${peor.n} te quita ${pct(peor.d)}${peor.ko ? ' y te deja KO' : ` (te quedaría ≈ ${pct(vida - peor.d)})`}.${e.ultimo && e.ko ? ' Es tu último Pokémon: no te guardes el escudo.' : poco}`, l}
+    : {k:'noesc', t:'No escudes', d:(peor.ko ? `${peor.n} te deja KO, pero el escudo vale más para los que te quedan.` : `Aguantas ${peor.n}: te quedaría ≈ ${pct(vida - peor.d)}. ${e.ultimo ? 'Guárdalo para cuando te pueda dejar KO.' : 'El escudo te vale más después.'}`) + poco, l};
 }
 /* Cómo va el combate según el motor (no es una probabilidad: es la vida y los Pokémon que quedarían al final). */
 const txtMarcha = v => v >= 0.8 ? ['gana', 'Vas ganando'] : v >= 0.58 ? ['gana', 'Vas algo por delante'] : v > 0.42 ? ['igual', 'Igualado'] : v > 0.2 ? ['pierde', 'Vas algo por detrás'] : ['pierde', 'Vas perdiendo'];
@@ -3344,11 +3404,11 @@ async function capIniciar(){
   catch(e){ capParar('No se pudo cargar el lector de texto. ¿Hay conexión?'); return; }
   if(!cap.on) return;
   capTexto('Leyendo la pantalla…');
-  clearInterval(cap.t); cap.t = setInterval(capTick, 300);
+  clearInterval(cap.t); cap.t = setInterval(capTick, 300); clearInterval(cap.tb); cap.barrasL = []; cap.tb = setInterval(capTickBarras, 100);
   clearInterval(cap.tc); cap.cen = {}; cap.tc = setInterval(capTickCentro, 250);
 }
 function capParar(motivo){
-  clearInterval(cap.t); cap.t = 0; clearInterval(cap.tc); cap.tc = 0;
+  clearInterval(cap.t); cap.t = 0; clearInterval(cap.tb); cap.tb = 0; clearInterval(cap.tc); cap.tc = 0;
   if(cap.stream) cap.stream.getTracks().forEach(t => t.stop());
   Object.assign(cap, {on:false, stream:null, vid:null, bordes:null, marcoT:0, est:typeof motivo === 'string' ? motivo : ''});
   pintarCap();
@@ -3614,6 +3674,14 @@ function capCargado(r, mv){
   guardarCb(); repintarCombate();
   capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
 }
+/* Las barras de vida, aparte y tres veces más a menudo que lo demás: tras un cargado a veces solo se ven medio segundo antes
+   del siguiente. Se juntan aquí y las usa la próxima lectura completa. */
+function capTickBarras(){
+  if(!cap.on || !cap.vid || cap.vid.readyState < 2 || !cap.vid.videoWidth || cap.partida.fase !== 'juego' || !$('#pCombate')) return;
+  try{ const t = Date.now(), b = lecBarras(capImagen(capPantalla())), l = cap.barrasL || (cap.barrasL = []);
+    if(b.yo != null || b.riv != null){ l.push({t, yo:b.yo, riv:b.riv, aviso:t - (cap.bannerT || 0) < 700}); if(l.length > 40) l.shift(); }
+  }catch(e){}
+}
 /* Cada lectura de los dos recuadros de arriba (y de las barras) pasa por la partida (bloque //<PARTIDA>),
    que decide cuándo empieza y acaba, quién entra, quién cae, los escudos y la vida; aquí solo se aplican sus hitos. */
 async function capTick(){
@@ -3624,11 +3692,11 @@ async function capTick(){
     capMiniatura(v);
     const im = capImagen(v), paneles = {riv:lecPanel(im, 'riv'), yo:lecPanel(im, 'yo')};
     await Promise.all(['riv', 'yo'].map(lado => capNombre(v, lado, paneles[lado])));
-    const bv = lecBarras(im);
+    const bv = lecBarras(im), bl = cap.barrasL || []; cap.barrasL = []; bl.push({t:ahora, yo:bv.yo, riv:bv.riv, aviso:ahora - (cap.bannerT || 0) < 700});
     if(bv.yo != null || bv.riv != null) cap.barrasT = ahora;
     if(paneles.riv && paneles.yo) cap.panelesT = ahora;
     const pregunta = lecPregunta(im); if(pregunta) capPonAlerta(ahora);
-    const o = {t:ahora, barras:bv, aviso:ahora - (cap.bannerT || 0) < 700};
+    const o = {t:ahora, barras:bv, barrasL:bl, aviso:ahora - (cap.bannerT || 0) < 700};
     for(const lado of ['riv', 'yo']) o[lado] = capObs(lado, cap.l[lado], paneles[lado]);
     if(paneles.yo && (bv.yo != null || bv.riv != null) && !pregunta && !o.aviso) capEnergia(im, ahora);
     capCargadoSinNombre(ahora);
@@ -3672,7 +3740,7 @@ function capObs(lado, s, panel){
 function capRegistro(o, ev){
   const r = cap.reg || (cap.reg = []);
   const f = x => x ? [x.k, x.bolas, x.esc] : null;
-  r.push({t:o.t, yo:f(o.yo), riv:f(o.riv), txt:[cap.l.yo.ult, cap.l.riv.ult], bar:[o.barras.yo, o.barras.riv], bot:cap.boton, pc:[o.yo && o.yo.pc, o.riv && o.riv.pc], av:o.aviso ? 1 : 0, al:capAlerta() ? 1 : 0, cen:cap.cen.texto || undefined, que:cap.que, ev:ev.length ? ev : undefined});
+  r.push({t:o.t, yo:f(o.yo), riv:f(o.riv), txt:[cap.l.yo.ult, cap.l.riv.ult], bar:[o.barras.yo, o.barras.riv], bl:o.barrasL.length > 1 ? o.barrasL.map(b => [b.t - o.t, b.yo, b.riv]) : undefined, bot:cap.boton, pc:[o.yo && o.yo.pc, o.riv && o.riv.pc], av:o.aviso ? 1 : 0, al:capAlerta() ? 1 : 0, cen:cap.cen.texto || undefined, que:cap.que, ev:ev.length ? ev : undefined});
   if(r.length > 6000) r.splice(0, r.length - 6000);
 }
 /* Fotos de la partida para el registro: una cada 8 s mientras se ven los recuadros de arriba (las 20 últimas). */
@@ -3747,6 +3815,11 @@ function capHito(e){
       if(i > -1 && i !== cb.act && ahora - (cap.cambioT || 0) < 6000) cb.cambio = 0;
       capTexto('Te han debilitado a ' + ((T[i] || {}).n || 'tu Pokémon'));
     }
+    guardarCb(); repintarCombate(); return;
+  }
+  if(e.e === 'revive'){
+    if(e.lado === 'riv'){ const o = cb.r[rivalDe(e.k)]; if(o && o.caido){ o.caido = 0; o.vida = o.vMax = e.v; } }
+    else { const i = trio().findIndex(p => claveNombre(p.n) === e.k); if(i > -1 && cb.caido[i]){ cb.caido[i] = 0; cb.vida[i] = cb.vMax[i] = e.v; if(i === cb.act) cb.elegir = 0; } }
     guardarCb(); repintarCombate(); return;
   }
   if(e.e === 'esc'){

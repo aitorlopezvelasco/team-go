@@ -4,7 +4,7 @@
    Uso: node tools/test-tope.js   (no necesita datos/) */
 const fs = require('fs'), path = require('path');
 const plantilla = fs.readFileSync(path.join(__dirname, 'plantilla.html'), 'utf8');
-const {cabeEnTope, topeEspecie, cuentaComoTengo} = new Function(plantilla.split('//<TOPE>')[1].split('//</TOPE>')[0] + '; return {cabeEnTope, topeEspecie, cuentaComoTengo};')();
+const {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes} = new Function(plantilla.split('//<TOPE>')[1].split('//</TOPE>')[0] + '; return {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes};')();
 
 /* Ejemplares tal como los exporta pogo-scan (mis_pokemon.json). l[k].lv = nivel máximo que cabe en el tope. */
 const annihilape43 = {iv:[14, 11, 15], pc:3344, lv:43, l:{great:{r:2669, p:94.4, lv:16, cp:1472}, ultra:{r:1876, p:96, lv:27, cp:2484}, master:{r:74, p:97.5, lv:50, cp:3641}}};
@@ -31,6 +31,10 @@ const casos = [
   ['Forzado a mano (2): cuenta aunque los escaneados se pasen', () => cuentaComoTengo(2, topeEspecie([annihilape43], 'great', 1500)) === true],
   ['Marcado a mano sin escaneados: cuenta', () => cuentaComoTengo(1, null) === true],
   ['Sin marcar: no cuenta aunque quepa', () => cuentaComoTengo(undefined, topeEspecie([annihilape15], 'great', 1500)) === false],
+  ['Al importar sobran las marcas de especies sin ningún ejemplar (también las forzadas)', () => marcasSobrantes({toxtricity:1, annihilape:1, lopunny:2}, {annihilape:[annihilape43]}).join() === 'toxtricity,lopunny'],
+  ['…una Mega se conserva si queda su forma normal, y sobra si no', () => marcasSobrantes({sableye_mega:1, mewtwo_mega_y:1, kyogre_primal:1}, {sableye:[annihilape15], mewtwo:[annihilape15]}).join() === 'kyogre_primal'],
+  ['…un oscuro no cuenta como el normal', () => marcasSobrantes({marowak_shadow:1}, {marowak:[annihilape15]}).join() === 'marowak_shadow'],
+  ['…sin marcas no sobra nada', () => marcasSobrantes(undefined, {}).length === 0],
 ];
 let ok = 0;
 for(const [n, f] of casos){

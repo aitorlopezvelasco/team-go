@@ -1618,6 +1618,13 @@ function cuentaComoTengo(marca, est){
   if(marca === 2 || !est) return true;
   return est.ok.length > 0;
 }
+/* Marcas ✓ que ya no se corresponden con la colección importada: especies de las que no queda ningún
+   ejemplar. Una Mega se mira por su forma normal, que es la que está en la colección. Las que sí tienen
+   ejemplares, aunque no quepan en el tope, no se tocan (de eso ya se encarga cuentaComoTengo). */
+function marcasSobrantes(t, por){
+  const hay = id => !!(por[id] && por[id].length);
+  return Object.keys(t || {}).filter(id => !hay(id) && !hay(id.replace(/_(mega(_[xyz])?|primal)$/, '')));
+}
 //</TOPE>
 
 //<QR>
@@ -1826,10 +1833,22 @@ function badgeCol(id){
   const m = mejorDe(id), x = m.l[capLiga()], n = est.ok.length, nf = est.fuera.length;
   return `<div class="mej" title="Tu mejor ejemplar en esta liga, de ${n} que caben en ${tope} PC: puesto ${x.r} de 4096 por producto de estadísticas">🏅 puesto ${x.r} · IV ${m.iv.join('/')} · ${x.p}%${n > 1 ? ' · ' + n + ' ej.' : ''}${nf ? ' · ' + nf + ' se pasa' + (nf > 1 ? 'n' : '') + ' de PC' : ''}</div>`;
 }
-async function importarColeccion(o){
+/* Con marcas que ya no están en el archivo, pregunta si se quitan: importar es la forma de poner al día
+   «lo tengo» después de transferir, pero un ✓ puesto a mano de algo sin escanear también se iría. */
+let colPendiente = null;
+function preguntarColeccion(o, n, quitar){
+  const ids = [...new Set(Object.values(quitar).flat())], nom = id => (EX.esp[id] && EX.esp[id].n) || (Object.values(DATOS.ligas).flat().find(p => p.id === id) || {}).n || id;
+  colPendiente = o;
+  $('#impCuerpo').innerHTML = `<p>El archivo trae <b>${n} Pokémon</b>. Tienes marcadas con ✓ <b>${ids.length} especie${ids.length === 1 ? '' : 's'}</b> que ya no ${ids.length === 1 ? 'está' : 'están'} en él: ${esc(lista(ids.slice(0, 12).map(nom)))}${ids.length > 12 ? '…' : ''}.</p>
+    <p class="ley">«Dejar solo lo que tengo» quita esos ✓ en todas las ligas y los saca de tus equipos; tus ★ se quedan. Si has marcado a mano alguno que aún no está en el archivo, vuelve a marcarlo después.</p>
+    <div class="fila"><button class="bp" type="button" data-e="col" data-m="quitar">Dejar solo lo que tengo</button><button class="bs" type="button" data-e="col" data-m="conservar">Conservar mis ✓</button><button class="bs" type="button" data-e="col" data-m="cancelar">Cancelar</button></div>`;
+  $('#dlgImp').showModal();
+}
+async function importarColeccion(o, modo){
   try{ await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]); }catch(e){}   /* sin el pokedex solo se conocen los ids del top 40 */
-  const con = idsConocidos(), por = {}; let n = 0, ign = 0;
+  const con = idsConocidos(), por = {}, vistos = {}; let n = 0, ign = 0;   /* vistos: también los que se ignoran por una lectura incompleta */
   for(const e of (o.pokemon || [])){
+    if(typeof e.id === 'string') vistos[e.id] = [1];
     const okIv = Array.isArray(e.iv) && e.iv.length === 3 && e.iv.every(v => Number.isInteger(v) && v >= 0 && v <= 15);
     const L = e.ligas || {}, okL = ['great', 'ultra', 'master'].every(k => L[k] && Number.isFinite(+L[k].r) && Number.isFinite(+L[k].lv));
     if(typeof e.id !== 'string' || !/^[a-z0-9_]{1,60}$/.test(e.id) || !con.has(e.id) || !okIv || !okL){ ign++; continue; }
@@ -1843,9 +1862,19 @@ async function importarColeccion(o){
     evo[id] = o.evo[id].filter(x => Array.isArray(x) && /^[a-z0-9_]{1,60}$/.test(x[0]) && Number.isFinite(+x[1]))
       .map(x => [x[0], +x[1], (Array.isArray(x[2]) ? x[2] : []).map(String).slice(0, 4)]);
   }
+  if(!n){ toast('El archivo no trae ningún Pokémon que se pueda usar. No se ha cambiado nada.'); return; }
+  const quitar = {};
+  for(const l in st.mis){ const ids = marcasSobrantes(st.mis[l] && st.mis[l].t, vistos); if(ids.length) quitar[l] = ids; }
+  if(!modo && Object.keys(quitar).length){ preguntarColeccion(o, n, quitar); return; }
   COL = {por, ts:Date.now(), n, evo};
   try{ localStorage.setItem(LSC, JSON.stringify(COL)); }catch(err){ toast('Colección importada, pero no cabe en este navegador.'); }
   let marcadas = 0;
+  const quitadas = new Set();
+  if(modo === 'quitar') for(const l in quitar){
+    const m = st.mis[l], q = m.q || {};
+    for(const id of quitar[l]){ delete m.t[id]; quitadas.add(id); }
+    if(st.eq[l]) st.eq[l] = st.eq[l].filter(id => q[id] || !quitar[l].includes(id));
+  }
   for(const L of LIGAS){
     const P = DATOS.ligas[L.id]; if(!P) continue;
     const m = st.mis[L.id] = st.mis[L.id] || {t:{}, q:{}}; m.t = m.t || {};
@@ -1856,7 +1885,7 @@ async function importarColeccion(o){
   }
   memoS = {}; cacheM = {}; memoSim.clear();
   guardar(); pintar();
-  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas.`);
+  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas${quitadas.size ? ' y ' + quitadas.size + ' especies que ya no tienes, quitadas' : ''}.`);
 }
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('v'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('v'), 2600); }
 
@@ -4258,6 +4287,7 @@ function accionE(a, b){
   if(a === 'compartir'){ compartirEnlace(); return; }
   if(a === 'exportar'){ exportarArchivo(); return; }
   if(a === 'imp'){ aplicarImport(b.dataset.m); return; }
+  if(a === 'col'){ $('#dlgImp').close(); const o = colPendiente; colPendiente = null; if(o && b.dataset.m !== 'cancelar') importarColeccion(o, b.dataset.m); return; }
   if(a === 'gistGuardar'){ guardarGistForm(); return; }
   if(a === 'gistOlvidar'){ gist = {}; try{ localStorage.removeItem(LSG); }catch(e){} abrirSync(); return; }
 }

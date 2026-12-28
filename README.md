@@ -57,13 +57,23 @@ Abajo hay dos botones: **Combates GO** y **Team Rocket**.
 - **Combates GO** va en tres pasos: **1 Liga**, **2 Top 40** (marca ✓ los que tienes y ★ los que quieres) y **3 Equipo** (orden de salida, ataques, contra quién juega y de quién huye; la cobertura y la guía larga van plegadas).
 - **Team Rocket**: alineaciones, frases y capturables.
 
+### Qué ejemplar usar
+
+Con la colección importada, cada Pokémon del equipo dice **cuál de los tuyos** es: PC, IV, nivel, fecha y lugar de captura (fecha y lugar, desde la siguiente importación de `mis_pokemon.json`).
+
+- Se elige el más fuerte **tal como está hoy**: % de sus IV × lo subido que está. Si otro tiene mejores IV pero está sin subir, lo dice debajo.
+- **Listo** = tiene al menos el 90 % del PC que puede alcanzar en esa liga (80 % en la Master, donde el máximo es nivel 50). Los que no llegan no entran en el equipo propuesto mientras haya otros listos; salen en «Del top 40, sin subir» y con borde discontinuo.
+- La cobertura y el modo combate usan el nivel y los IV reales de ese ejemplar.
+- **«Contar con subirlos al máximo»** hace la cuenta como si todos estuvieran al nivel que les cabe y elige por IV.
+- El PC es el del último escaneo: si subes uno, vuelve a escanear e importar. Los ataques que lleva cada ejemplar no se conocen.
+
 ### Equipos con Pokémon de fuera del top 40
 
 En el paso **3 Equipo** (y en la columna izquierda del portátil) está **«Otros que tengo»**:
 
-- **Sin hacer nada:** si tienes menos de 3 del top 40 (o no combinan entre sí), el equipo se completa con los mejores de los otros que tienes. Cuentan los de tu colección importada que caben en el tope de PC y los que marques con ✓. La nota de arriba dice cuántos son del top 40 y cada uno de fuera lleva su puesto en el ranking.
+- **Sin hacer nada:** si tienes menos de 3 del top 40 listos para jugar (o no combinan entre sí), el equipo se completa con los mejores de los otros que tienes. Cuentan los de tu colección importada que caben en el tope de PC y los que marques con ✓. La nota de arriba dice cuántos son del top 40 y cada uno de fuera lleva su puesto en el ranking.
 - **Escribiendo:** el campo busca en todo el ranking de la liga. **+** lo mete en el equipo (y lo guarda como tuyo); **✓** solo lo guarda como tuyo. El buscador del paso 2 también encuentra a los de fuera del top 40.
-- **«Mezclarlos aunque tenga 3 del top 40»:** todos compiten por igual y sale el equipo con mejor nota. Entran los 25 de fuera mejor clasificados.
+- **«Mezclarlos aunque tenga 3 del top 40»:** todos compiten por igual y sale el equipo con mejor nota. Aunque no la marques, si mezclando sale uno claramente mejor aparece debajo del equipo. Entran los 25 de fuera mejor clasificados.
 
 Los rivales con los que se mide el equipo siguen siendo el top 40. Los enfrentamientos de los de fuera salen de PvPoke si los publica y, si no, del simulador con tus IV. Necesita `datos/` (se descarga al abrir el paso 3 y queda guardado para usarlo sin conexión).
 

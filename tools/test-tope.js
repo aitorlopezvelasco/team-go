@@ -4,7 +4,7 @@
    Uso: node tools/test-tope.js   (no necesita datos/) */
 const fs = require('fs'), path = require('path');
 const plantilla = fs.readFileSync(path.join(__dirname, 'plantilla.html'), 'utf8');
-const {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes} = new Function(plantilla.split('//<TOPE>')[1].split('//</TOPE>')[0] + '; return {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes};')();
+const {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes, pcHoy, estaListo, elegirEjemplar} = new Function(plantilla.split('//<TOPE>')[1].split('//</TOPE>')[0] + '; return {cabeEnTope, topeEspecie, cuentaComoTengo, marcasSobrantes, pcHoy, estaListo, elegirEjemplar};')();
 
 /* Ejemplares tal como los exporta pogo-scan (mis_pokemon.json). l[k].lv = nivel máximo que cabe en el tope. */
 const annihilape43 = {iv:[14, 11, 15], pc:3344, lv:43, l:{great:{r:2669, p:94.4, lv:16, cp:1472}, ultra:{r:1876, p:96, lv:27, cp:2484}, master:{r:74, p:97.5, lv:50, cp:3641}}};
@@ -13,7 +13,17 @@ const tinkatinkMalLeido = {iv:[6, 10, 10], pc:6431, lv:null, l:{great:{r:1544, p
 const sinNivel = (pc) => ({iv:[1, 1, 1], pc, lv:null, l:{great:{r:1, p:99, lv:20, cp:1490}, ultra:{r:1, p:99, lv:35, cp:2490}, master:{r:1, p:99, lv:50, cp:3000}}});
 const azumarillXL = {iv:[0, 15, 15], pc:1500, lv:50, l:{great:{r:1, p:100, lv:50, cp:1500}, ultra:{r:1, p:100, lv:50, cp:1500}, master:{r:1, p:100, lv:50, cp:1500}}};
 
+const cpm = lv => Math.sqrt(lv);   /* de mentira: el PC crece en proporción al nivel */
+const ej = (pc, lv, r, p, tope) => ({iv:[0, 0, 0], pc, lv, l:{great:{r, p, lv:tope || 27, cp:1490}, master:{r:1, p:99, lv:50, cp:3000}}});
+const subidoMalIV = ej(1472, 26.7, 3435, 93), verdeBuenIV = ej(1106, 20, 893, 97);
+
 const casos = [
+  ['Uno de 1100 PC no está listo para 1500; uno de 1472, sí', () => !estaListo(verdeBuenIV, 'great', cpm) && estaListo(subidoMalIV, 'great', cpm)],
+  ['Hoy se usa el que está subido aunque tenga peores IV', () => elegirEjemplar([verdeBuenIV, subidoMalIV], 'great', cpm, false) === subidoMalIV],
+  ['…y contando con subirlo, el de mejores IV', () => elegirEjemplar([subidoMalIV, verdeBuenIV], 'great', cpm, true) === verdeBuenIV],
+  ['Si los dos están subidos, el de mejores IV', () => { const b = ej(1480, 26.8, 5, 99.8); return elegirEjemplar([subidoMalIV, b], 'great', cpm, false) === b; }],
+  ['Sin PC leído, sale de su nivel', () => pcHoy(ej(null, 13.5, 1, 99), 'great', cpm) === 745],
+  ['PC imposible: manda el nivel, y sin nivel no se sabe (no está listo)', () => pcHoy(ej(6431, 13.5, 1, 99), 'great', cpm) === 745 && pcHoy(ej(6431, null, 1, 99), 'great', cpm) === null && !estaListo(ej(null, null, 1, 99), 'great', cpm)],
   ['Annihilape nivel 43 no cabe en la Copa Festiva (1500 PC)', () => cabeEnTope(annihilape43, 'great', 1500) === false],
   ['…ni en la Ultra (2500 PC)', () => cabeEnTope(annihilape43, 'ultra', 2500) === false],
   ['…pero sí en la Master', () => cabeEnTope(annihilape43, 'master', 10000) === true],

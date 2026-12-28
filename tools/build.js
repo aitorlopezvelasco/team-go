@@ -25,9 +25,13 @@ const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);
 async function leerUrl(base, ruta, obligatorio) {
   try {
     if (LOCAL) return JSON.parse(fs.readFileSync(path.join(LOCAL, ruta), 'utf8'));
-    const r = await fetch(base + ruta);
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.json();
+    for (let n = 1; ; n++) {   // GitHub falla a ratos: tres intentos antes de darlo por perdido
+      try {
+        const r = await fetch(base + ruta);
+        if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { fijo: r.status === 404 });
+        return await r.json();
+      } catch (e) { if (n === 3 || e.fijo) throw e; await new Promise(ok => setTimeout(ok, 2000 * n)); }
+    }
   } catch (e) {
     if (obligatorio) throw new Error('No se pudo leer ' + ruta + ': ' + e.message);
     console.warn('  · omitida (' + ruta + '): ' + e.message);
@@ -36,6 +40,8 @@ async function leerUrl(base, ruta, obligatorio) {
 }
 const leer = (ruta, obligatorio) => leerUrl(BASE, ruta, obligatorio);
 const leerDuck = ruta => leerUrl(DUCK, ruta, false);
+/* Los datos incrustados en el index.html publicado, para conservar una liga si hoy no se puede descargar. */
+const incrustados = () => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8').match(/^const DATOS_INCLUIDOS = (\{.*\});$/m)[1]); } catch (e) { return null; } };
 const leerPrevio = nombre => { try { return JSON.parse(fs.readFileSync(path.join(DIR_DATOS, nombre), 'utf8')); } catch (e) { return null; } };
 /* Escribe un archivo de datos/ y devuelve su hash. Sin cambios de contenido, no lo toca. */
 function escribir(nombre, obj) {
@@ -66,10 +72,20 @@ const hashDe = nombre => { try { return sha(fs.readFileSync(path.join(DIR_DATOS,
   anota('pokedex.json', escribir('pokedex.json', C.convertirPokedex(ix)));
   anota('movimientos.json', escribir('movimientos.json', C.convertirMovs(ix)));
 
+  const antes = incrustados();
   for (const L of LIGAS) {
     const rk = await leer('rankings/' + L.pvpoke + '.json', false);
     const nombre = 'liga-' + L.id + '.json';
-    if (!Array.isArray(rk) || !rk.length) { const h = hashDe(nombre); if (h) ver.archivos[nombre] = h; continue; }
+    if (!Array.isArray(rk) || !rk.length) {
+      const h = hashDe(nombre), ant = antes && antes.ligas[L.id];
+      if (h) ver.archivos[nombre] = h;
+      if (ant) {
+        datos.ligas[L.id] = ant;
+        for (const p of ant) for (const m of [p.f, ...p.c]) if (!datos.moves[m] && antes.moves[m]) datos.moves[m] = antes.moves[m];
+        console.warn('  · ' + L.n + ': se conserva la versión anterior');
+      }
+      continue;
+    }
     datos.ligas[L.id] = C.convertirLiga(rk, ix, L.cp, TOP, datos.moves);
     // Ranking completo; si pasa de ~600 KB, se recorta a los 400 primeros (el resto queda solo en pokedex.json).
     let completa = C.convertirLigaCompleta(rk, ix, L);

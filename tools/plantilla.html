@@ -199,6 +199,16 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .ficha{min-height:42px;padding:0 14px 0 10px;border-radius:21px;border:1px solid var(--linea);border-left:8px solid var(--t1);background:var(--sup2);font-weight:700;font-size:14.5px;touch-action:manipulation}
 .ficha.q{border-style:dashed;border-left-style:solid}
 .ficha[disabled]{opacity:.4}
+.ficha small{font:800 13px/1 var(--f-tit);color:var(--tinta2);margin-left:3px;font-variant-numeric:tabular-nums}
+.otros{margin-top:14px;padding-top:14px;border-top:1px solid var(--linea)}
+.otros h3{font-size:19px;font-weight:800;line-height:1.1;margin-bottom:8px}
+.otros h3 small{font:500 13px var(--f-txt);color:var(--tinta2);margin-left:4px}
+.otros input[type=search]{width:100%;height:48px;border-radius:14px;border:1px solid var(--linea);background:var(--sup2);padding:0 14px;margin-bottom:10px}
+.otros .conm{border:0;padding:0;background:none;margin-top:6px}
+.pk .rk.lg{font-size:16px}
+.tg.mas{color:var(--liga-tinta);background:var(--liga);border-color:var(--liga)}
+.tg.mas[disabled]{opacity:.45}
+.sep{font-size:18px;font-weight:800;margin:14px 0 4px}
 .marc{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
 .marc .num{font:900 68px/.82 var(--f-tit);font-variant-numeric:tabular-nums;color:var(--liga-txt)}
 .marc p{margin:0;font-size:13.5px;line-height:1.45;color:var(--tinta2);flex:1 1 200px}
@@ -1627,6 +1637,36 @@ function marcasSobrantes(t, por){
 }
 //</TOPE>
 
+//<OTROS>
+/* Pokémon de fuera del top 40 con el mismo formato que los del top 40, para poder meterlos en equipos.
+   x = su fila en datos/liga-<id>.json; esp y movs = pokédex y movimientos completos. */
+function pokeDeRanking(x, esp, movs, cp){
+  const e = esp[x.id], ms = x.ms.filter(m => movs[m]); if(!e || ms.length < 2) return null;
+  const tg = e.tg || [], fl = {}, iv = cp <= 1500 ? e.iv && e.iv[0] : cp <= 2500 ? e.iv && e.iv[1] : null;
+  if(tg.includes('shadow')) fl.sh = 1;
+  if(tg.includes('mega')) fl.mega = 1;
+  if(tg.some(t => ['legendary', 'mythical', 'ultrabeast'].includes(t))) fl.leg = 1;
+  if(iv && iv[0] > 40) fl.xl = 1;
+  const el = ms.filter(m => (e.el || []).includes(m)); if(el.length) fl.el = el;
+  const ev = []; let cur = e, tope = 0;
+  while(cur.pa && esp[cur.pa] && tope++ < 4){ cur = esp[cur.pa]; ev.unshift(cur.n); }
+  const ref = o => [o[0], esp[o[0]] ? esp[o[0]].n : o[0], o[1]];
+  return {id:x.id, n:e.n, en:e.en, d:e.d, t:e.t, sc:x.sc, r:[0, 1, 2].map(i => x.scs[i] || 0), f:ms[0], c:ms.slice(1),
+    w:(x.w || []).map(ref), l:(x.l || []).map(ref), fl, ev, puesto:x.i + 1};
+}
+/* Orden de los equipos propuestos: primero los que llevan más del top 40 (fuera = ids que no lo son) y,
+   a igualdad, la mejor nota. Con mezcla = true solo cuenta la nota. */
+function ordenarEquipos(res, fuera, mezcla){
+  const n = r => r.team.filter(p => !fuera.has(p.id)).length;
+  return res.sort((a, b) => (mezcla ? 0 : n(b) - n(a)) || b.score - a.score);
+}
+/* Busca por el principio de cada palabra, sin tildes, en castellano o en inglés. toks(p) = palabras del nombre. */
+function buscaNombre(lista, q, toks){
+  const qt = q.split(' ').filter(Boolean); if(!qt.length) return [];
+  return lista.filter(p => { const k = toks(p); return qt.every(t => k.some(w => w.startsWith(t))); });
+}
+//</OTROS>
+
 //<QR>
 /* Generador de códigos QR mínimo: modo byte, corrección M, versiones 1–40, máscara elegida por penalización.
    Sigue la norma ISO/IEC 18004 (mismo esquema que la biblioteca de Nayuki, MIT). Devuelve un SVG. */
@@ -1729,7 +1769,7 @@ const QR = (() => {
 
 /* ───────── Estado y almacenamiento ───────── */
 const LS = 'teamgo.v1', LSD = 'teamgo.datos';
-let st = {liga:null, tema:null, mis:{}, eq:{}, inclQuiero:false};
+let st = {liga:null, tema:null, mis:{}, eq:{}, inclQuiero:false, inclOtros:false};
 let fil = {q:'', tipo:'', ver:'todos'};
 let DATOS = DATOS_INCLUIDOS, datosPropios = false;
 try{ Object.assign(st, JSON.parse(localStorage.getItem(LS)) || {}); }catch(e){}
@@ -1796,15 +1836,18 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = (x, d=0) => x.toFixed(d).replace('.', ',');
 const lista = a => a.length < 2 ? (a[0]||'') : a.slice(0,-1).join(', ') + ' y ' + a[a.length-1];
-const MV = id => DATOS.moves[id] || {n:id, en:id, t:'normal', p:0, e:50, g:0, tu:1};
+const MV = id => DATOS.moves[id] || (EX.movs && EX.movs[id]) || {n:id, en:id, t:'normal', p:0, e:50, g:0, tu:1};
 const chip = t => `<span class="tp${TIPOS[t].o?' osc':''}" style="--tc:${TIPOS[t].c}">${TIPOS[t].n}</span>`;
 const chips = ts => `<span class="chips">${ts.map(chip).join('')}</span>`;
 const liga = () => LIGAS.find(l => l.id === st.liga) || LIGAS[0];
 const avisoVetados = () => VETADOS.length ? ` <b>Ahora no se pueden elegir</b> en ninguna liga: ${VETADOS.map(v => v.n).join(', ')} (veto temporal de Niantic por un fallo).` : '';
 const pokes = () => (DATOS.ligas[st.liga] || []);
-const porId = id => pokes().find(p => p.id === id);
+const enTop = id => pokes().some(p => p.id === id);
+const porId = id => pokes().find(p => p.id === id) || pokeFuera(id);
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
-const tengo = id => cuentaComoTengo(mis().t[id], topeDe(id)), quiero = id => !!mis().q[id];
+/* Los de fuera del top 40 que están en tu colección escaneada y caben en la liga cuentan sin marcarlos (x = quitados a mano). */
+const escaneadoFuera = id => { if(enTop(id) || (mis().x || {})[id]) return false; const e = topeDe(id); return !!e && e.ok.length > 0; };
+const tengo = id => cuentaComoTengo(mis().t[id], topeDe(id)) || escaneadoFuera(id), quiero = id => !!mis().q[id];
 const tengoEn = (Lid, id) => { const L = LIGAS.find(x => x.id === Lid), m = st.mis[Lid]; return !!L && !!m && cuentaComoTengo(m.t[id], topeDe(id, L)); };
 /* ───────── Mi colección real (pogo-scan): ejemplares con IV y puesto por liga ─────────
    COL.por[id] = [{u, iv:[atq,def,ps], pc, lv, l:{great|ultra|master:{r:puesto, p:% del máximo, lv, cp}}}]
@@ -1864,7 +1907,10 @@ async function importarColeccion(o, modo){
   }
   if(!n){ toast('El archivo no trae ningún Pokémon que se pueda usar. No se ha cambiado nada.'); return; }
   const quitar = {};
-  for(const l in st.mis){ const ids = marcasSobrantes(st.mis[l] && st.mis[l].t, vistos); if(ids.length) quitar[l] = ids; }
+  for(const l in st.mis){
+    const m = st.mis[l] || {}, usados = Object.assign({}, m.t);   /* también los de tus equipos que estaban sin marcar por venir de la colección */
+    for(const id of st.eq[l] || []) if(!(m.q || {})[id]) usados[id] = 1;
+    const ids = marcasSobrantes(usados, vistos); if(ids.length) quitar[l] = ids; }
   if(!modo && Object.keys(quitar).length){ preguntarColeccion(o, n, quitar); return; }
   COL = {por, ts:Date.now(), n, evo};
   try{ localStorage.setItem(LSC, JSON.stringify(COL)); }catch(err){ toast('Colección importada, pero no cabe en este navegador.'); }
@@ -1917,12 +1963,30 @@ function est(a, b){
   return Math.max(-1, Math.min(1, v));
 }
 let cacheM = {};
-function matriz(){
-  const k = st.liga + '|' + DATOS.fecha;
-  if(cacheM.k === k) return cacheM.m;
-  const P = pokes(), m = {};
-  for(const a of P){ m[a.id] = {}; for(const b of P) m[a.id][b.id] = est(a,b); }
-  cacheM = {k, m}; return m;
+/* Filas: el top 40 y, si se pasa un equipo, también los suyos de fuera. Columnas: siempre el top 40. */
+function matriz(team){
+  const k = st.liga + '|' + DATOS.fecha, P = pokes();
+  if(cacheM.k !== k){
+    const m = {};
+    for(const a of P){ m[a.id] = {}; for(const b of P) m[a.id][b.id] = est(a,b); }
+    cacheM = {k, m};
+  }
+  for(const p of team || []) if(!cacheM.m[p.id]) cacheM.m[p.id] = filaFuera(p);
+  return cacheM.m;
+}
+/* Uno de fuera del top 40 contra el top 40: el resultado de PvPoke si lo publica y, si no, el simulador con tus IV
+   (media de 0, 1 y 2 escudos), que acierta más que la cuenta por tipos. El simulador da ventajas más extremas que esa
+   cuenta, que es la que usa el top 40: AJUSTE_SIM las iguala (con el mismo equipo, la misma nota media con las dos)
+   para que los de fuera no salgan mejor parados solo por cómo se calculan. */
+const AJUSTE_SIM = 0.6;
+function filaFuera(p){
+  const A = luchMio(p), fila = {};
+  for(const r of pokes()){
+    const e = EX.esp[r.id], sabido = [p.w, p.l].some(x => x.some(o => o[0] === r.id)) || [r.w, r.l].some(x => x.some(o => o[0] === p.id));
+    const B = !sabido && A && e ? luchador(e, liga().cp, r.f, r.c, MOVSX()) : null;
+    fila[r.id] = B ? Math.max(-1, Math.min(1, (puntuaciones(A, B).reduce((s, v) => s + v, 0)/3 - 500)/500*1.5*AJUSTE_SIM)) : est(p, r);
+  }
+  return fila;
 }
 function debiles(p){ return LT.filter(t => mult(t, p.t) > 1); }
 function resiste(p){ return LT.filter(t => mult(t, p.t) < 1); }
@@ -1940,7 +2004,7 @@ function valido(team){
   return dex.size === team.length && team.filter(p => p.fl.mega).length <= 1;
 }
 function evaluar(team){
-  const P = pokes(), M = matriz();
+  const P = pokes(), M = matriz(team);
   let sw = 0, cal = 0, cub = 0; const sin = [], resp = {};
   P.forEach((r, i) => {
     const w = 1 + (P.length - i)/P.length;
@@ -1957,7 +2021,7 @@ function evaluar(team){
   const score = 55*cal/sw + 0.27*media + 0.10*ord.v/3 - 2.5*comp.length - 3*triple.length - 0.8*sin.length;
   return {team, score, cob:100*cub/sw, sin, resp, comp, orden:ord.o};
 }
-function mejores(pool, fijos, k){
+function mejores(pool, fijos, k, fuera, mezcla){
   fijos = fijos || []; const res = [];
   const libres = pool.filter(p => !fijos.includes(p)), falta = 3 - fijos.length;
   const prueba = extra => { const t = fijos.concat(extra); if(valido(t)) res.push(evaluar(t)); };
@@ -1965,25 +2029,61 @@ function mejores(pool, fijos, k){
   else if(falta === 1) for(const a of libres) prueba([a]);
   else if(falta === 2) for(let i=0;i<libres.length;i++) for(let j=i+1;j<libres.length;j++) prueba([libres[i], libres[j]]);
   else for(let i=0;i<libres.length;i++) for(let j=i+1;j<libres.length;j++) for(let l=j+1;l<libres.length;l++) prueba([libres[i], libres[j], libres[l]]);
-  return res.sort((a,b) => b.score-a.score).slice(0, k||5);
+  return ordenarEquipos(res, fuera || new Set(), mezcla || !fuera).slice(0, k||5);
 }
 function reserva(){
   return pokes().filter(p => tengo(p.id) || (st.inclQuiero && quiero(p.id)));
+}
+/* ───────── Los tuyos de fuera del top 40 ───────── */
+const MAX_OTROS = 25;   /* cuántos entran en las combinaciones: los mejor puntuados */
+const hayFuera = () => !!(EX.dex && EX.movs && EX.ligas[st.liga]);
+const cargarFuera = () => { cargarDex(); cargarMovs(); cargarLigaX(st.liga); };
+const falloFuera = () => ['dex', 'movs', 'liga-' + st.liga].some(k => EX.err[k]);
+let memoF = {k:'', m:new Map()};
+function pokeFuera(id){
+  if(!hayFuera()) return undefined;
+  const k = st.liga + '|' + EX.ligas[st.liga].fecha;
+  if(memoF.k !== k) memoF = {k, m:new Map()};
+  if(!memoF.m.has(id)){ const x = EX.ligas[st.liga].por[id]; memoF.m.set(id, (x && !vetado(id) && pokeDeRanking(x, EX.esp, EX.movs, liga().cp)) || undefined); }
+  return memoF.m.get(id);
+}
+let memoO = {};
+function otrosMios(){
+  if(!hayFuera()) return [];
+  const k = JSON.stringify([st.liga, DATOS.fecha, COL.ts, mis()]);
+  if(memoO.k !== k){
+    const ids = new Set(Object.keys(mis().t).concat(Object.keys(COL.por)));
+    memoO = {k, v:[...ids].filter(id => !enTop(id) && tengo(id)).map(pokeFuera).filter(Boolean).sort((a, b) => a.puesto - b.puesto)};
+  }
+  return memoO.v;
+}
+/* Equipos propuestos con los tuyos. Con tres del top 40 salen de ahí; si no llegas (o no combinan), se completa con
+   los mejores de fuera. Con la casilla «Mezclar» compiten todos por igual. */
+function proponer(fijos, k){
+  const top = reserva(), pon = l => l.concat(fijos.filter(p => !l.includes(p))), base = pon(top);
+  if(!st.inclOtros && base.length >= 3){ const m = mejores(base, fijos, k); if(m.length) return {m, pool:base}; }
+  const otros = otrosMios().slice(0, MAX_OTROS), pool = pon(top.concat(otros));
+  if(!otros.length || pool.length < 3) return {m:[], pool:base};
+  return {m:mejores(pool, fijos, k, new Set(pool.filter(p => !enTop(p.id)).map(p => p.id)), st.inclOtros), pool};
 }
 /* Equipo que se muestra: el manual si está completo; si no, el mejor automático.
    Con menos de 3 marcados enseña un ejemplo con todo el meta. */
 let memoS = {};
 function situacion(){
-  const k = JSON.stringify([st.liga, DATOS.fecha, st.mis[st.liga], st.eq[st.liga], st.inclQuiero]);
+  const k = JSON.stringify([st.liga, DATOS.fecha, st.mis[st.liga], st.eq[st.liga], st.inclQuiero, st.inclOtros, hayFuera(), falloFuera(), COL.ts]);
   if(memoS.k !== k) memoS = {k, v:situacion0()};
   return memoS.v;
 }
 function situacion0(){
   const manual = (st.eq[st.liga] || []).map(porId).filter(Boolean);
-  const pool = reserva();
+  const pool = reserva(), faltan = (st.eq[st.liga] || []).length > manual.length;
+  if((faltan || st.inclOtros || pool.length < 3) && !hayFuera() && !falloFuera()){
+    cargarFuera();   /* al llegar los datos se repinta */
+    if(faltan) return {modo:'parcial', cargando:true, manual, ev:null, pool};
+  }
   if(manual.length === 3) return {modo:'manual', manual, ev:evaluar(manual), pool};
   if(manual.length > 0) return {modo:'parcial', manual, ev:null, pool};
-  if(pool.length >= 3){ const m = mejores(pool, [], 4); if(m.length) return {modo:'auto', manual, ev:m[0], alt:m.slice(1), pool}; }
+  const x = proponer([], 4); if(x.m.length) return {modo:'auto', manual, ev:x.m[0], alt:x.m.slice(1), pool:x.pool};
   const m = mejores(pokes().slice(0, 28), [], 1);
   return {modo:'ejemplo', manual, ev:m[0] || null, pool};
 }
@@ -2058,9 +2158,9 @@ function avisoCal(){
 }
 const nTengo = () => pokes().filter(p => tengo(p.id)).length;
 function pasosHTML(v){
-  const e = (st.eq[st.liga] || []).filter(porId).length;
+  const e = (st.eq[st.liga] || []).filter(id => !hayFuera() || porId(id)).length;
   const n = nTengo();
-  const ps = [['liga','Liga', liga().n], ['top','Top 40', n ? n + ' tengo' : 'marca los tuyos'], ['equipo','Equipo', e === 3 ? 'elegido' : n >= 3 ? 'propuesto' : 'ejemplo']];
+  const ps = [['liga','Liga', liga().n], ['top','Top 40', n ? n + ' tengo' : 'marca los tuyos'], ['equipo','Equipo', e === 3 ? 'elegido' : n >= 3 || situacion().modo === 'auto' ? 'propuesto' : 'ejemplo']];
   return ps.map(([k,t,s], i) => `<a href="#${k}"${k===v?' aria-current="step"':''}><b><i>${i+1}</i>${t}</b><small>${esc(s)}</small></a>`).join('');
 }
 
@@ -2097,11 +2197,50 @@ function filtrados(){
   return pokes().map((p,i) => ({p,i})).filter(({p}) =>
     (!q || p.n.toLowerCase().includes(q)) && (!fil.tipo || p.t.includes(fil.tipo)) && (fil.ver !== 'tengo' || tengo(p.id)) && (fil.ver !== 'quiero' || quiero(p.id)));
 }
+/* Uno de cualquier puesto del ranking, con ✓ y, en el paso del equipo, «+» para meterlo. */
+function filaOtro(p, conMas){
+  const t2 = p.t[1] || p.t[0], enEq = (st.eq[st.liga] || []).includes(p.id), n = rankDe(p.id, st.liga);
+  return `<article class="pk otro" data-ficha="${p.id}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
+    <div class="rk${n > 99 ? ' lg' : ''}">${n}</div>
+    <div class="cu">
+      <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
+      <div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>
+      ${badgeCol(p.id)}
+    </div>
+    <div class="tq">
+      <button class="tg" type="button" data-act="tengo" data-id="${p.id}" aria-pressed="${tengo(p.id)}" aria-label="Lo tengo: ${esc(p.n)}">✓<small>Tengo</small></button>
+      ${conMas ? `<button class="tg mas" type="button" data-act="ponerOtro" data-id="${p.id}"${enEq ? ' disabled' : ''} aria-label="Poner a ${esc(p.n)} en el equipo">+<small>${enEq ? 'Puesto' : 'Equipo'}</small></button>` : ''}
+    </div>
+  </article>`;
+}
+const toksDe = p => norm(p.n + ' ' + (p.en || (EX.esp[p.id] || {}).en || '')).split(' ');
+/* Todo el ranking de la liga (o solo lo de fuera del top 40) por nombre: primero los tuyos y luego por puesto. */
+function buscarFuera(q, conTop){
+  const L = EX.ligas[st.liga]; if(!hayFuera()) return [];
+  const l = Object.keys(L.por).filter(id => conTop || !enTop(id)).map(porId).filter(Boolean);
+  return buscaNombre(l, norm(q), toksDe).sort((a, b) => tengo(b.id) - tengo(a.id) || rankDe(a.id, st.liga) - rankDe(b.id, st.liga));
+}
+const esperaFuera = () => falloFuera() ? errDatos() : '<p class="ley">Cargando el ranking completo de la liga…</p>';
+/* Nada en el ranking con ese nombre: o no existe o no puede jugar en esta liga. */
+function sinResultado(q){
+  const L = EX.ligas[st.liga], e = buscaNombre(Object.values(EX.esp), norm(q), toksDe)[0];
+  if(!e) return `<div class="vacio">No conozco ningún Pokémon que se llame «${esc(q.trim())}».</div>`;
+  return `<div class="vacio">${esc(e.n)} ${L.n >= L.total ? `no está en el ranking de ${esc(liga().n)}: no puede jugar en ella.` : `no está entre los ${L.n} primeros de ${esc(liga().n)}.`}</div>`;
+}
+/* Debajo del top 40: lo que coincide con la búsqueda y, en «Tengo», los tuyos de fuera. */
+function fueraHTML(){
+  const q = fil.q.trim(), soloMios = fil.ver === 'tengo';
+  if(fil.ver === 'quiero' || (q.length < 2 && !soloMios)) return '';
+  if(!hayFuera()){ cargarFuera(); return q.length < 2 ? '' : esperaFuera(); }
+  const l = (q ? buscarFuera(q) : otrosMios()).filter(p => (!soloMios || tengo(p.id)) && (!fil.tipo || p.t.includes(fil.tipo)));
+  return l.length ? `<h3 class="sep">Fuera del top 40</h3>` + l.slice(0, 20).map(p => filaOtro(p)).join('') + (l.length > 20 ? `<p class="ley">Y ${l.length - 20} más: escribe el nombre para encontrarlos.</p>` : '') : '';
+}
 function listaHTML(){
-  const f = filtrados();
-  if(f.length) return f.map(({p,i}) => fila(p,i)).join('');
+  const f = filtrados(), fuera = fueraHTML();
+  if(f.length || fuera) return f.map(({p,i}) => fila(p,i)).join('') + fuera;
   if(fil.ver === 'tengo' && !fil.q && !fil.tipo) return `<div class="vacio">Aún no has marcado ninguno. Pulsa ✓ en los que tengas.</div>`;
   if(fil.ver === 'quiero' && !fil.q && !fil.tipo) return `<div class="vacio">Pulsa ★ en los que vayas a subir o capturar.</div>`;
+  if(fil.ver === 'todos' && !fil.tipo && fil.q.trim().length > 1 && hayFuera()) return sinResultado(fil.q);
   return `<div class="vacio">Ningún Pokémon coincide con el filtro.</div>`;
 }
 function vistaTop(){
@@ -2109,7 +2248,7 @@ function vistaTop(){
   return `<div class="seg" role="group" aria-label="Qué mostrar">${[['todos','Todos',P.length],['tengo','Tengo',nT],['quiero','Quiero',nQ]].map(([k,t,n]) =>
       `<button type="button" data-ver="${k}" aria-pressed="${fil.ver===k}">${t} <b>${n}</b></button>`).join('')}</div>
   <div class="filtros">
-    <input type="search" id="fQ" placeholder="Buscar por nombre" value="${esc(fil.q)}" aria-label="Buscar por nombre">
+    <input type="search" id="fQ" placeholder="Buscar, también fuera del top 40" value="${esc(fil.q)}" aria-label="Buscar por nombre">
     <select id="fTipo" aria-label="Filtrar por tipo"><option value="">Tipo</option>${LT.map(t => `<option value="${t}"${fil.tipo===t?' selected':''}>${TIPOS[t].n}</option>`).join('')}</select>
   </div>
   <p class="ley ley-top">✓ = lo tienes; ★ = lo vas a preparar. Ataques: rápido · cargados. * = MT Élite. «Busca» es la preevolución que hay que capturar.</p>
@@ -2134,7 +2273,7 @@ function miembro(p, i, ev, rivales){
   const cs = p.c.map(id => ({id, m:MV(id), n:cuenta(p,id)})).sort((a,b) => a.m.e-b.m.e);
   let vs = '';
   if(ev){
-    const M = matriz(), team = ev.orden;
+    const M = matriz(ev.orden), team = ev.orden;
     const contra = rivales.filter(r => ev.resp[r.id].p === p && ev.resp[r.id].v > 0.05).slice(0,6);
     const malos = rivales.filter(r => M[p.id][r.id] < -0.25).slice(0,3);
     const rel = r => team.filter(x => x !== p).sort((a,b) => M[b.id][r.id]-M[a.id][r.id])[0];
@@ -2145,22 +2284,50 @@ function miembro(p, i, ev, rivales){
   return `<article class="pk mb" data-slot="${i}" data-ficha="${p.id}" style="--t1:${TIPOS[p.t[0]].c};--t2:${TIPOS[t2].c}">
     <div class="rk">${i+1}</div>
     <div class="cu">
-      <div class="cabp">${ev ? `<span class="papel">${['Lead','Switch','Closer'][i]}</span>` : ''}<h3>${esc(p.n)}</h3>${chips(p.t)}</div>
+      <div class="cabp">${ev ? `<span class="papel">${['Lead','Switch','Closer'][i]}</span>` : ''}<h3>${esc(p.n)}</h3>${chips(p.t)}${enTop(p.id) ? '' : ` <span class="pil" title="Puesto en el ranking de PvPoke de esta liga">n.º ${rankDe(p.id, st.liga)}</span>`}</div>
       <div class="mov"><b>${nMov(p,p.f)}</b> · ${cs.map(c => `<span class="nw">${nMov(p,c.id)} <span class="cn">${c.n}</span></span>`).join(' / ')}</div>
-      ${vs}
+      ${vs}${enTop(p.id) ? '' : badgeCol(p.id)}
     </div>
     <button class="x" type="button" data-act="quitar" data-id="${p.id}" aria-label="Quitar a ${esc(p.n)} del equipo">×</button>
   </article>`;
 }
 const plegable = (k, tit, cuerpo) => `<details class="caja pleg" data-k="${k}"${abiertos[k] ? ' open' : ''}><summary><h3>${tit}</h3></summary>${cuerpo}</details>`;
+/* «Otros que tengo»: los tuyos de fuera del top 40 como fichas y un buscador para meter cualquiera. */
+let filO = {q:'', todos:false};
+const fichaOtro = (p, s) => `<button class="ficha" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p) ? ' disabled' : ''}>${esc(p.n)} <small>${p.puesto}</small></button>`;
+function listaOtrosHTML(){
+  const q = filO.q.trim();
+  if(!hayFuera()){ cargarFuera(); return esperaFuera(); }
+  if(q){
+    const l = buscarFuera(q, true); if(!l.length) return sinResultado(q);
+    return `<div class="lista">${l.slice(0, 8).map(p => filaOtro(p, true)).join('')}</div>${l.length > 8 ? '<p class="ley">Hay más: sigue escribiendo.</p>' : ''}`;
+  }
+  const s = situacion(), l = otrosMios(), v = filO.todos ? l : l.slice(0, 12);
+  if(!l.length) return '<p class="ley">Escribe el nombre de uno que tengas y pulsa + para meterlo en el equipo. Queda guardado como tuyo en esta liga.</p>';
+  return `<div class="bandeja">${v.map(p => fichaOtro(p, s)).join('')}${l.length > v.length ? `<button class="bs" type="button" data-act="masOtros">Ver los ${l.length}</button>` : ''}</div>
+    <p class="ley">El número es su puesto en el ranking de la liga.</p>`;
+}
+function otrosHTML(){
+  return `<div class="otros"><h3>Otros que tengo <small>fuera del top 40</small></h3>
+    <input type="search" id="fOtros" placeholder="Escribe un Pokémon que tengas" value="${esc(filO.q)}" aria-label="Buscar entre todos los Pokémon de la liga" autocomplete="off">
+    <div id="listaO">${listaOtrosHTML()}</div>
+    <label class="conm"><input type="checkbox" id="cOtros"${st.inclOtros ? ' checked' : ''}> Mezclarlos aunque tenga 3 del top 40</label></div>`;
+}
+/* Aviso del equipo propuesto cuando no todos son del top 40. */
+function notaAuto(ev){
+  const n = ev.team.filter(p => !enTop(p.id)).length;
+  if(!n) return 'Propuesto con los que tienes. Toca × para cambiar uno o elige otro abajo.';
+  if(st.inclOtros) return `Lo mejor que sale mezclando: ${3 - n} del top 40 y ${n} de fuera.`;
+  return n === 3 ? 'No tienes ninguno del top 40 que sirva: es el mejor equipo con los otros que tienes.' : `Con ${3 - n} del top 40, completado con ${n === 1 ? 'el mejor' : 'los mejores'} de los otros que tienes.`;
+}
 function vistaEquipo(){
   const s = situacion(), ev = s.ev, ord = ev ? ev.orden : s.manual, P = pokes();
   const titulo = {manual:'Tu equipo', parcial:'Tu equipo, a medias', auto:'Tu mejor equipo', ejemplo:'Equipo de ejemplo'}[s.modo];
   const nota = {
     manual:'Orden de salida, ataques y contra quién juega cada uno.',
-    auto:'Propuesto con los que tienes. Toca × para cambiar uno o elige otro abajo.',
-    parcial:`Elige ${3 - s.manual.length} más abajo o pulsa «Completar».`,
-    ejemplo:'<span class="ejemplo">Ejemplo con todo el meta.</span> Marca al menos 3 en el top 40 y aquí saldrá el tuyo.'}[s.modo];
+    auto:s.modo === 'auto' ? notaAuto(ev) : '',
+    parcial:s.cargando ? 'Cargando los que no son del top 40…' : `Elige ${3 - s.manual.length} más abajo o pulsa «Completar».`,
+    ejemplo:'<span class="ejemplo">Ejemplo con todo el meta.</span> Marca los tuyos en el top 40 o búscalos abajo en «Otros que tengo»: con 3 saldrá el tuyo.'}[s.modo];
   const rivales = ev ? P.filter(r => !ev.team.includes(r)).slice(0, 20) : [];
   let h = `<div class="eq-cab"><div><h2>${titulo}</h2><p class="sub">${nota}</p></div>
     ${ev ? `<div class="cobn"><b>${fmt(ev.cob)} %</b><small>del meta cubierto</small></div>` : ''}</div>
@@ -2178,6 +2345,7 @@ function vistaEquipo(){
       ${s.manual.length ? `<button class="bs" type="button" data-act="limpiar">Vaciar</button>` : ''}
     </div>
     <label class="conm"><input type="checkbox" id="cQuiero"${st.inclQuiero?' checked':''}> Contar también los ★ que quiero</label>
+    ${otrosHTML()}
   </div>`;
 
   if(ev){
@@ -2196,7 +2364,7 @@ function vistaEquipo(){
 
 /* ───────── Render: guía ───────── */
 function guiaHTML(s, ev){
-  const [L] = ev.orden, M = matriz(), P = pokes(), team = ev.orden;
+  const [L] = ev.orden, M = matriz(ev.orden), P = pokes(), team = ev.orden;
   const pierde = p => P.filter(r => !team.includes(r) && M[p.id][r.id] < -0.25).slice(0,4);
   const relevo = (p, tipoOrival) => {
     const otros = team.filter(x => x !== p);
@@ -2419,9 +2587,10 @@ function pintar(){
 }
 function ponerEnEquipo(id, slot){
   const e = (st.eq[st.liga] = st.eq[st.liga] || []), p = porId(id);
-  if(e.includes(id)) return;
+  if(!p || e.includes(id)) return;
+  if(hayFuera()) for(let i = e.length - 1; i >= 0; i--) if(!porId(e[i])) e.splice(i, 1);   /* ya no juega en esta liga */
   if(e.length >= 3){ if(slot == null){ toast('El equipo ya tiene 3. Quita uno primero.'); return; } e.splice(Math.min(slot,2), 1); }
-  const t = e.map(porId).concat([p]);
+  const t = e.map(porId).filter(Boolean).concat([p]);
   if(new Set(t.map(x => x.d)).size < t.length){ toast('No puedes repetir especie en el equipo.'); return; }
   if(t.filter(x => x.fl.mega).length > 1){ toast('Solo se permite una megaevolución por equipo.'); return; }
   e.push(id);
@@ -2429,7 +2598,7 @@ function ponerEnEquipo(id, slot){
 document.addEventListener('click', ev => {
   const lg = ev.target.closest('[data-liga]');
   if(lg){
-    st.liga = lg.dataset.liga; guardar();
+    st.liga = lg.dataset.liga; filO = {q:'', todos:false}; guardar();
     if(esEsc() || location.hash === '#top') pintar(); else location.hash = '#top';
     return;
   }
@@ -2438,14 +2607,20 @@ document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-act]'); if(!b) return;
   const id = b.dataset.id, a = b.dataset.act, m = mis();
   if(a === 'dlg'){ abrirDlg(); return; }
+  if(a === 'masOtros'){ filO.todos = true; $('#listaO').innerHTML = listaOtrosHTML(); return; }
   if(a === 'tengo'){
     const est = topeDe(id);
-    if(tengo(id)) delete m.t[id];
+    if(tengo(id)){ delete m.t[id]; if(tengo(id)) (m.x = m.x || {})[id] = 1; }
+    else if(m.x && m.x[id]) delete m.x[id];
     else if(est && !est.ok.length){ m.t[id] = 2; toast(`Contado como tuyo aunque los escaneados se pasan de ${liga().cp} PC.`); }
     else m.t[id] = 1;
   }
   else if(a === 'quiero'){ m.q[id] ? delete m.q[id] : (m.q[id] = 1); }
-  else if(a === 'poner'){
+  else if(a === 'poner' || a === 'ponerOtro'){
+    if(a === 'ponerOtro'){
+      if(!tengo(id)){ if(m.x) delete m.x[id]; const est = topeDe(id); m.t[id] = est && !est.ok.length ? 2 : 1; }
+      filO.q = '';
+    }
     const sit = situacion();
     if(sit.modo === 'auto' || sit.modo === 'ejemplo') st.eq[st.liga] = [];
     ponerEnEquipo(id);
@@ -2459,12 +2634,11 @@ document.addEventListener('click', ev => {
   else if(a === 'usar'){ st.eq[st.liga] = b.dataset.ids.split(','); }
   else if(a === 'vaciar'){ st.mis[st.liga] = {t:{}, q:{}}; st.eq[st.liga] = []; }
   else if(a === 'auto'){
-    const pool = reserva(), fij = (st.eq[st.liga]||[]).map(porId).filter(Boolean);
+    const fij = (st.eq[st.liga]||[]).map(porId).filter(Boolean);
     const fijos = fij.length < 3 ? fij : [];
-    const base = pool.concat(fijos.filter(p => !pool.includes(p)));
-    if(base.length < 3){ toast('Marca al menos 3 Pokémon como «Tengo» para proponer un equipo.'); return; }
-    const r = mejores(base, fijos, 1)[0];
-    if(!r){ toast('No hay combinación válida con esos Pokémon.'); return; }
+    const x = proponer(fijos, 1), r = x.m[0];
+    if(!r && !hayFuera() && !falloFuera()){ cargarFuera(); toast('Cargando los que no son del top 40. Prueba otra vez en un momento.'); return; }
+    if(!r){ toast(x.pool.length < 3 ? 'Te faltan Pokémon: márcalos en el top 40 o búscalos en «Otros que tengo».' : 'No hay combinación válida con esos Pokémon.'); return; }
     st.eq[st.liga] = fijos.length ? r.orden.map(p => p.id) : [];
     if(!fijos.length) toast('Mejor equipo: ' + r.orden.map(p => p.n).join(' · '));
   }
@@ -2480,6 +2654,8 @@ document.addEventListener('input', ev => {
     const tmp = document.createElement('div'); tmp.innerHTML = vistaRocket();
     $('#listaR').innerHTML = tmp.querySelector('#listaR').innerHTML;
   }
+  else if(t.id === 'fOtros'){ filO.q = t.value; $('#listaO').innerHTML = listaOtrosHTML(); }
+  else if(t.id === 'cOtros'){ st.inclOtros = t.checked; guardar(); pintar(); }
   else if(t.id === 'cQuiero'){ st.inclQuiero = t.checked; guardar(); pintar(); }
 });
 /* Arrastrar y soltar (escritorio). En móvil basta con tocar. */
@@ -2580,7 +2756,15 @@ function pedirDatos(nombre, sinCache){
   return fetch('datos/' + nombre, sinCache ? {cache:'no-store'} : {}).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 let repT = 0;
-function repintarPronto(){ cancelAnimationFrame(repT); repT = requestAnimationFrame(() => pintar()); }
+/* Repinta sin sacar el cursor del campo en el que estés escribiendo. */
+function repintarPronto(){
+  cancelAnimationFrame(repT);
+  repT = requestAnimationFrame(() => {
+    const f = document.activeElement, id = f && ['fQ', 'fOtros'].includes(f.id) ? f.id : null, pos = id && f.selectionStart;
+    pintar();
+    const n = id && $('#' + id); if(n && n !== document.activeElement){ n.focus({preventScroll:true}); try{ n.setSelectionRange(pos, pos); }catch(e){} }
+  });
+}
 function cargarX(clave, nombre, tras){
   if(EX.p[clave]) return EX.p[clave];
   return EX.p[clave] = pedirDatos(nombre).then(j => { tras(j); delete EX.err[clave]; repintarPronto(); return true; })
@@ -3882,6 +4066,7 @@ function fichaPkHTML(id){
   let h = `<div class="det"><h2>${esc(e.n)}</h2>
     <div class="cabp" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">${chips(e.t)}<span class="pil">#${e.d}</span>${esOscuro(id) ? '<span class="pil">Oscuro</span>' : ''}${(e.tg || []).filter(t => ['mega','legendary','mythical','ultrabeast'].includes(t)).map(t => `<span class="pil">${({mega:'Mega', legendary:'Legendario', mythical:'Singular', ultrabeast:'Ultraente'})[t]}</span>`).join('')}</div>`;
   if(e.s){ const s = statsPvP(e, cp); h += `<p class="ley">En ${esc(L.n)}: ${s.cp} PC, nivel ${String(s.lv).replace('.', ',')}, IVs ${s.ivs.join('/')} (los de PvPoke). Ataque ${fmt(s.atk, 1)} · Defensa ${fmt(s.def, 1)} · PS ${s.hp}.</p>`; }
+  if(!t40 && pokeFuera(id)) h += `<div class="tq" style="margin-top:8px"><button class="tg" type="button" data-act="tengo" data-id="${esc(id)}" aria-pressed="${tengo(id)}" aria-label="Lo tengo: ${esc(e.n)}">✓<small>Tengo</small></button></div>`;
   if(t40) h += `<div class="tq" style="margin-top:8px"><button class="tg" type="button" data-act="tengo" data-id="${esc(id)}" aria-pressed="${tengo(id)}" aria-label="Lo tengo: ${esc(e.n)}">✓<small>Tengo</small></button><button class="tg q" type="button" data-act="quiero" data-id="${esc(id)}" aria-pressed="${quiero(id)}" aria-label="Lo quiero: ${esc(e.n)}">★<small>Quiero</small></button></div>`;
   h += `<div class="fila" style="margin-top:8px"><button class="bs" type="button" data-cb="rival" data-id="${esc(id)}">Usar como rival</button></div>`;
   h += `<div class="bloque"><h4>Débil a</h4><div class="x2">${deb.length ? x2(deb, t => mult(t, e.t)) : '—'}</div></div>
@@ -4202,12 +4387,13 @@ function izqHTML(){
     <h3 class="ti">${titulo}${ev ? ` <small style="text-transform:none;letter-spacing:0;font:600 12px var(--f-txt)">· ${fmt(ev.cob)} % del meta</small>` : ''}</h3>
     <div class="ficha-eq" id="slots">${[0,1,2].map(i => ord[i] ? miembro(ord[i], i, ev, rivales)
       : `<div class="mb hueco-mb" data-slot="${i}"><span class="papel">Hueco ${i+1}</span><span>Arrastra o pulsa uno de tus ✓</span></div>`).join('')}</div>
-    ${s.modo === 'ejemplo' ? '<p class="ley">Ejemplo con todo el meta: marca al menos 3 ✓ en el top 40.</p>' : ''}
+    ${s.modo === 'ejemplo' ? '<p class="ley">Ejemplo con todo el meta: marca los tuyos en el top 40 o búscalos abajo en «Otros que tengo».</p>' : ''}
     <h3 class="ti">Mis ✓ en esta liga</h3>
     ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id) ? '' : ' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p) ? ' disabled' : ''}>${esc(p.n)}${tengo(p.id) ? '' : ' ★'}</button>`).join('')}</div>`
       : `<div class="vacio">Aún no has marcado ninguno. <a href="#top">Top 40</a></div>`}
     <div class="fila"><button class="bp" type="button" data-act="auto">${s.modo === 'parcial' ? 'Completar' : 'Proponer el mejor'}</button>${s.manual.length ? '<button class="bs" type="button" data-act="limpiar">Vaciar</button>' : ''}</div>
     <label class="conm" style="border:0;background:none;padding:0;margin-top:6px"><input type="checkbox" id="cQuiero"${st.inclQuiero ? ' checked' : ''}> Contar también los ★</label>
+    ${otrosHTML()}
     <p class="ley">${esc(liga().reglas)}${avisoVetados()}</p>`;
 }
 function panelTab(t){
@@ -4456,10 +4642,11 @@ function validarSync(o){
   const mis = {}, eq = {}, eqTs = {};
   for(const [l, m] of Object.entries(o.mis || {})){
     if(!okL(l) || !m || typeof m !== 'object') continue;
-    const t = {}, q = {};
+    const t = {}, q = {}, x = {};
     for(const id of Object.keys(m.t || {})) if(okId(id)) t[id] = 1;
+    for(const id of Object.keys(m.x || {})) if(okId(id)) x[id] = 1;
     for(const id of Object.keys(m.q || {})) if(okId(id)) q[id] = 1;
-    mis[l] = {t, q};
+    mis[l] = Object.keys(x).length ? {t, q, x} : {t, q};
   }
   for(const [l, e] of Object.entries(o.eq || {})) if(okL(l) && Array.isArray(e)) eq[l] = [...new Set(e.filter(okId))].slice(0, 3);
   for(const [l, v] of Object.entries(o.eqTs || {})) if(okL(l) && Number.isFinite(+v)) eqTs[l] = +v;
@@ -4577,6 +4764,7 @@ async function bajarGist(){
     const g = await gistApi('GET', '/gists/' + gist.id), f = g.files && g.files['team-go.json'];
     if(!f){ estadoGist('El Gist no tiene team-go.json; se creará al subir.'); return; }
     const txt = f.truncated ? await (await fetch(f.raw_url)).text() : f.content;
+    await Promise.race([cargarDex(), new Promise(r => setTimeout(r, 4000))]);   /* sin el pokedex se perderían los de fuera del top 40 */
     const v = validarSync(JSON.parse(txt));
     if(v && v.ts > (st.ts || 0)){
       aplicarEstado(v, 'sustituir'); st.ts = v.ts;

@@ -19,6 +19,7 @@ const casos = [
   ['Sin mezclar, manda llevar más del top 40', () => ordenarEquipos([eq(99, 'x', 'y', 'z'), eq(60, 'a', 'b', 'x'), eq(80, 'a', 'x', 'y')], fuera, false).map(r => r.score).join() === '60,80,99'],
   ['…y a igualdad, la nota', () => ordenarEquipos([eq(60, 'a', 'b', 'x'), eq(70, 'a', 'b', 'y')], fuera, false)[0].score === 70],
   ['Mezclando, solo la nota', () => ordenarEquipos([eq(60, 'a', 'b', 'x'), eq(99, 'x', 'y', 'z')], fuera, true)[0].score === 99],
+  ['Los que están sin subir van detrás aunque sean del top 40', () => ordenarEquipos([eq(99, 'a', 'b', 'c'), eq(50, 'a', 'x', 'y')], fuera, false, new Set(['b']))[0].score === 50],
   ['Busca por el principio de cada palabra', () => buscaNombre([{k:['swampert', 'oscuro']}, {k:['mega', 'swampert']}, {k:['oscuro']}], 'swam os', toks).length === 1],
   ['Sin texto no devuelve nada', () => buscaNombre([{k:['a']}], ' ', toks).length === 0],
 ];

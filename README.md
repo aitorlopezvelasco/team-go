@@ -18,6 +18,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/cargar.js`, `tools/reglas-antiguas.js` | Cargador común de las pruebas y las reglas antiguas, que quedan solo como referencia del torneo. | No |
 | `tools/test-partida.js` | Prueba la partida leída del móvil (inicio, rivales, caídas, escudos, vida y fin) con secuencias de lecturas. | No |
 | `tools/test-tope.js` | Prueba el tope de PC por liga: un Pokémon cuyo nivel ya pasa del tope no cuenta como «lo tengo» (no se puede bajar de nivel). | No |
+| `tools/test-otros.js` | Prueba los equipos con Pokémon de fuera del top 40 (formato, orden de las propuestas y buscador). | No |
 | `.github/workflows/actualizar.yml` | Tarea de GitHub Actions: genera y publica. | No |
 | `index.html` | La página publicada, con el top 40 de cada liga y el Rocket incrustados. La genera el build. | **No** (se sobrescribe) |
 | `datos/*.json` | Datos que la app pide solo cuando hacen falta (ver abajo). Los genera el build. | **No** |
@@ -36,7 +37,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `datos/liga-<id>.json` | El ranking completo de cada liga: puesto, puntuación, moveset recomendado, % de uso de cada movimiento, a quién gana y quién le gana. Si un archivo pasara de 600 KB se recorta a los 400 primeros. |
 | `datos/radar.json` | Incursiones, huevos, tareas de investigación y eventos, con ids de PvPoke. |
 
-Si una fuente falla, el build conserva la versión anterior de ese archivo y sigue adelante.
+Cada descarga se intenta tres veces. Si una fuente falla, el build conserva la versión anterior de ese archivo (y el top 40 de esa liga que ya llevaba `index.html`) y sigue adelante.
 
 ## Cuándo se actualiza
 
@@ -55,6 +56,16 @@ Abajo hay dos botones: **Combates GO** y **Team Rocket**.
 
 - **Combates GO** va en tres pasos: **1 Liga**, **2 Top 40** (marca ✓ los que tienes y ★ los que quieres) y **3 Equipo** (orden de salida, ataques, contra quién juega y de quién huye; la cobertura y la guía larga van plegadas).
 - **Team Rocket**: alineaciones, frases y capturables.
+
+### Equipos con Pokémon de fuera del top 40
+
+En el paso **3 Equipo** (y en la columna izquierda del portátil) está **«Otros que tengo»**:
+
+- **Sin hacer nada:** si tienes menos de 3 del top 40 (o no combinan entre sí), el equipo se completa con los mejores de los otros que tienes. Cuentan los de tu colección importada que caben en el tope de PC y los que marques con ✓. La nota de arriba dice cuántos son del top 40 y cada uno de fuera lleva su puesto en el ranking.
+- **Escribiendo:** el campo busca en todo el ranking de la liga. **+** lo mete en el equipo (y lo guarda como tuyo); **✓** solo lo guarda como tuyo. El buscador del paso 2 también encuentra a los de fuera del top 40.
+- **«Mezclarlos aunque tenga 3 del top 40»:** todos compiten por igual y sale el equipo con mejor nota. Entran los 25 de fuera mejor clasificados.
+
+Los rivales con los que se mide el equipo siguen siendo el top 40. Los enfrentamientos de los de fuera salen de PvPoke si los publica y, si no, del simulador con tus IV. Necesita `datos/` (se descarga al abrir el paso 3 y queda guardado para usarlo sin conexión).
 
 La app vuelve a abrirse en la última pantalla que usaste. Los enlaces antiguos (`#meta`, `#mis-pokemon`, `#guia`) siguen funcionando. Las pantallas nuevas también se pueden abrir en el móvil, en una columna: `#combate`, `#buscar` y `#calendario`.
 

@@ -138,13 +138,23 @@ const casos = [
     return corre(P, rep(3, () => L(null, null, {barras:{yo:0.3}}))).some(e => e.e === 'vida' && e.lado === 'yo' && e.v === 0.3); }],
   ['Vida: las lecturas rápidas de en medio también cuentan', () => {
     const P = partidaNueva(); corre(P, inicio()); T += 2000;
-    const o = L(['medicham', 3, 2], ['swampert', 3, 2]); o.barrasL = [200, 100, 0].map(d => ({t:o.t - d, yo:0.34, riv:null}));
+    const o = L(['medicham', 3, 2], ['swampert', 3, 2]); o.barrasL = [500, 400, 300, 200, 100, 0].map(d => ({t:o.t - d, yo:0.34, riv:null}));
     return corre(P, [o]).some(e => e.e === 'vida' && e.v === 0.34); }],
   ['Vida: una mala lectura baja no se queda para siempre si la barra insiste en más', () => {
     const P = partidaNueva(); corre(P, inicio()); T += 2000;
     const b = v => L(['medicham', 3, 2], ['swampert', 3, 2], {barras:{yo:v}});
     corre(P, rep(3, () => b(0.2))); corre(P, rep(3, () => b(0.7))); const a = P.lados.yo.vida.medicham;
     corre(P, rep(4, () => b(0.7))); return a === 0.2 && P.lados.yo.vida.medicham === 0.7; }],
+  ['Vida: el destello de un ataque (casi vacía durante 0,2 s) no cuenta (partida real, 31-12-2026)', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    const l = v => { const o = L(['medicham', 3, 2], ['swampert', 3, 2]); o.barrasL = v.map((x, i) => ({t:o.t - (v.length - 1 - i) * 100, yo:null, riv:x})); return o; };
+    corre(P, rep(3, () => l([0.81, 0.81, 0.81]))); const k = P.lados.riv.act;
+    const ev = corre(P, [l([0.81, 0.06, 0.06]), l([0.06, 0.79, 0.79]), l([0.03, 0.03, 0.79]), l([0.03, 0.03, 0.03]), l([0.79, 0.79, 0.79])]);
+    return !ev.some(e => e.e === 'vida' && e.v < 0.7) && P.lados.riv.vida[k] > 0.7; }],
+  ['Vida: la misma imagen leída dos veces no son dos lecturas', () => {
+    const P = partidaNueva(); corre(P, inicio()); T += 2000;
+    const o = L(['medicham', 3, 2], ['swampert', 3, 2]); o.barrasL = [10, 0].map(d => ({t:o.t - d, yo:0.95, riv:null}));
+    return !corre(P, [o]).some(e => e.e === 'vida'); }],
   ['Empezar a leer a mitad de partida también vale (con las Poké Balls que haya)', () => {
     const P = partidaNueva(); const ev = corre(P, rep(4, () => L(['medicham', 2, 1], ['swampert', 1, 0])));
     return ev[0].e === 'inicio' && P.lados.riv.bolas === 1 && P.rivs.join() === 'swampert'; }],

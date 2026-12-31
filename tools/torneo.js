@@ -43,8 +43,8 @@ const nuevo = {
   turno(Y, R, t, r){
     const a = Y.p[Y.i], b = R.p[R.i], clave = [Y.i, R.i, R.esc, Y.esc].join(), barato = Math.min(...a.F.c.map(m => m.e));
     if(!(Y.m && Y.m.clave === clave && t - Y.m.t < 8 && !(a.e >= barato && Y.m.e < barato))) { const p = estado(Y, R, t, null, r); Y.m = {clave, t, e:a.e, d:S.motor(p)}; }
-    const d = Y.m.d;
-    if(t >= Y.reloj && d.cambia && d.cambia.length && d.cambia[0].v > d.v + S.MOTOR.MARGEN_CAMBIO){ Y.m = null; return {cambia:d.cambia[0].i}; }
+    const d = Y.m.d; if(d.tiro) Y.firme = S.motorFirme(Y.firme, d, t >= Y.reloj, clave);
+    if(d.tiro && Y.firme.cambia != null){ Y.m = null; return {cambia:Y.firme.cambia}; }
     const q = d.tiro && d.tiro[0]; if(!q || q.sig < 0) return null;
     const m = a.F.c[q.sig]; if(a.e >= m.e){ Y.m = null; return {tira:m}; }
     return null;

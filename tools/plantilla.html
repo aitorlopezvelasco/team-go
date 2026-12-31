@@ -208,6 +208,15 @@ body[data-v="top"] .filtros input[type=search]{grid-column:auto}
 .alt.mz{margin:10px 0}
 .ficha.vd{border-style:dashed;border-left-style:solid;background:transparent}
 .mb .ej{margin-top:6px;padding-top:6px;border-top:1px solid var(--linea);font-size:13px;line-height:1.4}
+.corr-f{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.corr-f button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--linea);background:var(--sup2);color:var(--tinta);font:700 13px var(--f-txt)}
+.corr-b{display:block;font-size:12.5px;text-align:left}
+.ej-l{margin-top:6px;font-size:12.5px;color:var(--tinta2)}
+.aj-m{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.aj-m button{min-height:44px;padding:4px 14px;border-radius:14px;border:1.5px solid var(--linea);background:var(--sup2);color:var(--tinta);font:700 14.5px var(--f-txt)}
+.aj-m button small{display:block;font:600 11px/1.2 var(--f-txt);opacity:.8}
+.aj-m button[aria-pressed="true"]{background:var(--liga);border-color:var(--liga);color:var(--liga-tinta)}
+.aj-no{border-top:1px solid var(--linea);padding-top:12px}
 .ej .ej-s,.ej summary{font-size:12.5px;color:var(--tinta2)}
 .ej summary{cursor:pointer;padding:4px 0}
 .pk .rk.lg{font-size:16px}
@@ -596,6 +605,10 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 <dialog id="dlgImp" aria-labelledby="tImp">
   <h2 id="tImp">Traer marcas y equipos</h2>
   <div id="impCuerpo"></div>
+</dialog>
+<dialog id="dlgAj" aria-labelledby="tAj">
+  <h2 id="tAj"></h2>
+  <div id="ajCuerpo"></div>
 </dialog>
 <dialog id="dlgBus" class="dlg-ancho" aria-labelledby="tBus">
   <h2 id="tBus">Buscar</h2>
@@ -1661,6 +1674,51 @@ function elegirEjemplar(lista, k, cpm, futuro){
 }
 //</TOPE>
 
+//<AJUSTES>
+/* Lo que corriges a mano y manda sobre la colección escaneada, las marcas y lo que recomienda PvPoke.
+   no  = {id: fecha}: «no lo tengo», en todas las ligas. Fecha negativa = lo quitaste y luego volviste a decir que sí.
+   mov = {great|ultra|master: {id: {f, c:[1 o 2], ts}}}: los ataques que lleva el tuyo en las ligas de ese tope de PC
+         (en otro tope sueles usar otro ejemplar). Sin f = borrado: vuelve a los recomendados.
+   Las fechas sirven para que al combinar dos dispositivos gane el último cambio. */
+const CAPS = ['great', 'ultra', 'master'];
+/* Los ataques apuntados, si la especie los puede llevar; si no (o si no hay nada apuntado), null. e = ficha de la pokédex, si ya ha llegado. */
+function ataquesDe(a, e){
+  if(!a || !a.f || !a.c || !a.c.length) return null;
+  if(e && e.f && (!e.f.includes(a.f) || !a.c.every(m => e.c.includes(m)))) return null;
+  return a;
+}
+const mismosAtaques = (a, b) => a.f === b.f && a.c.slice().sort().join() === b.c.slice().sort().join();
+/* p con tus ataques en vez de los recomendados. p.base = el original; sin cambios, devuelve el mismo p. */
+function conAtaques(p, a, elite){
+  if(!a || mismosAtaques(p, a)) return p;
+  const el = [a.f].concat(a.c).filter(m => (elite || p.fl.el || []).includes(m)), fl = Object.assign({}, p.fl); delete fl.el; if(el.length) fl.el = el;
+  return Object.assign({}, p, {f:a.f, c:a.c.slice(), fl, base:p});
+}
+/* Limpia lo que llega de otro dispositivo o archivo. okId = si el Pokémon existe. Si no trae correcciones (versión antigua), null. */
+function leerAjustes(o, okId){
+  if(!o.no && !o.mov) return null;
+  const no = {}, mov = {}, okM = m => typeof m === 'string' && /^[A-Z0-9_]{1,60}$/.test(m);
+  for(const [id, ts] of Object.entries(o.no || {})) if(okId(id) && Number.isFinite(ts) && ts) no[id] = ts;
+  for(const k of CAPS) for(const [id, a] of Object.entries((o.mov || {})[k] || {})){
+    if(!okId(id) || !a || !Number.isFinite(a.ts)) continue;
+    if(a.f && !(okM(a.f) && Array.isArray(a.c) && a.c.length >= 1 && a.c.length <= 2 && a.c.every(okM))) continue;
+    (mov[k] = mov[k] || {})[id] = a.f ? {f:a.f, c:a.c.slice(), ts:a.ts} : {ts:a.ts};
+  }
+  return {no, mov};
+}
+/* Junta las correcciones de dos dispositivos: en cada Pokémon gana la más reciente. */
+function unirAjustes(a, b){
+  const no = Object.assign({}, a.no), mov = {};
+  for(const id in b.no) if(!no[id] || Math.abs(b.no[id]) > Math.abs(no[id])) no[id] = b.no[id];
+  for(const k of CAPS){
+    const x = Object.assign({}, (a.mov || {})[k]), y = (b.mov || {})[k] || {};
+    for(const id in y) if(!x[id] || y[id].ts > x[id].ts) x[id] = y[id];
+    if(Object.keys(x).length) mov[k] = x;
+  }
+  return {no, mov};
+}
+//</AJUSTES>
+
 //<OTROS>
 /* Pokémon de fuera del top 40 con el mismo formato que los del top 40, para poder meterlos en equipos.
    x = su fila en datos/liga-<id>.json; esp y movs = pokédex y movimientos completos. */
@@ -1793,7 +1851,7 @@ const QR = (() => {
 
 /* ───────── Estado y almacenamiento ───────── */
 const LS = 'teamgo.v1', LSD = 'teamgo.datos';
-let st = {liga:null, tema:null, mis:{}, eq:{}, inclQuiero:false, inclOtros:false, subir:false};
+let st = {liga:null, tema:null, mis:{}, eq:{}, no:{}, mov:{}, inclQuiero:false, inclOtros:false, subir:false};
 let fil = {q:'', tipo:'', ver:'todos'};
 let DATOS = DATOS_INCLUIDOS, datosPropios = false;
 try{ Object.assign(st, JSON.parse(localStorage.getItem(LS)) || {}); }catch(e){}
@@ -1818,7 +1876,7 @@ function guardar(){ st.ts = Date.now(); marcarEqTs(); try{ localStorage.setItem(
    equipo se guardan también fuera del navegador, así no se pierden al borrar datos de Chrome
    ni al cambiar de dispositivo. En el archivo local se usa solo localStorage. */
 let nube = null, nubeT = null, nubeOcupada = false, nubeUlt = '';
-const paraNube = () => ({liga:st.liga, tema:st.tema || '', mis:st.mis, eq:st.eq, inclQuiero:!!st.inclQuiero, ts:st.ts || 0});
+const paraNube = () => ({liga:st.liga, tema:st.tema || '', mis:st.mis, eq:st.eq, no:st.no, mov:st.mov, inclQuiero:!!st.inclQuiero, ts:st.ts || 0});
 function estadoGuardado(){ const el = document.getElementById('estGuard'); if(el) el.textContent = nube ? 'Tu selección se guarda en tu cuenta de Claude.' : 'Tu selección se guarda en este navegador.'; }
 async function subirYa(){
   clearTimeout(nubeT);
@@ -1843,7 +1901,7 @@ async function conectarNube(){
     if(snap.exists){
       const d = JSON.parse(JSON.stringify(snap.data()));
       if((d.ts || 0) >= (st.ts || 0)){
-        st.mis = d.mis || {}; st.eq = d.eq || {}; st.inclQuiero = !!d.inclQuiero; st.ts = d.ts || 0; heredarMarcas();
+        st.mis = d.mis || {}; st.eq = d.eq || {}; if(d.no) st.no = d.no; if(d.mov) st.mov = d.mov; st.inclQuiero = !!d.inclQuiero; st.ts = d.ts || 0; heredarMarcas();
         if(d.liga && DATOS.ligas[d.liga]) st.liga = d.liga;
         if(d.tema){ st.tema = d.tema; document.documentElement.dataset.theme = d.tema; }
         try{ localStorage.setItem(LS, JSON.stringify(st)); }catch(e){}
@@ -1867,12 +1925,47 @@ const liga = () => LIGAS.find(l => l.id === st.liga) || LIGAS[0];
 const avisoVetados = () => VETADOS.length ? ` <b>Ahora no se pueden elegir</b> en ninguna liga: ${VETADOS.map(v => v.n).join(', ')} (veto temporal de Niantic por un fallo).` : '';
 const pokes = () => (DATOS.ligas[st.liga] || []);
 const enTop = id => pokes().some(p => p.id === id);
-const porId = id => pokes().find(p => p.id === id) || pokeFuera(id);
+/* Uno tuyo por su id, con los ataques que lleva de verdad. pokes() y pokeFuera() dan los de PvPoke: son también los rivales. */
+const porId = id => conMisAtaques(pokes().find(p => p.id === id) || pokeFuera(id));
 const mis = () => (st.mis[st.liga] = st.mis[st.liga] || {t:{}, q:{}});
 /* Los de fuera del top 40 que están en tu colección escaneada y caben en la liga cuentan sin marcarlos (x = quitados a mano). */
-const escaneadoFuera = id => { if(enTop(id) || (mis().x || {})[id]) return false; const e = topeDe(id); return !!e && e.ok.length > 0; };
-const tengo = id => cuentaComoTengo(mis().t[id], topeDe(id)) || escaneadoFuera(id), quiero = id => !!mis().q[id];
-const tengoEn = (Lid, id) => { const L = LIGAS.find(x => x.id === Lid), m = st.mis[Lid]; return !!L && !!m && cuentaComoTengo(m.t[id], topeDe(id, L)); };
+const escaneadoFuera = id => { if(enTop(id)) return false; const e = topeDe(id); return !!e && e.ok.length > 0; };
+/* «No lo tengo» (en ninguna liga) y las quitadas con ✓ en esta (x) mandan sobre las marcas y sobre lo escaneado. */
+const noTengo = id => st.no[id] > 0;
+const quitado = (id, m) => noTengo(id) || !!(m && m.x && m.x[id]);
+const tengo = id => !quitado(id, mis()) && (cuentaComoTengo(mis().t[id], topeDe(id)) || escaneadoFuera(id)), quiero = id => !!mis().q[id];
+const tengoEn = (Lid, id) => { const L = LIGAS.find(x => x.id === Lid), m = st.mis[Lid]; return !!L && !!m && !quitado(id, m) && cuentaComoTengo(m.t[id], topeDe(id, L)); };
+function marcarMio(id){
+  const m = mis(); if(noTengo(id)) st.no[id] = -Date.now();
+  if(m.x) delete m.x[id];
+  if(tengo(id)) return;
+  const est = topeDe(id), fuerza = est && !est.ok.length; m.t[id] = fuerza ? 2 : 1;
+  if(fuerza) toast(`Contado como tuyo aunque los escaneados se pasan de ${liga().cp} PC.`);
+}
+function desmarcarMio(id){
+  const m = mis(); delete m.t[id];
+  /* Si está en la colección escaneada, se apunta: si no, la siguiente importación lo volvería a marcar. */
+  if(COL.por[id]) (m.x = m.x || {})[id] = 1;
+}
+function marcarNoTengo(id){
+  st.no[id] = Date.now();
+  for(const l in st.eq) st.eq[l] = (st.eq[l] || []).filter(x => x !== id);
+}
+/* Los ataques que has apuntado para el tuyo en las ligas de ese tope de PC (la elegida si no se dice). */
+const misAtaques = (id, L) => ataquesDe((st.mov[capDe((L || liga()).cp)] || {})[id], EX.esp[id]);
+const memoMio = new WeakMap();   /* siempre el mismo objeto mientras no cambie nada: los equipos se comparan por objeto */
+function conMisAtaques(p, L){
+  const a = p && misAtaques(p.id, L); if(!a) return p;
+  const e = EX.esp[p.id], k = [a.f, a.c, !!e].join('|'); let x = memoMio.get(p);
+  if(!x || x.k !== k) memoMio.set(p, x = {k, v:conAtaques(p, a, e && e.el)});
+  return x.v;
+}
+function guardarAtaques(id, a){
+  const k = capLiga(); (st.mov[k] = st.mov[k] || {})[id] = Object.assign({ts:Date.now()}, a);
+  if(a) misMovs[id] = a.c.slice(); else delete misMovs[id];   /* lo último que se leyó de la pantalla en un combate */
+  try{ localStorage.setItem(LSMOV, JSON.stringify(misMovs)); }catch(e){}
+}
+const claveAj = () => JSON.stringify([st.no, st.mov, !!EX.dex]);
 /* ───────── Mi colección real (pogo-scan): ejemplares con IV y puesto por liga ─────────
    COL.por[id] = [{u, iv:[atq,def,ps], pc, lv, l:{great|ultra|master:{r:puesto, p:% del máximo, lv, cp}}}]
    Se guarda aparte de las marcas (clave propia) para no inflar `st`, que se escribe en cada clic. */
@@ -1882,7 +1975,8 @@ try{ const c = JSON.parse(localStorage.getItem(LSC)); if(c && c.por) COL = c; }c
 const capDe = c => c <= 1500 ? 'great' : c <= 2500 ? 'ultra' : 'master';
 const capLiga = () => capDe(liga().cp);
 /* Tus ejemplares de esa especie que caben (o no) en el tope de PC de la liga (la elegida si no se dice). */
-const topeDe = (id, L) => { L = L || liga(); return topeEspecie(COL.por[id], capDe(L.cp), L.cp); };
+const misEj = id => noTengo(id) ? [] : COL.por[id] || [];
+const topeDe = (id, L) => { L = L || liga(); return topeEspecie(misEj(id), capDe(L.cp), L.cp); };
 /* El ejemplar que hay que usar en la liga elegida. futuro = contando con subirlo (la casilla del paso 3 si no se dice). */
 function mejorDe(id, futuro){
   const est = topeDe(id); if(!est || !est.ok.length) return null;
@@ -1915,6 +2009,7 @@ function ejemplarHTML(id){
 }
 const nivTxt = lv => String(lv).replace('.', ',');
 function badgeCol(id){
+  if(noTengo(id)) return '<div class="mej fuera">Has dicho que no lo tienes. Pulsa ✓ si lo consigues.</div>';
   const est = topeDe(id); if(!est) return '';
   const tope = liga().cp;
   if(!est.ok.length){
@@ -1976,12 +2071,13 @@ async function importarColeccion(o, modo){
     const m = st.mis[L.id] = st.mis[L.id] || {t:{}, q:{}}; m.t = m.t || {};
     for(const p of P){
       const est = topeEspecie(por[p.id], capDe(L.cp), L.cp);
-      if(est && est.ok.length && !m.t[p.id]){ m.t[p.id] = 1; marcadas++; }   /* si ninguno cabe en el tope de PC, no cuenta como tuyo */
+      if(est && est.ok.length && !m.t[p.id] && !quitado(p.id, m)){ m.t[p.id] = 1; marcadas++; }   /* si ninguno cabe en el tope de PC, no cuenta como tuyo */
     }
   }
   memoS = {}; cacheM = {}; memoSim.clear();
   guardar(); pintar();
-  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas${quitadas.size ? ' y ' + quitadas.size + ' especies que ya no tienes, quitadas' : ''}.`);
+  const nNo = Object.keys(por).filter(noTengo).length;
+  toast(`Colección: ${n} ejemplares de ${Object.keys(por).length} especies${ign ? ' (' + ign + ' ignorados)' : ''}; ${marcadas} marcas nuevas${quitadas.size ? ' y ' + quitadas.size + ' especies que ya no tienes, quitadas' : ''}${nNo ? '. ' + (nNo === 1 ? 'Una que' : nNo + ' que') + ' dijiste que no tienes sigue' + (nNo === 1 ? '' : 'n') + ' sin contar' : ''}.`);
 }
 function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('v'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('v'), 2600); }
 
@@ -2015,15 +2111,15 @@ function est(a, b){
 let cacheM = {};
 /* Filas: el top 40 y, si se pasa un equipo, también los suyos de fuera. Columnas: siempre el top 40. */
 function matriz(team){
-  const k = [st.liga, DATOS.fecha, COL.ts, st.subir, hayFuera()].join('|'), P = pokes();
+  const k = [st.liga, DATOS.fecha, COL.ts, st.subir, hayFuera(), claveAj()].join('|'), P = pokes();
   if(cacheM.k !== k){
     const m = {};
     for(const a of P){ m[a.id] = {}; for(const b of P) m[a.id][b.id] = est(a,b); }
-    cacheM = {k, m, mias:new Set()};
+    cacheM = {k, m, mias:new Set(), sc:{}};
   }
   for(const p of team || []) if(!cacheM.mias.has(p.id)){
     cacheM.mias.add(p.id);
-    if(!enTop(p.id) || (hayFuera() && tengo(p.id) && mejorDe(p.id))) cacheM.m[p.id] = filaMia(p);
+    if(!enTop(p.id) || (hayFuera() && (p.base || (tengo(p.id) && mejorDe(p.id))))) cacheM.m[p.id] = filaMia(p);
   }
   return cacheM.m;
 }
@@ -2031,18 +2127,23 @@ function matriz(team){
    en el simulador entre tu ejemplar y el ideal de PvPoke. Los de fuera del top 40: el resultado de PvPoke si lo publica y, si no, el simulador con tus IV
    (media de 0, 1 y 2 escudos), que acierta más que la cuenta por tipos. El simulador da ventajas más extremas que esa
    cuenta, que es la que usa el top 40: AJUSTE_SIM las iguala (con el mismo equipo, la misma nota media con las dos)
-   para que los de fuera no salgan mejor parados solo por cómo se calculan. */
+   para que los de fuera no salgan mejor parados solo por cómo se calculan.
+   Si has apuntado otros ataques (p.base), los resultados de PvPoke son con los recomendados: se les suma lo que cambia en el
+   simulador con los tuyos, y la nota de PvPoke baja en la misma proporción. */
 const AJUSTE_SIM = 0.6;
 function filaMia(p){
-  const e = EX.esp[p.id], cp = liga().cp, A = luchMio(p, null, st.subir), fila = {};
-  const tipo = e ? luchador(e, cp, p.f, p.c, MOVSX()) : null, conEj = !!mejorDe(p.id);
-  const media = (X, B) => (puntuaciones(X, B).reduce((s, v) => s + v, 0)/3 - 500)/500*1.5*AJUSTE_SIM;
+  const e = EX.esp[p.id], cp = liga().cp, A = luchMio(p, null, st.subir), fila = {}, rec = p.base || p;
+  const tipo = e ? luchador(e, cp, rec.f, rec.c, MOVSX()) : null, cambia = !!mejorDe(p.id) || !!p.base, Ar = p.base ? luchMio(rec, null, st.subir) : null;
+  const pts = (X, B) => puntuaciones(X, B).reduce((s, v) => s + v, 0)/3, media = (X, B) => (pts(X, B) - 500)/500*1.5*AJUSTE_SIM;
+  let mia = 0, suya = 0;
   for(const r of pokes()){
     const er = EX.esp[r.id], B = A && er && r.id !== p.id ? luchador(er, cp, r.f, r.c, MOVSX()) : null;
     const sabido = enTop(p.id) || [p.w, p.l].some(x => x.some(o => o[0] === r.id)) || [r.w, r.l].some(x => x.some(o => o[0] === p.id));
-    const v = !B ? est(p, r) : !sabido ? media(A, B) : est(p, r) + (conEj ? media(A, B) - media(tipo, B) : 0);
+    const v = !B ? est(p, r) : !sabido ? media(A, B) : est(rec, r) + (cambia ? media(A, B) - media(tipo, B) : 0);
+    if(B && Ar){ mia += pts(A, B); suya += pts(Ar, B); }
     fila[r.id] = Math.max(-1, Math.min(1, v));
   }
+  if(suya) cacheM.sc[p.id] = p.sc*Math.min(1, mia/suya);
   return fila;
 }
 function debiles(p){ return LT.filter(t => mult(t, p.t) > 1); }
@@ -2074,7 +2175,7 @@ function evaluar(team){
   const comp = LT.filter(t => team.filter(p => mult(t, p.t) > 1).length >= 2);
   const triple = LT.filter(t => team.every(p => mult(t, p.t) > 1));
   const ord = ordenar(team);
-  const media = team.reduce((s,p) => s+p.sc, 0)/team.length;
+  const media = team.reduce((s,p) => s + (cacheM.sc[p.id] || p.sc), 0)/team.length;
   const score = 55*cal/sw + 0.27*media + 0.10*ord.v/3 - 2.5*comp.length - 3*triple.length - 0.8*sin.length;
   return {team, score, cob:100*cub/sw, sin, resp, comp, orden:ord.o};
 }
@@ -2089,7 +2190,7 @@ function mejores(pool, fijos, k, fuera, mezcla, verdes){
   return ordenarEquipos(res, fuera || new Set(), mezcla || !fuera, verdes).slice(0, k||5);
 }
 function reserva(){
-  return pokes().filter(p => tengo(p.id) || (st.inclQuiero && quiero(p.id)));
+  return pokes().filter(p => tengo(p.id) || (st.inclQuiero && quiero(p.id))).map(p => conMisAtaques(p));
 }
 /* ───────── Los tuyos de fuera del top 40 ───────── */
 const MAX_OTROS = 25;   /* cuántos entran en las combinaciones: los mejor puntuados */
@@ -2107,10 +2208,10 @@ function pokeFuera(id){
 let memoO = {};
 function otrosMios(){
   if(!hayFuera()) return [];
-  const k = JSON.stringify([st.liga, DATOS.fecha, COL.ts, mis(), st.subir]);
+  const k = JSON.stringify([st.liga, DATOS.fecha, COL.ts, mis(), st.subir, claveAj()]);
   if(memoO.k !== k){
     const ids = new Set(Object.keys(mis().t).concat(Object.keys(COL.por)));
-    memoO = {k, v:[...ids].filter(id => !enTop(id) && tengo(id)).map(pokeFuera).filter(Boolean)
+    memoO = {k, v:[...ids].filter(id => !enTop(id) && tengo(id)).map(porId).filter(Boolean)
       .map(p => ({p, v:st.subir || listoHoy(p.id) ? 0 : 1})).sort((a, b) => a.v - b.v || a.p.puesto - b.p.puesto).map(x => x.p)};   /* primero los que ya están listos */
   }
   return memoO.v;
@@ -2132,14 +2233,14 @@ function proponer(fijos, k, mezclar){
    Con menos de 3 marcados enseña un ejemplo con todo el meta. */
 let memoS = {};
 function situacion(){
-  const k = JSON.stringify([st.liga, DATOS.fecha, st.mis[st.liga], st.eq[st.liga], st.inclQuiero, st.inclOtros, st.subir, hayFuera(), falloFuera(), COL.ts]);
+  const k = JSON.stringify([st.liga, DATOS.fecha, st.mis[st.liga], st.eq[st.liga], st.inclQuiero, st.inclOtros, st.subir, hayFuera(), falloFuera(), COL.ts, claveAj()]);
   if(memoS.k !== k) memoS = {k, v:situacion0()};
   return memoS.v;
 }
 function situacion0(){
   const manual = (st.eq[st.liga] || []).map(porId).filter(Boolean);
   const pool = reserva(), faltan = (st.eq[st.liga] || []).length > manual.length;
-  if((faltan || st.inclOtros || pool.length < 3 || COL.n) && !hayFuera() && !falloFuera()){
+  if((faltan || st.inclOtros || pool.length < 3 || COL.n || pool.some(p => p.base)) && !hayFuera() && !falloFuera()){
     cargarFuera();   /* al llegar los datos se repinta */
     if(faltan || (COL.n && !manual.length)) return {modo:'parcial', cargando:true, manual, ev:null, pool};
   }
@@ -2157,7 +2258,7 @@ function fichajes(ev, pool){
   if(pool.length < 2) return [];
   const out = [];
   for(const c of pokes()){
-    if(pool.includes(c)) continue;
+    if(pool.some(p => p.id === c.id)) continue;
     const m = mejores(pool.concat([c]), [c], 1)[0];
     if(m && m.score > ev.score + 0.3) out.push({p:c, d:m.score-ev.score, ev:m});
   }
@@ -2240,6 +2341,14 @@ function vistaLiga(){
 }
 
 /* ───────── Paso 2: top 40 y marcar los tuyos ───────── */
+const movHTML = p => `<div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>${notaAtaques(p)}`;
+/* Con ataques distintos de los recomendados: cuáles le faltan. */
+function notaAtaques(p){
+  if(!p.base) return '';
+  const b = p.base, faltan = [b.f].concat(b.c).filter(m => m !== p.f && !p.c.includes(m));
+  return `<div class="nt">Con tus ataques.${faltan.length ? ` De los recomendados le falta${faltan.length > 1 ? "n" : ""} ${lista(faltan.map(m => nMov(b, m)))}.` : ''}</div>`;
+}
+const corregirHTML = id => tengo(id) ? `<button class="enl corr-b" type="button" data-act="ajustar" data-id="${esc(id)}">Corregir: ataques o no lo tengo</button>` : '';
 function fila(p, i){
   const pr = prioridad(p, i), t2 = p.t[1] || p.t[0];
   const busca = p.ev && p.ev.length ? (p.fl.mega ? 'Megaevoluciona desde ' : 'Busca ') + p.ev[0] : '';
@@ -2248,9 +2357,9 @@ function fila(p, i){
     <div class="rk">${i+1}</div>
     <div class="cu">
       <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
-      <div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>
+      ${movHTML(conMisAtaques(p))}
       <div class="nt"><span class="pri ${pr.c}">${pr.t}</span>${notas.length ? ' · ' + esc(notas.join(' · ')) : ''}</div>
-      ${badgeCol(p.id)}
+      ${badgeCol(p.id)}${corregirHTML(p.id)}
     </div>
     <div class="tq">
       <button class="tg" type="button" data-act="tengo" data-id="${p.id}" aria-pressed="${tengo(p.id)}" aria-label="Lo tengo: ${esc(p.n)}">✓<small>Tengo</small></button>
@@ -2270,8 +2379,8 @@ function filaOtro(p, conMas){
     <div class="rk${n > 99 ? ' lg' : ''}">${n}</div>
     <div class="cu">
       <div class="cabp"><h3>${esc(p.n)}</h3>${chips(p.t)}</div>
-      <div class="mov"><b>${nMov(p,p.f)}</b> · ${p.c.map(c => nMov(p,c)).join(' / ')}</div>
-      ${badgeCol(p.id)}
+      ${movHTML(p)}
+      ${badgeCol(p.id)}${corregirHTML(p.id)}
     </div>
     <div class="tq">
       <button class="tg" type="button" data-act="tengo" data-id="${p.id}" aria-pressed="${tengo(p.id)}" aria-label="Lo tengo: ${esc(p.n)}">✓<small>Tengo</small></button>
@@ -2351,11 +2460,22 @@ function miembro(p, i, ev, rivales){
     <div class="rk">${i+1}</div>
     <div class="cu">
       <div class="cabp">${ev ? `<span class="papel">${['Lead','Switch','Closer'][i]}</span>` : ''}<h3>${esc(p.n)}</h3>${chips(p.t)}${enTop(p.id) ? '' : ` <span class="pil" title="Puesto en el ranking de PvPoke de esta liga">n.º ${rankDe(p.id, st.liga)}</span>`}</div>
-      <div class="mov"><b>${nMov(p,p.f)}</b> · ${cs.map(c => `<span class="nw">${nMov(p,c.id)} <span class="cn">${c.n}</span></span>`).join(' / ')}</div>
-      ${vs}${ejemplarHTML(p.id)}
+      <div class="mov"><b>${nMov(p,p.f)}</b> · ${cs.map(c => `<span class="nw">${nMov(p,c.id)} <span class="cn">${c.n}</span></span>`).join(' / ')}</div>${notaAtaques(p)}
+      ${vs}${ejemplarHTML(p.id)}${tengo(p.id) ? leidoHTML(p) + `<div class="corr-f"><button type="button" data-act="ajustar" data-id="${esc(p.id)}">Mis ataques son otros</button><button type="button" data-act="noTengo" data-id="${esc(p.id)}">No lo tengo</button></div>` : ''}
     </div>
     <button class="x" type="button" data-act="quitar" data-id="${p.id}" aria-label="Quitar a ${esc(p.n)} del equipo">×</button>
   </article>`;
+}
+/* En un combate se leyeron otros cargados en sus botones: se ofrece usarlos también para hacer equipos. */
+function leidoHTML(p){
+  const c = (misMovs[p.id] || []).filter(m => MVX(m)); if(!c.length || mismosAtaques({f:p.f, c}, p)) return '';
+  return `<div class="ej-l">En el combate llevaba ${esc(lista(c.map(m => MVX(m).n)))}. <button class="enl" type="button" data-act="usarLeidos" data-id="${esc(p.id)}">Usar esos</button></div>`;
+}
+/* Los que has quitado con «No lo tengo», para poder volver a contarlos. */
+function noTengoHTML(){
+  const ids = Object.keys(st.no).filter(noTengo); if(!ids.length) return '';
+  return plegable('noTengo', `No los tengo (${ids.length})`, `<p class="ley">No se recomiendan en ninguna liga, aunque estén en la colección importada. Toca uno si ya lo tienes.</p>
+    <div class="bandeja">${ids.map(id => `<button class="ficha q" type="button" data-act="siTengo" data-id="${esc(id)}">${esc((espDe(id) || {n:id}).n)} ↺</button>`).join('')}</div>`);
 }
 const plegable = (k, tit, cuerpo) => `<details class="caja pleg" data-k="${k}"${abiertos[k] ? ' open' : ''}><summary><h3>${tit}</h3></summary>${cuerpo}</details>`;
 /* «Otros que tengo»: los tuyos de fuera del top 40 como fichas y un buscador para meter cualquiera. */
@@ -2372,7 +2492,7 @@ function sinSubirHTML(){
   const l = pokes().filter(p => tengo(p.id) && !listoHoy(p.id));
   return l.length ? `<p class="ley"><b>Del top 40, sin subir:</b> ${l.slice(0, 6).map(p => { const m = mejorDe(p.id), pc = pcDe(m); return `${esc(p.n)} (${pc ? pc + ' de ' + m.l[capLiga()].cp + ' PC' : 'PC sin leer'})`; }).join(', ')}${l.length > 6 ? ` y ${l.length - 6} más` : ''}.</p>` : '';
 }
-const fichaOtro = (p, s) => `<button class="ficha${verde(p.id)}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p) ? ' disabled' : ''}>${esc(p.n)}${pcFicha(p.id)}</button>`;
+const fichaOtro = (p, s) => `<button class="ficha${verde(p.id)}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.some(x => x.id === p.id) ? ' disabled' : ''}>${esc(p.n)}${pcFicha(p.id)}</button>`;
 function listaOtrosHTML(){
   const q = filO.q.trim();
   if(!hayFuera()){ cargarFuera(); return esperaFuera(); }
@@ -2407,7 +2527,7 @@ function vistaEquipo(){
     auto:s.modo === 'auto' ? notaAuto(ev) : '',
     parcial:s.cargando ? 'Mirando el PC y los IV de los tuyos…' : `Elige ${3 - s.manual.length} más abajo o pulsa «Completar».`,
     ejemplo:'<span class="ejemplo">Ejemplo con todo el meta.</span> Marca los tuyos en el top 40 o búscalos abajo en «Otros que tengo»: con 3 saldrá el tuyo.'}[s.modo];
-  const rivales = ev ? P.filter(r => !ev.team.includes(r)).slice(0, 20) : [];
+  const rivales = ev ? P.filter(r => !ev.team.some(p => p.id === r.id)).slice(0, 20) : [];
   let h = `<div class="eq-cab"><div><h2>${titulo}</h2><p class="sub">${nota}</p></div>
     ${ev ? `<div class="cobn"><b>${fmt(ev.cob)} %</b><small>del meta cubierto</small></div>` : ''}</div>
   <div class="ficha-eq" id="slots">${[0,1,2].map(i => ord[i] ? miembro(ord[i], i, ev, rivales)
@@ -2418,7 +2538,7 @@ function vistaEquipo(){
 
   const band = P.filter(p => tengo(p.id) || quiero(p.id));
   h += `<div class="caja cambiar"><h3>Cambiar el equipo</h3>
-    ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id)?verde(p.id):' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p)?' disabled':''}>${esc(p.n)}${tengo(p.id)?pcFicha(p.id):' ★'}</button>`).join('')}</div>${COL.n ? `<p class="ley">${LEY_PC}</p>` : ''}`
+    ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id)?verde(p.id):' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.some(x => x.id === p.id)?' disabled':''}>${esc(p.n)}${tengo(p.id)?pcFicha(p.id):' ★'}</button>`).join('')}</div>${COL.n ? `<p class="ley">${LEY_PC}</p>` : ''}`
       : `<div class="vacio">Aún no has marcado ninguno. <a href="#top">Ir al top 40</a></div>`}
     <div class="fila">
       <button class="bp" type="button" data-act="auto">${s.modo==='parcial' ? 'Completar con el mejor' : 'Proponer el mejor equipo'}</button>
@@ -2427,7 +2547,7 @@ function vistaEquipo(){
     <label class="conm"><input type="checkbox" id="cQuiero"${st.inclQuiero?' checked':''}> Contar también los ★ que quiero</label>
     ${COL.n ? casillaSubir() : ''}
     ${otrosHTML()}
-  </div>`;
+  </div>${noTengoHTML()}`;
 
   if(ev){
     if(s.alt && s.alt.length) h += plegable('alt', 'Otras opciones', `<div class="alt">${s.alt.map(a => `<button type="button" data-act="usar" data-ids="${a.orden.map(p=>p.id).join(',')}"><span>${esc(a.orden.map(p => p.n).join(' · '))}</span><b>${fmt(a.cob)} %</b></button>`).join('')}</div>`);
@@ -2446,7 +2566,7 @@ function vistaEquipo(){
 /* ───────── Render: guía ───────── */
 function guiaHTML(s, ev){
   const [L] = ev.orden, M = matriz(ev.orden), P = pokes(), team = ev.orden;
-  const pierde = p => P.filter(r => !team.includes(r) && M[p.id][r.id] < -0.25).slice(0,4);
+  const pierde = p => P.filter(r => !team.some(p => p.id === r.id) && M[p.id][r.id] < -0.25).slice(0,4);
   const relevo = (p, tipoOrival) => {
     const otros = team.filter(x => x !== p);
     const v = x => typeof tipoOrival === 'string' ? -mult(tipoOrival, x.t) : M[x.id][tipoOrival.id];
@@ -2464,7 +2584,7 @@ function guiaHTML(s, ev){
   </div>`;
 
   /* 2. Matchups clave */
-  const claves = P.filter(r => !team.includes(r)).slice(0,10);
+  const claves = P.filter(r => !team.some(p => p.id === r.id)).slice(0,10);
   for(const r of ev.sin) if(!claves.includes(r) && claves.length < 13) claves.push(r);
   h += `<div class="caja"><h3>2. Matchups clave</h3><ul>${claves.map(r => {
     const x = ev.resp[r.id], p = x.p, mc = mejorCargado(p, r);
@@ -2517,7 +2637,7 @@ function guiaHTML(s, ev){
   const graves = malos.filter(x => x.d >= 2), leves = malos.filter(x => x.d < 2);
   h += `<div class="caja"><h3>6. Debilidades del equipo y cómo taparlas</h3><ul>
     ${graves.length ? graves.map(x => {
-      const am = P.filter(r => !team.includes(r) && [r.f].concat(r.c).some(id => MV(id).t === x.t)).slice(0,3).map(r => r.n);
+      const am = P.filter(r => !team.some(p => p.id === r.id) && [r.f].concat(r.c).some(id => MV(id).t === x.t)).slice(0,3).map(r => r.n);
       const res = team.filter(p => mult(x.t, p.t) < 1), suf = team.filter(p => mult(x.t, p.t) > 1).map(p => p.n);
       return `<li>${chip(x.t)} castiga a ${esc(lista(suf))}. ${am.length ? `En este meta lo usan ${esc(lista(am))}. ` : ''}${res.length ? `Deja que lo reciba <b>${esc(res[0].n)}</b> y guarda los escudos para los otros dos.` : 'Nadie lo resiste: gasta ahí los escudos y no saques a los débiles uno detrás de otro.'}</li>`;
     }).join('') : '<li><span class="ok-t">Sin debilidades compartidas.</span> Ningún tipo castiga a dos de tus Pokémon a la vez.</li>'}
@@ -2676,6 +2796,32 @@ function ponerEnEquipo(id, slot){
   if(t.filter(x => x.fl.mega).length > 1){ toast('Solo se permite una megaevolución por equipo.'); return; }
   e.push(id);
 }
+/* ───────── Corregir uno: los ataques que lleva de verdad, o que no lo tengo ───────── */
+let aj = {id:null, f:null, c:[]};
+async function abrirAjustes(id){
+  aj = {id, f:null, c:[]}; pintarAjustes(); const d = $('#dlgAj'); if(!d.open) d.showModal();
+  await Promise.all([cargarDex(), cargarMovs()]);
+  if(aj.id !== id) return;
+  const p = porId(id) || movsProbables(id); aj.f = p.f; aj.c = p.c.slice(0, 2); pintarAjustes();
+}
+function pintarAjustes(){
+  const e = EX.esp[aj.id], cp = liga().cp, rec = pokes().find(p => p.id === aj.id) || pokeFuera(aj.id) || {f:null, c:[]};
+  $('#tAj').textContent = (espDe(aj.id) || {n:aj.id}).n;
+  if(!e || !EX.movs || !aj.f){ $('#ajCuerpo').innerHTML = errDatos() || '<div class="cargando">Cargando…</div>'; return; }
+  const b = (m, k, on, r) => MVX(m) ? `<button type="button" data-aj="${k}" data-m="${esc(m)}" aria-pressed="${on}">${nMovX(e, m)}${r ? '<small>recomendado</small>' : ''}</button>` : '';
+  $('#ajCuerpo').innerHTML = `<p class="ley">Marca los ataques que lleva el tuyo en las ligas de ${cp >= 10000 ? 'PC sin límite' : cp + ' PC'}. Equipos y consejos se calculan con ellos. * = MT Élite.</p>
+    <h3>Rápido</h3><div class="aj-m" role="group" aria-label="Ataque rápido">${e.f.map(m => b(m, 'f', aj.f === m, rec.f === m)).join('')}</div>
+    <h3>Cargados <small>uno o dos</small></h3><div class="aj-m" role="group" aria-label="Ataques cargados">${e.c.map(m => b(m, 'c', aj.c.includes(m), rec.c.includes(m))).join('')}</div>
+    <div class="fila"><button class="bp" type="button" data-act="guardarMov"${aj.c.length ? '' : ' disabled'}>Guardar mis ataques</button><button class="bs" type="button" data-act="movRec">Lleva los recomendados</button></div>
+    <div class="fila aj-no"><button class="bs" type="button" data-act="noTengo" data-id="${esc(aj.id)}">No lo tengo</button><button class="bs" type="button" data-e="cerrar">Cancelar</button></div>`;
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-aj]'); if(!b) return;
+  const m = b.dataset.m;
+  if(b.dataset.aj === 'f') aj.f = m;
+  else aj.c = aj.c.includes(m) ? aj.c.filter(x => x !== m) : aj.c.concat([m]).slice(-2);   /* con dos puestos, el nuevo sustituye al más antiguo */
+  pintarAjustes(); const n = $(`#dlgAj [data-aj="${b.dataset.aj}"][data-m="${m}"]`); if(n) n.focus();
+});
 document.addEventListener('click', ev => {
   const lg = ev.target.closest('[data-liga]');
   if(lg){
@@ -2689,17 +2835,20 @@ document.addEventListener('click', ev => {
   const id = b.dataset.id, a = b.dataset.act, m = mis();
   if(a === 'dlg'){ abrirDlg(); return; }
   if(a === 'masOtros'){ filO.todos = true; $('#listaO').innerHTML = listaOtrosHTML(); return; }
+  if(a === 'ajustar'){ abrirAjustes(id); return; }
   if(a === 'tengo'){
-    const est = topeDe(id);
-    if(tengo(id)){ delete m.t[id]; if(tengo(id)) (m.x = m.x || {})[id] = 1; }
-    else if(m.x && m.x[id]) delete m.x[id];
-    else if(est && !est.ok.length){ m.t[id] = 2; toast(`Contado como tuyo aunque los escaneados se pasan de ${liga().cp} PC.`); }
-    else m.t[id] = 1;
+    if(!tengo(id)) marcarMio(id);
+    else { desmarcarMio(id); toast(`Quitado de ${liga().n}. Si no lo tienes, «No lo tengo» lo quita de todas las ligas.`); }
   }
+  else if(a === 'noTengo'){ marcarNoTengo(id); $('#dlgAj').close(); toast(`${(espDe(id) || {n:id}).n} ya no se recomienda en ninguna liga.`); }
+  else if(a === 'siTengo'){ st.no[id] = -Date.now(); toast(`${(espDe(id) || {n:id}).n} vuelve a contar como antes.`); }
+  else if(a === 'usarLeidos'){ guardarAtaques(id, {f:(porId(id) || {}).f, c:misMovs[id]}); }
+  else if(a === 'guardarMov'){ guardarAtaques(aj.id, {f:aj.f, c:aj.c}); $('#dlgAj').close(); toast('Ataques guardados. El equipo se calcula con ellos.'); }
+  else if(a === 'movRec'){ guardarAtaques(aj.id, null); $('#dlgAj').close(); }
   else if(a === 'quiero'){ m.q[id] ? delete m.q[id] : (m.q[id] = 1); }
   else if(a === 'poner' || a === 'ponerOtro'){
     if(a === 'ponerOtro'){
-      if(!tengo(id)){ if(m.x) delete m.x[id]; const est = topeDe(id); m.t[id] = est && !est.ok.length ? 2 : 1; }
+      if(!tengo(id)) marcarMio(id);
       filO.q = '';
     }
     const sit = situacion();
@@ -2993,7 +3142,7 @@ const claveEq = () => st.liga + '|' + (st.eq[st.liga] || []).join();
 function trio(){
   const s = situacion();
   return (cb.eq ? cb.eq.map(pokeDe) : s.ev ? s.ev.orden : s.manual).filter(Boolean)
-    .map(p => misMovs[p.id] ? Object.assign({}, p, {c:misMovs[p.id]}) : p);
+    .map(p => misMovs[p.id] ? Object.assign({}, p, {c:misMovs[p.id]}, p.base || mismosAtaques(p, {f:p.f, c:misMovs[p.id]}) ? {} : {base:p}) : p);
 }
 /* Con los PC del recuadro se sabe la fuerza real: a igual especie, los PC van con el cuadrado del multiplicador de nivel. */
 function conPC(L, pc){
@@ -3004,7 +3153,7 @@ function conPC(L, pc){
 const conDisfrazRoto = (L, id, roto) => { if(L && roto && tieneDisfraz(id)) L.def *= multBuff(-1); return L; };
 /* Con el nivel que tiene hoy tu ejemplar (futuro = ya subido al máximo). i = su hueco en tu equipo: con él se aplica lo que le ha pasado en este combate (disfraz, forma). */
 function luchMio(p, i, futuro){
-  const e = EX.esp[p.id], pc = i == null ? 0 : cb.pcY[i], m = (pc && (COL.por[p.id] || []).find(x => x.pc === pc)) || mejorDe(p.id, !!futuro);
+  const e = EX.esp[p.id], pc = i == null ? 0 : cb.pcY[i], m = (pc && misEj(p.id).find(x => x.pc === pc)) || mejorDe(p.id, !!futuro);
   const L = e ? conPC(luchador(e, liga().cp, p.f, p.c, MOVSX(), undefined, m ? [futuro ? m.l[capLiga()].lv : nivelHoy(m, e), ...m.iv] : null), pc) : null;
   return i == null ? L : conForma(conDisfrazRoto(L, p.id, cb.roto[i]), p.id, fzDe('yo', i), cb.vida[i]);
 }
@@ -3148,7 +3297,7 @@ function cuerpoCombateHTML(D){
   const vers = `<div class="vers">${vals.map(x => `<div class="vcar" style="--t1:${TIPOS[x.p.t[0]].c};--t2:${TIPOS[x.p.t[1] || x.p.t[0]].c}">
       <h4>${esc(x.p.n)}</h4><span class="grande ${veredicto(x.v)}">${TXT_V[veredicto(x.v)]}</span>
       <div class="esc3">${x.sims.map((s, k) => `<div>${k} esc.<span class="${veredicto(s)}">${s}</span></div>`).join('')}</div>
-      <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv : 'Simulador (PvPoke no lo publica)'} · ahora (${cb.misEsc}–${cb.suEsc} esc.): ${x.ahora}</span></div>`).join('')}</div>`;
+      <span class="pv">${x.pv != null ? 'PvPoke: ' + x.pv : x.p.base ? 'Simulador, con tus ataques' : 'Simulador (PvPoke no lo publica)'} · ahora (${cb.misEsc}–${cb.suEsc} esc.): ${x.ahora}</span></div>`).join('')}</div>`;
   return (act ? jugadaHTML(D) : '') + rivH
     + plegable('cMas', 'Más datos del enfrentamiento', vers + cambioAjusteHTML() + mejoresMiosHTML(B));
 }
@@ -3206,7 +3355,10 @@ function datosCombate(){
   if(cb.act >= T.length) cb.act = 0;
   const e = r && EX.esp[r.id], B = r ? luchRiv(r) : null;
   const vals = T.map((p, i) => ({p, i, A:luchMio(p, i)})).filter(x => x.A);
-  for(const x of vals) if(B) Object.assign(x, {sims:[0,1,2].map(s => simM(x.A, B, s, s).r), pv:pvpoke(x.p.id, r.id)});
+  for(const x of vals) if(B){
+    /* El dato de PvPoke es con los ataques recomendados: con otros, manda el simulador. */
+    Object.assign(x, {sims:[0,1,2].map(s => simM(x.A, B, s, s).r), pv:x.p.base ? null : pvpoke(x.p.id, r.id), ahora:simM(x.A, B, cb.misEsc, cb.suEsc).r}); x.v = x.pv != null ? x.pv : x.sims[1];
+  }
   const act = vals.find(x => x.i === cb.act) || null, avisos = vals.length ? plan(datosPlan(vals, r, B)) : [];
   let M = null, E = null, s = null, formas = [];
   if(r && B && act && !r.caido && cb.caido.some((c, i) => !c && i < T.length)){
@@ -3484,9 +3636,9 @@ function cambioAjusteHTML(){
     <span class="ley" style="margin:0">Tras cambiar no puedes volver a cambiar hasta que acabe. Sacar a otro porque te han debilitado no lo gasta.</span></div>`;
 }
 function mejoresMiosHTML(B){
-  const mios = pokes().filter(p => tengo(p.id));
+  const mios = pokes().filter(p => tengo(p.id)).map(p => conMisAtaques(p));
   if(!mios.length) return '';
-  const res = mios.map(p => { const A = luchMio(p); return A ? {p, r:simM(A, B, 1, 1).r, pv:pvpoke(p.id, B.id)} : null; }).filter(Boolean)
+  const res = mios.map(p => { const A = luchMio(p); return A ? {p, r:simM(A, B, 1, 1).r, pv:p.base ? null : pvpoke(p.id, B.id)} : null; }).filter(Boolean)
     .map(x => Object.assign(x, {v:x.pv != null ? x.pv : x.r})).sort((a, b) => b.v - a.v).slice(0, 3);
   return plegable('cMios', `De mis ✓, los que mejor le ganan`, `<div class="alt">${res.map(x => `<button type="button" data-ficha="${esc(x.p.id)}"><span>${esc(x.p.n)} <span class="ver ${veredicto(x.v)}">${TXT_V[veredicto(x.v)]}</span></span><b>${x.v}</b></button>`).join('')}</div>
     <p class="ley">Uno contra uno con un escudo cada uno (PvPoke si lo publica; si no, el simulador). Sirve para planear equipos.</p>`);
@@ -3899,7 +4051,7 @@ function capAplicaPC(lado, k, pc){
   else {
     const i = trio().findIndex(p => claveNombre(p.n) === k); if(i < 0 || cb.pcY[i] === pc) return;
     cb.pcY[i] = pc; segC.sucio = true;
-    const T = trio(), otra = Object.keys(COL.por).find(id => id !== T[i].id && EX.esp[id] && claveNombre(EX.esp[id].n) === k && COL.por[id].some(x => x.pc === pc));
+    const T = trio(), otra = Object.keys(COL.por).find(id => id !== T[i].id && !noTengo(id) && EX.esp[id] && claveNombre(EX.esp[id].n) === k && COL.por[id].some(x => x.pc === pc));
     if(otra && !(COL.por[T[i].id] || []).some(x => x.pc === pc) && pokeDe(otra)){ const ids = T.map(p => p.id); ids[i] = otra; cb.eq = ids; }
   }
   cap.ligaMal = pc > liga().cp ? pc : 0;
@@ -4150,6 +4302,7 @@ function fichaPkHTML(id){
   if(e.s){ const s = statsPvP(e, cp); h += `<p class="ley">En ${esc(L.n)}: ${s.cp} PC, nivel ${String(s.lv).replace('.', ',')}, IVs ${s.ivs.join('/')} (los de PvPoke). Ataque ${fmt(s.atk, 1)} · Defensa ${fmt(s.def, 1)} · PS ${s.hp}.</p>`; }
   if(!t40 && pokeFuera(id)) h += `<div class="tq" style="margin-top:8px"><button class="tg" type="button" data-act="tengo" data-id="${esc(id)}" aria-pressed="${tengo(id)}" aria-label="Lo tengo: ${esc(e.n)}">✓<small>Tengo</small></button></div>`;
   if(t40) h += `<div class="tq" style="margin-top:8px"><button class="tg" type="button" data-act="tengo" data-id="${esc(id)}" aria-pressed="${tengo(id)}" aria-label="Lo tengo: ${esc(e.n)}">✓<small>Tengo</small></button><button class="tg q" type="button" data-act="quiero" data-id="${esc(id)}" aria-pressed="${quiero(id)}" aria-label="Lo quiero: ${esc(e.n)}">★<small>Quiero</small></button></div>`;
+  h += corregirHTML(id);
   h += `<div class="fila" style="margin-top:8px"><button class="bs" type="button" data-cb="rival" data-id="${esc(id)}">Usar como rival</button></div>`;
   h += `<div class="bloque"><h4>Débil a</h4><div class="x2">${deb.length ? x2(deb, t => mult(t, e.t)) : '—'}</div></div>
     <div class="bloque"><h4>Resiste</h4><div class="x2">${res.length ? x2(res, t => mult(t, e.t)) : '—'}</div></div>`;
@@ -4347,7 +4500,7 @@ function planFila(p, cp){
   const cad = cadena(p.id), mejores = [], k = capDe(cp);
   let pasados = 0;
   cad.forEach((id, paso) => {
-    for(const s of (COL.por[id] || [])){
+    for(const s of misEj(id)){
       const R = rangoDe(e, cp, s.iv); if(!R) continue;
       /* No se puede bajar de nivel: si ya está por encima del nivel que cabe en el tope, no sirve
          (al evolucionar conserva el nivel, así que se compara con el de la forma final). */
@@ -4425,7 +4578,7 @@ function panelCalendario(){
 /* ───────── Team Rocket en escritorio: cómo ganarle con lo mío ───────── */
 function misTodos(){
   const out = {};
-  for(const L of LIGAS){ const P = DATOS.ligas[L.id], m = st.mis[L.id]; if(!P || !m) continue; for(const p of P) if(m.t[p.id] && !out[p.id]) out[p.id] = p; }
+  for(const L of LIGAS){ const P = DATOS.ligas[L.id], m = st.mis[L.id]; if(!P || !m) continue; for(const p of P) if(!out[p.id] && m.t[p.id] && !noTengo(p.id)) out[p.id] = conMisAtaques(p, L); }
   return Object.values(out);
 }
 function ganarleHTML(l){
@@ -4439,7 +4592,7 @@ function ganarleHTML(l){
       const se = [m.f].concat(m.c).filter(id => mult(MV(id).t, t) > 1);
       const res = t.length && Math.max(...t.map(x => mult(x, m.t))) < 1, debil = t.some(x => mult(x, m.t) > 1);
       return {m, se, res, v:(se.length ? 2 : 0) + (res ? 1 : 0) - (debil ? 1.5 : 0)};
-    }).filter(x => x.v > 0).sort((a, b) => b.v - a.v || pokes().indexOf(a.m) - pokes().indexOf(b.m)).slice(0, 2);
+    }).filter(x => x.v > 0).sort((a, b) => b.v - a.v || pokes().indexOf(a.m.base || a.m) - pokes().indexOf(b.m.base || b.m)).slice(0, 2);
     filas.push(`<li><b data-ficha="${esc(p.id || '')}">${esc(p.n)}</b>: ${c.length ? c.map(x => `${esc(x.m.n)} <small>(${[x.se.length ? 'le pega súper eficaz con ' + esc(MV(x.se[0]).n) : '', x.res ? 'lo resiste' : ''].filter(Boolean).join(' y ')})</small>`).join('; ') : 'ninguno de los tuyos destaca'}</li>`);
   }
   return `<details class="pleg" style="margin:10px 0 0 6px"><summary style="padding:6px 0;min-height:0"><h3 style="font-size:16px">Cómo ganarle con lo mío</h3></summary><ul class="rk-res" style="margin:0">${filas.join('')}</ul></details>`;
@@ -4455,7 +4608,7 @@ function tabE(){
 }
 function izqHTML(){
   const s = situacion(), ev = s.ev, ord = ev ? ev.orden : s.manual, P = pokes();
-  const rivales = ev ? P.filter(r => !ev.team.includes(r)).slice(0, 20) : [];
+  const rivales = ev ? P.filter(r => !ev.team.some(p => p.id === r.id)).slice(0, 20) : [];
   const ahora = Date.now();
   const todas = ligasHTML(), activas = LIGAS.filter(l => DATOS.ligas[l.id] && estadoLiga(l.id, ahora).k === 'on');
   const tmp = document.createElement('div'); tmp.innerHTML = todas;
@@ -4472,12 +4625,13 @@ function izqHTML(){
     ${mezclaHTML(s)}${sinSubirHTML()}
     ${s.modo === 'ejemplo' ? '<p class="ley">Ejemplo con todo el meta: marca los tuyos en el top 40 o búscalos abajo en «Otros que tengo».</p>' : ''}
     <h3 class="ti">Mis ✓ en esta liga</h3>
-    ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id) ? verde(p.id) : ' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.includes(p) ? ' disabled' : ''}>${esc(p.n)}${tengo(p.id) ? pcFicha(p.id) : ' ★'}</button>`).join('')}</div>${COL.n ? `<p class="ley">${LEY_PC}</p>` : ''}`
+    ${band.length ? `<div class="bandeja">${band.map(p => `<button class="ficha${tengo(p.id) ? verde(p.id) : ' q'}" type="button" draggable="true" data-act="poner" data-id="${p.id}" style="--t1:${TIPOS[p.t[0]].c}"${s.manual.some(x => x.id === p.id) ? ' disabled' : ''}>${esc(p.n)}${tengo(p.id) ? pcFicha(p.id) : ' ★'}</button>`).join('')}</div>${COL.n ? `<p class="ley">${LEY_PC}</p>` : ''}`
       : `<div class="vacio">Aún no has marcado ninguno. <a href="#top">Top 40</a></div>`}
     <div class="fila"><button class="bp" type="button" data-act="auto">${s.modo === 'parcial' ? 'Completar' : 'Proponer el mejor'}</button>${s.manual.length ? '<button class="bs" type="button" data-act="limpiar">Vaciar</button>' : ''}</div>
     <label class="conm" style="border:0;background:none;padding:0;margin-top:6px"><input type="checkbox" id="cQuiero"${st.inclQuiero ? ' checked' : ''}> Contar también los ★</label>
     ${COL.n ? casillaSubir() : ''}
     ${otrosHTML()}
+    ${noTengoHTML()}
     <p class="ley">${esc(liga().reglas)}${avisoVetados()}</p>`;
 }
 function panelTab(t){
@@ -4695,7 +4849,7 @@ function marcarEqTs(){
   for(const l of Object.keys(st.eq || {})) if(JSON.stringify(st.eq[l] || []) !== JSON.stringify(antes[l] || [])) st.eqTs[l] = st.ts;
   eqFoto = JSON.stringify(st.eq || {});
 }
-const paraSync = () => ({v:1, mis:st.mis, eq:st.eq, eqTs:st.eqTs || {}, inclQuiero:!!st.inclQuiero, liga:st.liga, ts:st.ts || 0});
+const paraSync = () => ({v:1, mis:st.mis, eq:st.eq, no:st.no, mov:st.mov, eqTs:st.eqTs || {}, inclQuiero:!!st.inclQuiero, liga:st.liga, ts:st.ts || 0});
 async function comprimir(obj){
   const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter();
   w.write(new TextEncoder().encode(JSON.stringify(obj))); w.close();
@@ -4734,7 +4888,7 @@ function validarSync(o){
   }
   for(const [l, e] of Object.entries(o.eq || {})) if(okL(l) && Array.isArray(e)) eq[l] = [...new Set(e.filter(okId))].slice(0, 3);
   for(const [l, v] of Object.entries(o.eqTs || {})) if(okL(l) && Number.isFinite(+v)) eqTs[l] = +v;
-  return {mis, eq, eqTs, inclQuiero:!!o.inclQuiero, liga:okL(o.liga) ? o.liga : null, ts:Number.isFinite(+o.ts) ? +o.ts : 0};
+  return {mis, eq, eqTs, aj:leerAjustes(o, okId), inclQuiero:!!o.inclQuiero, liga:okL(o.liga) ? o.liga : null, ts:Number.isFinite(+o.ts) ? +o.ts : 0};
 }
 const hace = ts => { if(!ts) return 'de fecha desconocida'; const d = (Date.now() - ts) / 864e5; return d < 1/24 ? 'de hace un momento' : d < 1 ? 'de hace ' + Math.round(d*24) + ' h' : 'de hace ' + Math.round(d) + (Math.round(d) === 1 ? ' día' : ' días'); };
 let pendiente = null;
@@ -4752,6 +4906,12 @@ async function abrirImport(o){
   if(!d.open) d.showModal();
 }
 function aplicarEstado(v, modo){
+  if(v.aj){
+    const u = modo === 'sustituir' ? v.aj : unirAjustes(st, v.aj);
+    for(const k of CAPS) for(const id in u.mov[k] || {}) if(JSON.stringify(u.mov[k][id]) !== JSON.stringify((st.mov[k] || {})[id])) delete misMovs[id];   /* lo corregido es más nuevo que lo leído aquí */
+    try{ localStorage.setItem(LSMOV, JSON.stringify(misMovs)); }catch(e){}
+    st.no = u.no; st.mov = u.mov;
+  }
   if(modo === 'sustituir'){ st.mis = v.mis; st.eq = v.eq; st.eqTs = v.eqTs; st.inclQuiero = v.inclQuiero; if(v.liga && DATOS.ligas[v.liga]) st.liga = v.liga; }
   else {
     st.eqTs = st.eqTs || {};

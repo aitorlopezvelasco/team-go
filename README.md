@@ -65,7 +65,17 @@ Con la colección importada, cada Pokémon del equipo dice **cuál de los tuyos*
 - **Listo** = tiene al menos el 90 % del PC que puede alcanzar en esa liga (80 % en la Master, donde el máximo es nivel 50). Los que no llegan no entran en el equipo propuesto mientras haya otros listos; salen en «Del top 40, sin subir» y con borde discontinuo.
 - La cobertura y el modo combate usan el nivel y los IV reales de ese ejemplar.
 - **«Contar con subirlos al máximo»** hace la cuenta como si todos estuvieran al nivel que les cabe y elige por IV.
-- El PC es el del último escaneo: si subes uno, vuelve a escanear e importar. Los ataques que lleva cada ejemplar no se conocen.
+- El PC es el del último escaneo: si subes uno, vuelve a escanear e importar. Los ataques que lleva cada ejemplar no vienen en el escaneo: se dan por buenos los recomendados hasta que digas otra cosa.
+
+### Corregir lo que la app cree que tienes
+
+En la tarjeta de cada Pokémon del equipo hay dos botones (en el top 40, en «Otros que tengo» y en la ficha del portátil, el enlace «Corregir»):
+
+- **No lo tengo**: deja de recomendarse en todas las ligas y sale de tus equipos, aunque esté en la colección escaneada y aunque la vuelvas a importar. Quedan en la lista «No los tengo», debajo del equipo: toca uno (o pulsa su ✓) para volver a contarlo.
+- **Mis ataques son otros**: elige el rápido y uno o dos cargados. La cobertura, el equipo propuesto, las fichas y el modo combate usan esos. Se guardan por tope de PC (1500, 2500 y sin límite), porque en cada uno sueles usar un ejemplar distinto. Los enfrentamientos de PvPoke son con los ataques recomendados: la app les suma lo que cambia en el simulador con los tuyos.
+- Si al leer un combate ve que llevas otros cargados, la tarjeta ofrece «Usar esos».
+
+Quitar un ✓ solo afecta a esa liga, y tampoco vuelve al importar si lo quitaste a mano. Estas correcciones se sincronizan con el resto de marcas; si dos dispositivos no coinciden, gana la más reciente.
 
 ### Equipos con Pokémon de fuera del top 40
 

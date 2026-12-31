@@ -3750,9 +3750,10 @@ const cap = {on:false, est:'', vid:null, stream:null, worker:null, t:0, ocupado:
 Object.values(cap.zonas).forEach(Object.freeze); Object.freeze(cap.zonas);
 try{ localStorage.removeItem(LSCAP); }catch(e){}
 const capSoportada = () => !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
-/* «Stunfisk de Galar», «Marowak (Alolan)», «Mega-Medicham» → como lo enseña el juego: «stunfisk», «marowak», «medicham». */
-const claveNombre = s => norm(String(s || '').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
-  .replace(/^(Mega|Primal|Primigenio)[- ]+/i, '').replace(/\s+(Female|Male|Hembra|Macho)\b/gi, '')).replace(/ /g, '');
+/* Como lo enseña el juego: las formas regionales van sin apellido («Stunfisk de Galar», «Marowak (Alolan)» → «stunfisk»,
+   «marowak»), pero las Megas lo llevan («Mega-Sableye», en inglés «Sableye (Mega)» → «megasableye»; visto en un combate real). */
+const claveNombre = s => norm(String(s || '').replace(/^(.+?) \(Mega( [XYZ])?\)/i, 'Mega $1$2').replace(/^(.+?) \(Primal\)/i, '$1 Primigenio').replace(/\(.*?\)/g, ' ').replace(/\s+de (Galar|Alola|Hisui|Paldea)\b.*$/i, '')
+  .replace(/\s+(Female|Male|Hembra|Macho)\b/gi, '')).replace(/ /g, '');
 function capIndice(){
   const v = indiceBus(); if(cap.idx && cap.idx.de === v) return cap.idx.v;
   const m = new Map();
@@ -3778,6 +3779,7 @@ function capBuscar(texto, idx){
   for(const l of String(texto || '').split('\n')){
     const w = l.split(/\s+/).map(x => norm(x).replace(/ /g, '')).filter(x => x.length >= 2);
     if(w.length) trozos.add(w.join(''));
+    trozos.add(norm(l).replace(/ /g, ''));   /* con las letras sueltas: «Mega-Charizard X» */
     w.forEach((x, i) => { trozos.add(x); if(w[i+1]) trozos.add(x + w[i+1]); });
   }
   let mejor = null;
@@ -3787,7 +3789,9 @@ function capBuscar(texto, idx){
     for(const x of idx){
       const d = distancia(t, x.k, tope); if(d > tope) continue;
       const s = d / Math.max(t.length, x.k.length);
-      if(!mejor || s < mejor.s || (s === mejor.s && x.r < mejor.r)) mejor = {...x, s, t};
+      /* A igualdad exacta, el nombre más largo: en «Mega Sableye» también está «Sableye». */
+      const largo = mejor && s === 0 && mejor.s === 0 ? x.k.length - mejor.k.length : 0;
+      if(!mejor || s < mejor.s || largo > 0 || (s === mejor.s && !largo && x.r < mejor.r)) mejor = {...x, s, t};
     }
   }
   return mejor;

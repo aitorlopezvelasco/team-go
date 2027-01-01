@@ -395,6 +395,36 @@ kbd{display:inline-block;min-width:20px;padding:1px 5px;border-radius:5px;border
 .alerta-atq .accion{padding:22px 26px;border-width:6px} .alerta-atq .acc-i{font-size:96px} .alerta-atq .acc-top b{font-size:clamp(56px,9vw,112px);line-height:.95}
 .alerta-atq .acc-top small{font-size:20px} .alerta-atq .accion.k-esc{background:var(--aviso)} .alerta-atq .accion.k-noesc{background:var(--bien)} .alerta-atq .accion.k-sin{background:var(--mal)}
 .alerta-atq .accion h3,.alerta-atq .accion .acc-top b,.alerta-atq .accion .acc-top small{color:#fff}
+.arbol{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:0 34px;align-items:center;min-height:290px}
+.arbol>.accion{align-self:stretch;justify-content:center} .arbol>.accion h3{margin-bottom:auto} .arbol>.accion .acc-top{margin-bottom:auto} .arbol>.accion .acc-top b{font-size:clamp(25px,1.85vw,38px)} .arbol>.accion .acc-i{font-size:36px}
+.ar-l,.ar-l ul,.camino{list-style:none;margin:0;padding:0}
+.ar-l{--kc:var(--linea);position:relative;display:flex;flex-direction:column;gap:8px}
+.ar-r{--kc:var(--linea);position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 30px;align-items:center}
+.ar-r.k-tira,.ar-r.k-saca,.ar-r.k-noesc{--kc:var(--bien)} .ar-r.k-cambia{--kc:var(--liga)} .ar-r.k-esc{--kc:var(--aviso)} .ar-r.k-sin{--kc:var(--mal)}
+/* Las líneas: de la raíz a cada rama y de la rama a sus hijas. */
+.ar-r::before{content:"";position:absolute;left:-17px;width:17px;top:50%;border-top:2px solid var(--linea)}
+.ar-r::after{content:"";position:absolute;left:-17px;top:-4px;bottom:-4px;border-left:2px solid var(--linea)}
+.ar-r:first-child::after{top:50%} .ar-r:last-child::after{bottom:50%} .ar-r:only-child::after{display:none}
+.ar-l::before{content:"";position:absolute;left:-34px;width:17px;top:50%;border-top:2px solid var(--linea)}
+.ar-n{padding:7px 12px 8px;border-radius:12px;border:2px solid var(--kc);background:var(--sup)}
+.ar-si{display:block;font-size:13px;color:var(--tinta2)} .ar-si em{font-style:normal;font-weight:800;color:var(--tinta)}
+.ar-n b{display:block;font:900 20px/1.1 var(--f-tit);text-transform:uppercase;color:var(--tinta)} .ar-n small{display:block;font-size:13px;line-height:1.3;color:var(--tinta2)}
+.ar-r.k-tira .ar-n b,.ar-r.k-saca .ar-n b,.ar-r.k-noesc .ar-n b{color:var(--bien)} .ar-r.k-cambia .ar-n b{color:var(--liga-txt)} .ar-r.k-esc .ar-n b{color:var(--aviso)} .ar-r.k-sin .ar-n b{color:var(--mal)}
+.ar-r.viva .ar-n{background:color-mix(in srgb,var(--kc) 16%,var(--sup));box-shadow:0 0 0 3px color-mix(in srgb,var(--kc) 35%,transparent)}
+.ar-atq{display:block;font-size:13px;line-height:1.35;color:var(--tinta2)} .ar-atq i{display:block;font-style:normal} .ar-atq .ya{color:var(--mal);font-weight:700}
+.ar-r ul{display:flex;flex-direction:column;gap:4px} .ar-r ul li{position:relative;padding:4px 10px;border-radius:9px;background:var(--sup2);font-size:13px;line-height:1.25}
+.ar-r ul li span{color:var(--tinta2)} .ar-r ul li b{display:block;font-size:14.5px;color:var(--tinta)}
+.ar-r ul li::before{content:"";position:absolute;left:-30px;width:30px;top:50%;border-top:2px solid var(--linea)}
+.ar-r ul li:not(:only-child)::before{left:-15px;width:15px}
+.ar-r ul li:not(:only-child)::after{content:"";position:absolute;left:-15px;top:-2px;bottom:-2px;border-left:2px solid var(--linea)}
+.ar-r ul li:first-child:not(:only-child)::after{top:50%} .ar-r ul li:last-child:not(:only-child)::after{bottom:50%}
+.camino{display:flex;justify-content:flex-start;overflow:hidden;white-space:nowrap;gap:6px 22px;align-items:center;font-size:14px}
+.camino li{position:relative;padding:4px 11px;border-radius:99px;border:1px solid var(--linea);background:var(--sup);color:var(--tinta2)}
+.camino li+li::before{content:"";position:absolute;left:-23px;width:22px;top:50%;border-top:2px solid var(--linea)}
+.camino .h-ataca,.camino .h-cae{border-color:var(--mal)} .camino .h-tiro,.camino .h-caeR{border-color:var(--bien)}
+.camino .aqui{background:var(--tinta);border-color:var(--tinta);color:var(--sup);font-weight:800}
+@media (max-width:1000px){.camino{flex-wrap:wrap} .arbol{grid-template-columns:1fr;gap:10px} .ar-l{padding-left:17px} .ar-l::before{display:none}}
+@media (max-width:560px){.ar-r{grid-template-columns:1fr;gap:4px} .ar-r ul{padding-left:17px} .ar-r ul li:only-child::before{left:-15px;width:15px}}
 .marcha{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;padding:9px 14px;border-radius:14px;border:1px solid var(--linea);background:var(--sup2);font-size:14px}
 .mar-l{color:var(--tinta2)} .mar-l b{color:var(--tinta)} .mar-l.k-ojo b{color:var(--mal)}
 .tablero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:16px;border:1px solid var(--linea);background:var(--sup)}
@@ -1198,7 +1228,7 @@ function plan(p){
    Un Pokémon del motor: {F:luchador, h:vida 0–1, e:energía, dis:1 si conserva el disfraz de Mimikyu, b:[mejora atq, mejora def]}.
    Estado: {yo:[…], riv:[…], iy, ir (quién está en juego), sy, sr (escudos)}.
    Valor de un final: 0 = pierdes por mucho, 0,5 = igualado, 1 = ganas por mucho. */
-const MOTOR = {P_FUERTE:0.6, PESO_CAMBIO_RIVAL:0.15, MARGEN_CAMBIO:0.06, DUDA:0.015, ULTIMO:0.02, UMBRAL:0.1, FIRME:0.04};
+const MOTOR = {P_FUERTE:0.6, PESO_CAMBIO_RIVAL:0.15, MARGEN_CAMBIO:0.06, DUDA:0.015, ULTIMO:0.02, UMBRAL:0.1, FIRME:0.04, MARGEN_LUEGO:0.06};
 const mtMemo = new Map();
 /* Lo que A le hace a D con cada ataque, sin mejoras (se guarda: se repite miles de veces). */
 function mtTabla(A, D){
@@ -1215,7 +1245,8 @@ const mtBuffs = (x, a, d) => { if(!x.b) return; const m = x.b, pon = (o, v) => {
   if(m.bt === 'self') pon(a, m.b); else if(m.bt === 'opponent') pon(d, m.b); else if(m.bt === 'both'){ pon(a, m.bs); pon(d, m.bo); } };
 /* Un duelo hasta que cae uno. a, b: Pokémon del motor; ea, eb: escudos de cada equipo.
    op: {sig: índice del próximo cargado tuyo (se espera a tenerlo; -1 = ninguno, solo rápidos), max: escudos que gastas como mucho,
-   cd: turnos que A empieza ocupado (entra por un cambio)}. Quien defiende no sabe qué le tiran: escuda según lo peor que
+   cd: turnos que A empieza ocupado (entra por un cambio), para: {e} o {tiros} = corta el duelo con los dos vivos cuando A
+   llega a esa energía o ha tirado esos cargados (para cambiar en ese momento)}. Quien defiende no sabe qué le tiran: escuda según lo peor que
    el otro puede pagar con su energía. Devuelve {a, b, ea, eb, t, n: cargados que has tirado}. */
 function mtDuelo(a, b, ea, eb, op){
   op = op || {};
@@ -1248,6 +1279,7 @@ function mtDuelo(a, b, ea, eb, op){
     mtBuffs(x, bu[i], bu[j]); fa = dF(0); fb = dF(1);
   };
   for(; t < 500 && h[0] > 0 && h[1] > 0; t++){
+    if(op.para && cd[0] === T[0].tu && (op.para.tiros ? n >= op.para.tiros : en[0] >= op.para.e)) break;
     if(cd[0] === T[0].tu || cd[1] === T[1].tu){
       const x = cd[0] === T[0].tu ? elige(0) : null, y = cd[1] === T[1].tu ? elige(1) : null;
       const pri = a.F.atk >= b.F.atk;
@@ -1296,20 +1328,31 @@ function mtConRival(S, op, puedeCambiar){
   S.riv.forEach((x, j) => { if(j !== S.ir && x.h > 0) peor = Math.min(peor, mtResto(Object.assign({}, S, {ir:j, riv:mtPon(S.riv, S.ir, mtFuera(S.riv[S.ir]))}), op)); });
   return v * (1 - MOTOR.PESO_CAMBIO_RIVAL) + peor * MOTOR.PESO_CAMBIO_RIVAL;
 }
+/* Cambiar, pero luego: primero cargas hasta tener un ataque (se queda guardado en el que sale) o lo tiras, y entonces entra j.
+   Si alguno cae antes, no hace falta gastar el cambio. */
+function mtLuego(S, op, j){
+  let v = -1;
+  for(let max = 0; max <= S.sy; max++){
+    const d = mtDuelo(S.yo[S.iy], S.riv[S.ir], S.sy, S.sr, Object.assign({}, op, {max}));
+    const N = {yo:mtPon(S.yo, S.iy, d.a), riv:mtPon(S.riv, S.ir, d.b), iy:S.iy, ir:S.ir, sy:d.ea, sr:d.eb};
+    v = Math.max(v, d.a.h > 0 && d.b.h > 0 ? mtResto(Object.assign(N, {iy:j, yo:mtPon(N.yo, S.iy, mtFuera(d.a))}), {cd:1}, 1) : mtSaca(N, 1));
+  }
+  return v;
+}
 /* Todo lo que se puede decidir ahora. p = {yo, riv, iy, ir, sy, sr, eMax: energía máxima que puede tener el rival,
    cambio: ¿puedes cambiar?, cambioR: ¿puede cambiar él?, eligiendo: tu Pokémon ha caído, dudas: [[Pokémon posibles sin ver], …]}.
-   Devuelve {v, saca, cambia, tiro, escudo}. */
+   Devuelve {v, saca, cambia, luego, tiro, escudo}. */
 function motor(p){
   const esc = p.dudas && p.dudas.length ? p.dudas : [[]], media = f => esc.reduce((s, x) => s + f(p.riv.concat(x)), 0) / esc.length;
   const E = (riv, o) => Object.assign({yo:p.yo, riv, iy:p.iy, ir:p.ir, sy:p.sy, sr:p.sr}, o);
-  const vivos = p.yo.map((x, i) => i).filter(i => p.yo[i].h > 0), out = {v:null, saca:null, cambia:null, tiro:null, escudo:null};
+  const vivos = p.yo.map((x, i) => i).filter(i => p.yo[i].h > 0), out = {v:null, saca:null, cambia:null, luego:null, tiro:null, escudo:null};
   const orden = l => l.sort((a, b) => b.v - a.v);
   if(p.eligiendo || !(p.yo[p.iy].h > 0)){
     const l = vivos.filter(i => i !== p.iy || p.yo[i].h > 0);
     out.saca = orden(l.map(i => ({i, v:media(r => mtConRival(E(r, {iy:i}), null, false))})));
     out.v = out.saca.length ? out.saca[0].v : 0; return out;
   }
-  const a = p.yo[p.iy], b = p.riv[p.ir], T = mtTabla(a.F, b.F), Tr = mtTabla(b.F, a.F);
+  const a = p.yo[p.iy], b = p.riv[p.ir], T = mtTabla(a.F, b.F), Tr = mtTabla(b.F, a.F); out.e = a.e;
   /* 1. Tu próximo cargado: esperar a cada uno, o acabar solo con rápidos. */
   const ops = T.c.map(x => ({sig:x.i, n:x.n, faltan:Math.max(0, Math.ceil((x.e - a.e) / Math.max(1, T.g))), v:media(r => mtConRival(E(r), {sig:x.i}, p.cambioR))}));
   const solo = {sig:-1, n:null, faltan:0, v:media(r => mtConRival(E(r), {sig:-1}, p.cambioR))};
@@ -1321,6 +1364,14 @@ function motor(p){
   /* 2. Cambiar: el que entra se come un rápido y pierde un turno; el rival puede responder. */
   const banca = vivos.filter(i => i !== p.iy);
   out.cambia = orden(banca.map(i => ({i, v:media(r => mtConRival(E(r, {iy:i, yo:mtPon(p.yo, p.iy, mtFuera(a))}), {cd:1}, p.cambioR))})));
+  /* Y cambiar después de cargar o de tirar un cargado, si se llega antes de caer. Solo se mira si cambiar tiene sentido. */
+  out.luego = [];
+  if(p.cambio) for(const i of banca) for(const x of T.c){
+    const faltan = Math.max(0, Math.ceil((x.e - a.e) / Math.max(1, T.g)));
+    if(faltan) out.luego.push({i, tipo:'carga', sig:x.i, n:x.n, faltan, v:media(r => mtLuego(E(r), {sig:-1, para:{e:x.e}}, i))});
+    out.luego.push({i, tipo:'tira', sig:x.i, n:x.n, faltan, v:media(r => mtLuego(E(r), {sig:x.i, para:{tiros:1}}, i))});
+  }
+  orden(out.luego);
   /* 3. Si te tira un cargado: escudar o no. No se ve cuál es hasta después, así que cuentan todos los que puede pagar. */
   const eR = p.eMax == null ? b.e : p.eMax;
   let ms = Tr.c.filter(x => x.e <= Math.max(eR, 0)); const ya = ms.length > 0; if(!ya && Tr.c.length) ms = [Tr.c[0]];
@@ -1346,25 +1397,108 @@ function motor(p){
 /* Que el consejo no baile: la vida y la energía cambian cada medio segundo y dos jugadas casi iguales se turnaban
    («Cambia a…» / «Carga…»). Se mantiene lo último que se dijo mientras lo otro no sea claramente mejor (FIRME).
    prev = lo que devolvió la vez anterior; q = la situación (quién está en juego y escudos): si cambia, se empieza de cero.
-   Reordena M.tiro y M.cambia, y devuelve {q, cambia: índice o null, sig}. */
+   Reordena M.tiro y M.cambia, y devuelve {q, cambia: índice o null, luego: cambio aplazado (de M.luego) o null, sig, e}.
+   Un cambio aplazado que se cumple (ya tienes la energía, o ya has tirado) pasa a ser «cambia ya». */
 function motorFirme(prev, M, puede, q){
+  const e = M.e || 0, hecho = prev && prev.luego && (prev.luego.tipo === 'tira' ? e <= prev.e - 20 : !(M.luego || []).some(x => x.tipo === 'carga' && x.sig === prev.luego.sig && x.i === prev.luego.i)) ? prev.luego.i : null;
   if(prev && prev.q !== q) prev = null;
   const tiro = M.tiro || [], c = M.cambia || [], F = MOTOR.FIRME, sube = (l, x) => { l.splice(l.indexOf(x), 1); l.unshift(x); };
-  const antes = prev && prev.cambia != null ? c.find(x => x.i === prev.cambia) : null;
+  const ya = hecho != null ? hecho : prev ? prev.cambia : null, antes = ya != null ? c.find(x => x.i === ya) : null;
   if(antes && antes !== c[0] && c[0].v - antes.v < F) sube(c, antes);
-  const margen = MOTOR.MARGEN_CAMBIO + (!prev ? 0 : antes ? -F : F / 2), cambia = puede && c.length && c[0].v > M.v + margen ? c[0].i : null;
+  const l = puede && hecho == null ? (M.luego || []) : [], lp = prev && prev.luego && l.find(x => x.i === prev.luego.i && x.tipo === prev.luego.tipo && x.sig === prev.luego.sig);
+  const mejorL = lp && l[0].v - lp.v < F ? lp : l[0] || null;
+  const margen = MOTOR.MARGEN_CAMBIO + (!prev && hecho == null ? 0 : antes || lp ? -F : F / 2), vale = x => puede && x && x.v > M.v + margen;
+  let cambia = c.length && vale(c[0]) ? c[0].i : null, luego = vale(mejorL) ? mejorL : null;
+  /* Los dos valen: aplazarlo tiene que compensar claramente (o ser lo que ya se dijo). */
+  if(cambia != null && luego){ if(luego.v > c[0].v + (lp ? -F : antes ? F : MOTOR.MARGEN_LUEGO)) cambia = null; else luego = null; }
   /* Rematar con rápidos (sig −1) no se toca: depende de los que faltan para el KO. */
   const t = prev && prev.sig != null && prev.sig >= 0 && tiro.length && tiro[0].sig >= 0 ? tiro.find(x => x.sig === prev.sig) : null;
   if(t && t !== tiro[0] && tiro[0].v - t.v < F) sube(tiro, t);
-  return {q, cambia, sig:tiro.length ? tiro[0].sig : null};
+  return {q, cambia, luego, sig:tiro.length ? tiro[0].sig : null, e};
 }
 //</MOTOR>
+
+//<ARBOL>
+/* Árbol de decisiones del combate (beta). JavaScript puro, encima del motor (tools/test-arbol.js).
+   Parte de lo que toca AHORA y, para cada cosa que puede pasar después, dice qué hacer: cada respuesta sale de preguntarle al
+   motor con el combate ya como quedaría (la vida, la energía y los escudos de ese momento).
+   E = estado del motor; M = motor(E); dec = decisión firme {cambia, luego, sig}. Devuelve [{id, si, haz, d, k, ramas:[{si, haz, k}]}].
+   id: tiro | entra | remata (lo que buscas tú) · ataca | cambiaR (lo que puede hacer él) · cae. */
+function arbol(E, M, dec){
+  const n = x => x.F.n, a = E.yo[E.iy], b = E.riv[E.ir], banca = E.yo.some((x, i) => i !== E.iy && x.h > 0), P = x => Math.round(x * 100) + ' %';
+  const con = o => Object.assign({}, E, {dudas:(E.dudas || []).slice(0, 1)}, o), R = [];
+  /* Qué tocaría hacer en un estado dado: {haz, k}. */
+  const toca = S => {
+    const y = S.yo[S.iy], r = S.riv[S.ir], quedaY = S.yo.some(x => x.h > 0), quedaR = S.riv.some(x => x.h > 0) || (S.dudas || []).some(l => l.length);
+    if(!quedaY) return {haz:'Has perdido', k:'mal'};
+    if(!quedaR) return {haz:'¡Ganas el combate!', k:'bien'};
+    if(!(y.h > 0)) return {haz:`Saca a ${n(S.yo[motor(Object.assign({}, S, {eligiendo:true})).saca[0].i])}: gratis`, k:'saca'};
+    if(!(r.h > 0)) return {haz:'Le dejas KO', k:'bien'};
+    const m = motor(S), f = motorFirme(null, m, S.cambio, ''), q = m.tiro[0];
+    if(f.cambia != null) return {haz:`Cambia a ${n(S.yo[f.cambia])}`, k:'cambia'};
+    if(f.luego) return {haz:f.luego.tipo === 'carga' ? `Carga ${f.luego.n} y cambia a ${n(S.yo[f.luego.i])}` : `Tira ${f.luego.n} y cambia a ${n(S.yo[f.luego.i])}`, k:'cambia'};
+    return !q || q.sig < 0 ? {haz:'Remata con rápidos', k:'carga'} : q.faltan ? {haz:`Carga ${q.n}`, k:'carga'} : {haz:`Tira ${q.n}`, k:'tira'};
+  };
+  const pon = (i, o) => mtPon(E.yo, i, Object.assign({}, E.yo[i], o)), ponR = (i, o) => mtPon(E.riv, i, Object.assign({}, E.riv[i], o));
+  const l = dec.luego, j = dec.cambia;
+  /* 1. Lo que buscas tú. */
+  if(j != null){
+    R.push(Object.assign({id:'entra', si:`Cuando entre ${n(E.yo[j])}`, d:''}, toca(con({iy:j, yo:mtPon(E.yo, E.iy, mtFuera(a)), cambio:false}))));
+  } else if(l && l.tipo === 'carga'){
+    R.push({id:'tiro', sig:l.sig, si:`Cuando se encienda ${l.n}`, haz:`Cambia a ${n(E.yo[l.i])} sin tirarlo`, d:`${l.n} se queda cargado en ${n(a)} para cuando vuelva.`, k:'cambia'});
+  } else {
+    const q = l || M.tiro.find(x => x.sig === dec.sig) || M.tiro[0];
+    if(!q || q.sig < 0) R.push({id:'remata', si:`Cuando caiga su ${n(b)}`, haz:'Entras con la energía guardada', d:'No la gastes en rematar.', k:'carga'});
+    else {
+      const T = mtTabla(a.F, b.F), x = T.c.find(c => c.i === q.sig), en = Math.max(a.e, x.e) - x.e, d = (Math.floor(x.k * mtB(a.b ? a.b[0] : 0) / mtB(b.b ? b.b[1] : 0)) + 1) / b.F.hp, ramas = [];
+      const sigue = S => l ? {haz:`Cambia a ${n(E.yo[l.i])}`, k:'cambia'} : toca(S);
+      if(E.sr) ramas.push(Object.assign({si:'Si gasta escudo'}, sigue(con({yo:pon(E.iy, {e:en}), sr:E.sr - 1}))));
+      const h = b.dis ? b.h : Math.max(0, b.h - d), S = con({yo:pon(E.iy, {e:en}), riv:ponR(E.ir, {h, dis:0})});
+      ramas.push(Object.assign({si:E.sr ? 'Si no lo escuda' : 'Después'}, h > 0 ? sigue(S) : toca(S)));
+      /* Si pase lo que pase toca lo mismo, no hace falta partir la rama. */
+      if(ramas.length === 2 && ramas[0].haz === ramas[1].haz) ramas.splice(0, 2, Object.assign(ramas[0], {si:'Después, escude o no'}));
+      R.push({id:'tiro', sig:q.sig, si:`Cuando se encienda ${x.n}`, haz:`Tira ${x.n}`, d:b.dis ? 'Su disfraz se lo come.' : h > 0 ? `Le quita ${P(d)}.` : 'Le deja KO si no escuda.', k:'tira', ramas});
+    }
+  }
+  /* 2. Si te ataca. */
+  const e = M.escudo;
+  if(e && e.det.length){
+    const p = e.det.slice().sort((x, y) => y.d - x.d)[0], rb = ponR(E.ir, {e:Math.max(0, Math.max(b.e, p.e) - p.e)}), h = e.usa || a.dis ? a.h : Math.max(0, a.h - p.d);
+    R.push({id:'ataca', si:'Si te ataca', haz:a.dis ? 'No escudes' : !E.sy ? 'No te quedan escudos' : e.usa ? 'Escuda' : 'No escudes', k:!E.sy && !a.dis ? 'sin' : e.usa ? 'esc' : 'noesc',
+      d:a.dis ? 'Tu disfraz lo absorbe.' : p.ko ? `${p.n} te deja KO.` : `${p.n} te quita ${P(p.d)}.`,
+      ramas:[Object.assign({si:h > 0 ? 'Después' : 'Si caes'}, toca(con({riv:rb, yo:pon(E.iy, {h, dis:0}), sy:E.sy - (e.usa ? 1 : 0)})))]});
+  }
+  /* 3. Si cambia él. */
+  if(E.cambioR){
+    const ramas = E.riv.map((x, i) => i).filter(i => i !== E.ir && E.riv[i].h > 0).map(i => Object.assign({si:`Si saca a ${n(E.riv[i])}`}, toca(con({ir:i, cambioR:false}))));
+    if(ramas.length && (E.dudas || []).some(x => x.length)) ramas.push({si:'Si saca a uno nuevo', haz:'Sale aquí al verlo', k:''});
+    if(ramas.length) R.push({id:'cambiaR', si:'Si cambia él', haz:'', d:'', k:'', ramas});
+  }
+  /* 4. Si cae el tuyo: entrar entonces no gasta el cambio. */
+  if(banca && j == null){
+    const s = motor(con({yo:pon(E.iy, {h:0}), eligiendo:true})).saca[0];
+    R.push({id:'cae', si:`Si cae tu ${n(a)}`, haz:`Saca a ${n(E.yo[s.i])}`, d:'Gratis: no gasta el cambio.', k:'saca'});
+  }
+  return R;
+}
+/* Para qué sirve un cambio, en una frase. cuando: 'ya' | 'carga' | 'tira'. */
+function motivoCambio(E, j, cuando){
+  const a = E.yo[E.iy], b = E.riv[E.ir], y = E.yo[j], P = x => Math.round(x * 100) + ' %', eR = E.eMax == null ? b.e : E.eMax;
+  const Ta = mtTabla(b.F, a.F), Ty = mtTabla(b.F, y.F), peor = Ta.c.filter(x => x.e <= eR).map(x => ({n:x.n, da:x.k / a.F.hp, dy:(Ty.c.find(z => z.i === x.i) || x).k / y.F.hp})).sort((p, q) => q.da - p.da)[0];
+  const da = mtDuelo(a, b, E.sy, E.sr), dy = mtDuelo(y, b, E.sy, E.sr), pierde = da.a.h <= 0;
+  if(cuando === 'carga') return `Así ${a.F.n} se guarda con el ataque listo y ${y.F.n} sigue el duelo.`;
+  if(cuando === 'tira') return `Primero aprovechas la energía de ${a.F.n}; luego entra ${y.F.n}.`;
+  if(peor && !a.dis && peor.dy < y.h && (peor.da >= a.h || peor.da - peor.dy >= 0.25)) return `Para comerse el cargado: ${peor.n} ${peor.da >= a.h ? `deja KO a ${a.F.n}` : `le quita ${P(peor.da)} a ${a.F.n}`} y ${y.F.n} lo aguanta (−${P(peor.dy)}).`;
+  if(pierde && dy.a.h > 0) return `Este duelo lo pierdes y ${y.F.n} lo gana. ${a.F.n} se guarda con ${P(a.h)} de vida y ${Math.round(a.e)} de energía.`;
+  return `${y.F.n} deja mejor el resto del combate. ${a.F.n} se guarda con ${P(a.h)} de vida.`;
+}
+//</ARBOL>
 
 //<LECTURA>
 /* Lectura de la pantalla por color y posición. JavaScript puro (tools/test-lectura.js). Todo sobre la pantalla del móvil llevada
    a 540 × 1212 (im = {data, width, height}, RGBA). Las posiciones son del juego: medidas en capturas y en una partida grabada. */
 const LEC = {W:540, H:1212, BOLAS:{yo:[29, 58, 87], riv:[452.5, 481.5, 510.5]}, ESC:{yo:[127.5, 152.5], riv:[387.5, 412.5]}, CLARO:{yo:[107, 173, 187], riv:[352, 367, 432]},
-  BARRA:149, BOTON_Y:1086.5, BOTON_R:41, BOTONES:{1:[270], 2:[167, 373]}};
+  BARRA:149, BOTON_Y:1086.5, BOTON_R:41, BOTON_RL:46, BOTONES:{1:[270], 2:[167, 373]}};
 function lecMedia(im, x, y, dx, dy0, dy1){
   const W = im.width, d = im.data; let r = 0, g = 0, b = 0, n = 0;
   for(let j = Math.round(y + dy0); j <= Math.round(y + dy1); j++) for(let i = Math.round(x - dx); i <= Math.round(x + dx); i++){
@@ -1463,28 +1597,65 @@ function lecSinMarco(im, g, ini, fin){
   /* Casi llena no queda parte vacía que mirar: solo vale con el marco. */
   return n >= 8 && malos <= n * 0.08;
 }
-/* Cuánto está lleno un botón de cargado: el círculo se llena de abajo arriba con el color del ataque, así que el borde es un
-   salto seco de una fila a la siguiente. 0–1 (1 = listo) o null si no se entiende (dedo encima, animación…). */
+/* Cuánto está lleno un botón de cargado. Hay dos dibujos distintos:
+   - Cargando: círculo apagado que se llena de abajo arriba → 0–0,99.
+   - Listo: círculo opaco y más grande con el borde blanco entero; lo que sobra para el segundo se llena encima con un tono
+     más oscuro → 1 + lo que lleve del segundo (1–2).
+   El nivel es un borde RECTO: se busca la fila en la que saltan a la vez casi todas las columnas. Los aros blancos que deja
+   tu dedo son curvos (en cada fila solo cruzan un par de columnas), así que no cuentan como nivel ni como botón lleno.
+   null si no se entiende (animación, nada en ese sitio…). */
 function lecBoton(im, cx){
-  const W = im.width, d = im.data, R = LEC.BOTON_R, cy = LEC.BOTON_Y, filas = [];
-  for(let j = -R + 3; j <= R - 3; j++){
-    const m = Math.sqrt(R * R - j * j) - 3, v = [[], [], []];
-    for(let i = -m; i <= m; i += 1.5){ const k = (Math.round(cy + j) * W + Math.round(cx + i)) * 4; for(let c = 0; c < 3; c++) v[c].push(d[k+c]); }
-    filas.push(v.map(a => a.sort((p, q) => p - q)[a.length >> 1]));
+  const W = im.width, d = im.data, cy = LEC.BOTON_Y;
+  const px = (x, y) => { const k = (Math.round(y) * W + Math.round(x)) * 4; return [d[k], d[k+1], d[k+2]]; };
+  /* ¿Borde blanco entero? */
+  let aro = 0;
+  for(let r = 40; r <= 56; r++){ let c = 0; for(let a = 0; a < 48; a++) if(Math.min(...px(cx + r * Math.cos(a * Math.PI / 24), cy + r * Math.sin(a * Math.PI / 24))) > 200) c++; aro = Math.max(aro, c); }
+  /* Y por dentro, arriba, claro: un aro del dedo justo encima de un botón apagado deja ver lo oscuro. */
+  const dentro = []; for(let r = 30; r <= 37; r++) for(let a = 0; a <= 12; a++) dentro.push(lecLum(px(cx + r * Math.cos(a * Math.PI / 12), cy - r * Math.sin(a * Math.PI / 12))));
+  const listo = aro >= 40 && dentro.sort((x, y) => x - y)[dentro.length >> 1] > 95, R = listo ? LEC.BOTON_RL : LEC.BOTON_R, signo = listo ? -1 : 1;
+  const tramo = (x, j, s, R) => { const l = [], m = Math.sqrt(R * R - (x - cx) * (x - cx)) - 3; for(let q = 2; q <= 10; q++) if(Math.abs(j + s * q) <= m || q < 4) l.push(lecLum(px(x, cy + j + s * q))); return l.sort((a, b) => a - b)[l.length >> 1]; };
+  let mejor = 0, fila = 0, fin = 0;
+  for(let j = -R + 5; j <= R - 5; j++){
+    const m = Math.sqrt(R * R - j * j) - 4; let n = 0, si = 0;
+    /* En cada columna, la mediana de un tramo a cada lado: un aro fino no la mueve. */
+    for(let i = -m; i <= m; i += 2){ n++; if(signo * (tramo(cx + i, j, 1, R) - tramo(cx + i, j, -1, R)) > 14) si++; }
+    if(n < 6) continue;
+    if(si / n > mejor + 0.001){ mejor = si / n; fila = fin = j; } else if(si / n > mejor - 0.05 && j === fin + 1) fin = j;
   }
-  const n = filas.length, dif = (a, b) => Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]);
-  const med = (a, b) => { const s = [0,0,0]; for(let q = a; q < b; q++) for(let c = 0; c < 3; c++) s[c] += filas[q][c]; return s.map(z => z / (b - a)); };
-  let salto = 0, fila = 0;
-  for(let q = 3; q <= n - 3; q++){ const arr = med(Math.max(0, q - 4), q), ab = med(q, Math.min(n, q + 4)), s = lecLum(ab) > lecLum(arr) ? dif(arr, ab) : 0; if(s > salto){ salto = s; fila = q; } }
-  if(salto >= 75){ const f = (n - fila + 3) / (2 * R); return f > 0.9 ? 1 : f; }
-  return salto < 30 && dif(med(0, 8), med(n - 8, n)) < 60 && lecLum(med(0, n)) < 110 ? 0 : null;
+  fila = (fila + fin) / 2;
+  const nivel = (R - fila) / (2 * R);
+  if(listo) return mejor >= 0.6 ? 1 + Math.min(1, nivel) : 1;
+  if(mejor >= 0.6) return Math.min(0.99, nivel);
+  /* Sin nivel: vacío si el botón está ahí (más oscuro que lo que lo rodea). */
+  const med = (r0, r1) => { const l = []; for(let r = r0; r <= r1; r += 2) for(let a = 0; a < 24; a++) l.push(lecLum(px(cx + r * Math.cos(a * Math.PI / 12), cy + r * Math.sin(a * Math.PI / 12)))); return l.sort((x, y) => x - y)[l.length >> 1]; };
+  return med(R - 8, R - 4) < med(R + 5, R + 9) - 8 ? 0 : null;
 }
-/* Los botones que hay: uno en el centro o dos a los lados. null si no se distingue (los dos vacíos, por ejemplo). */
+/* Los botones que hay: uno en el centro o dos a los lados. n = 0 si no se distingue. */
 function lecBotones(im){
   const c = lecBoton(im, LEC.BOTONES[1][0]), [i, d] = LEC.BOTONES[2].map(x => lecBoton(im, x));
-  if(c > 0 && !i && !d) return {n:1, f:[c]};
-  if(i > 0 && d > 0) return {n:2, f:[i, d]};
-  return {n:0, c, f:[i, d]};
+  const n = i != null && d != null && (i > 0 || d > 0 || !(c > 0)) ? 2 : c != null && !i && !d && (c > 0 || (i == null && d == null)) ? 1 : 0;
+  return {n, c, l:[i, d], f:n === 1 ? [c] : n === 2 ? [i, d] : []};
+}
+/* La energía solo cambia a saltos: + lo que da tu rápido, − lo que cuesta un cargado (eso lo descuenta la app al verlo).
+   Así que, sabiendo la que tenías (base), una lectura v solo puede ser base + n rápidos (n ≤ max, los que caben en ese
+   tiempo). Devuelve la energía exacta o null si la lectura es imposible (un dedo, un destello…).
+   ya / no = lo que cuestan los cargados encendidos / apagados: con uno encendido tienes al menos eso, y con uno apagado, menos. */
+function lecSalto(base, v, g, max, ya, no){
+  if(!(g > 0)) return null;
+  const n = Math.round((v - base) / g), e = Math.min(100, base + n * g);
+  return n < 0 || n > max || Math.abs(e - v) > 3.5 || e < (ya || 0) || e >= (no || 999) ? null : e;
+}
+/* Energía según los botones. f = lo lleno de cada uno (lecBotones), cs = lo que cuesta cada cargado, en el mismo orden.
+   Cada botón es una medida de la misma energía: si los dos se contradicen, la lectura no vale.
+   Devuelve {v, ya, no} (ver lecSalto) o null si no se sabe. */
+function lecEnergia(f, cs){
+  const l = f.map((x, k) => x == null ? null : {v:Math.min(100, x * cs[k]), coste:cs[k], listo:x >= 1}).filter(Boolean);
+  if(!l.length) return null;
+  if(l.length > 1 && Math.abs(l[0].v - l[1].v) > 8) return null;
+  const v = l.reduce((s, x) => s + x.v, 0) / l.length;
+  /* El dibujo manda: apagado = no llega al coste; encendido = llega. */
+  const ya = Math.max(0, ...l.filter(x => x.listo).map(x => x.coste)), no = Math.min(999, ...l.filter(x => !x.listo).map(x => x.coste));
+  return ya >= no ? null : {v:Math.max(ya, Math.min(v, no - 1)), ya, no};
 }
 /* «¿Quieres usar un escudo protector?»: cuadro oscuro abajo con el hexágono rosa en el centro. */
 function lecPregunta(im){
@@ -3098,7 +3269,7 @@ function sugHTML(lista, attr){
    miT/miRef/miEn0: tiempo en el campo y energía estimada de los tuyos; pend: cargados esperando a ver si se escudan. */
 /* vMax: la vida más baja confirmada de cada uno (la vida solo baja: ver vidaNueva); elegir: momento en que te han
    debilitado al que estaba en juego y tienes que sacar otro (0 = no). */
-const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0, roto:[0,0,0], fz:[{},{},{}], eq:null, visY:[0,0,0], pcY:[0,0,0], miELeida:[0,0,0], cambioR:0});
+const cbVacio = () => ({slot:0, r:[null, null, null], act:0, misEsc:2, suEsc:2, cambio:0, vida:[1,1,1], vMax:[1,1,1], caido:[0,0,0], miT:[0,0,0], miRef:[0,0,0], miEn0:[0,0,0], pend:[], elegir:0, roto:[0,0,0], fz:[{},{},{}], eq:null, visY:[0,0,0], pcY:[0,0,0], miELeida:[0,0,0], cambioR:0, hilo:[]});
 let cb = cbVacio();
 try{ Object.assign(cb, JSON.parse(sessionStorage.getItem('teamgo.combate')) || {}); }catch(e){}
 function normCb(){
@@ -3252,10 +3423,13 @@ const enDe = (en0, n, g, gasto) => Math.max(0, Math.min(SIM.ENERGIA_MAX, en0 + n
 function energiaRiv(r, B){ return enDe(r.en0, rapidosRiv(r, B).med, B.f.g, r.gasto); }
 function energiaRivR(r, B){ const n = rapidosRiv(r, B); return [enDe(r.en0, n.min, B.f.g, r.gasto), enDe(r.en0, n.max, B.f.g, r.gasto)]; }
 /* Tu energía: igual, por el tiempo que lleva en el campo tu Pokémon (solo con la pantalla del móvil). */
+/* Si se está leyendo de los botones, vale lo leído: sumar rápidos por el tiempo hacía decir «Tira» antes de tenerlo. */
 function rapidosMio(i, A){
-  const t = Math.max(0, (cb.miT[i] || 0) - (cb.miRef[i] || 0)), n = t / (Math.max(1, A.f.tu || 1) * 500);
-  return {min:Math.max(0, Math.floor(n * 0.8) - 1), med:Math.floor(n * 0.92), max:Math.floor(n)};
+  const leida = cap.on && cb.miELeida[i], t = Math.max(0, (cb.miT[i] || 0) - (cb.miRef[i] || 0)), n = t / (Math.max(1, A.f.tu || 1) * 500);
+  return leida ? {min:0, med:0, max:Math.floor(n)} : {min:Math.max(0, Math.floor(n * 0.8) - 1), med:Math.floor(n * 0.92), max:Math.floor(n)};
 }
+/* La que se usa para decidir y pintar. */
+const energiaMia = (i, A) => enDe(cb.miEn0[i] || 0, rapidosMio(i, A).med, A.f.g);
 function energiaMiaR(i, A){ const n = rapidosMio(i, A); return [enDe(cb.miEn0[i] || 0, n.min, A.f.g), enDe(cb.miEn0[i] || 0, n.max, A.f.g)]; }
 /* Ha tirado un cargado: la energía que tenía era al menos su coste; se vuelve a contar desde ahí. */
 function gastoRiv(r, B, m){
@@ -3351,7 +3525,7 @@ function dudasRival(n){
 const memoMotor = {k:'', v:null};
 function estadoMotor(vals, r, B){
   const ahora = Date.now(), rivs = cb.r.map(o => o && {o, F:o === r ? B : luchRiv(o)}).filter(x => x && x.F), act = vals.findIndex(x => x.i === cb.act);
-  const yo = vals.map(x => { const e = energiaMiaR(x.i, x.A); return {F:x.A, h:cb.caido[x.i] ? 0 : Math.max(0.01, cb.vida[x.i]), e:Math.round((e[0] + e[1]) / 2), dis:tieneDisfraz(x.p.id) && !cb.roto[x.i] ? 1 : 0}; });
+  const yo = vals.map(x => { return {F:x.A, h:cb.caido[x.i] ? 0 : Math.max(0.01, cb.vida[x.i]), e:energiaMia(x.i, x.A), dis:tieneDisfraz(x.p.id) && !cb.roto[x.i] ? 1 : 0}; });
   const riv = rivs.map(({o, F}) => ({F, h:o.caido ? 0 : Math.max(0.01, o.vida), e:energiaRiv(o, F), dis:tieneDisfraz(o.id) && !o.roto ? 1 : 0}));
   return {yo, riv, iy:Math.max(0, act), ir:rivs.findIndex(x => x.o === r), sy:cb.misEsc, sr:cb.suEsc, eMax:energiaRivR(r, B)[1],
     cambio:cb.cambio <= ahora, cambioR:cb.cambioR <= ahora, eligiendo:!!cb.elegir || !!cb.caido[cb.act], dudas:dudasRival(sinVer())};
@@ -3368,9 +3542,22 @@ function motorAhora(E){
       if(memoMotor.q === q && memoMotor.usa !== e.usa && Math.abs(e.si - e.no) < 0.04) e.usa = memoMotor.usa;
       memoMotor.q = q; memoMotor.usa = e.usa;
     }
-    if(M.tiro) memoMotor.firme = motorFirme(memoMotor.firme, M, E.cambio, [st.liga, E.yo[E.iy].F.id, E.riv[E.ir].F.id, E.sy, E.sr].join());
+    memoMotor.nueva = M.tiro ? motorFirme(memoMotor.firme, M, E.cambio, [st.liga, E.yo[E.iy].F.id, E.riv[E.ir].F.id, E.sy, E.sr].join()) : null;
   }
+  afirma(memoMotor.v, E.cambio);
   return memoMotor.v;
+}
+/* El plan no cambia por un parpadeo: si no ha pasado nada (mismo cruce, mismos escudos), otro plan tiene que mantenerse 1,2 s. */
+const clavePlan = f => f ? [f.cambia, f.luego ? f.luego.tipo + f.luego.i + f.luego.sig : '', f.luego || f.cambia != null ? '' : f.sig].join('|') : '';
+function afirma(M, puede){
+  const f = memoMotor.nueva, v = memoMotor.firme, ahora = Date.now(); if(!f){ memoMotor.firme = null; return; }
+  const igual = v && v.q === f.q && clavePlan(v) === clavePlan(f);
+  const cumplido = v && v.luego && f.cambia === v.luego.i, posible = v && v.q === f.q && (v.cambia == null || puede) && (!v.luego || M.luego.some(x => x.i === v.luego.i && x.tipo === v.luego.tipo && x.sig === v.luego.sig));
+  if(!igual && posible && !cumplido && !(f.sig < 0) && !(v.sig < 0)){
+    if(memoMotor.otro !== clavePlan(f)){ memoMotor.otro = clavePlan(f); memoMotor.otroT = ahora; }
+    if(ahora - memoMotor.otroT < 1200){ memoMotor.firme = Object.assign({}, v, {e:f.e}); return; }
+  }
+  memoMotor.otro = ''; memoMotor.firme = f;
 }
 /* Todo lo que se sabe del combate, calculado una vez por pintado. */
 function datosCombate(){
@@ -3419,15 +3606,20 @@ function ordenAhora(D){
   if(M && M.saca && M.saca.length){
     const x = vals[M.saca[0].i]; return {k:'saca', t:`Saca a ${x.p.n}`, d:x.d ? `Contra ${B.n}, ${txtDuelo(x.d)}.${x.d.a.h > 0 ? '' : ' Aun así es lo que mejor te deja para el resto.'} No gasta el cambio.` : ''};
   }
+  if(cap.on && B && act && Date.now() - (cap.prepT || 0) < 9000 && (cap.bannerT || 0) < cap.prepT) return {k:'tira', t:'Haz el minijuego', d:'Desliza por todos los iconos para pegar al máximo.'};
   if(!B || !act || !M) return {k:'info', t:r.caido ? 'Elige a tu siguiente' : 'Cargando…', d:''};
-  const c = M.cambia && M.cambia[0];
-  if(c && memoMotor.firme && memoMotor.firme.cambia === c.i){ const x = vals[c.i]; return {k:'cambia', t:`Cambia a ${x.p.n}`, d:`Aquí tu ${act.p.n} ${txtDuelo(act.d)}; ${x.p.n} ${txtDuelo(x.d)}.`}; }
-  const q = M.tiro[0]; if(!q) return {k:'carga', t:'Sigue con tus rápidos', d:''};
+  const f = memoMotor.firme || {}, lu = f.luego && (M.luego.find(x => x.i === f.luego.i && x.tipo === f.luego.tipo && x.sig === f.luego.sig) || null);
+  if(f.cambia != null && vals[f.cambia]) return {k:'cambia', t:`Cambia ya a ${vals[f.cambia].p.n}`, d:motivoCambio(D.E, f.cambia, 'ya')};
+  if(lu && lu.tipo === 'carga') return {k:'carga', t:`Carga ${lu.n}`, d:`Te falta${lu.faltan === 1 ? '' : 'n'} ${rapidosTxt(lu.faltan)}. No lo tires: al tenerlo, cambia a ${vals[lu.i].p.n}. ${motivoCambio(D.E, lu.i, 'carga')}`};
+  const q = lu || M.tiro.find(x => x.sig === f.sig) || M.tiro[0]; if(!q) return {k:'carga', t:'Sigue con tus rápidos', d:''};
+  /* Duelo perdido y aun así quedarse: se dice por qué, para no gastar el cambio sin querer. */
+  const banca = vals.some(x => x.i !== act.i && !cb.caido[x.i]), quieto = !banca || act.d.a.h > 0 || lu || !D.E.cambio ? '' : ' No gastes el cambio: si cae, sacas a otro gratis.';
   const rem = Math.ceil(r.vida * B.hp / Math.max(1, danoGolpe(act.A, B, act.A.f)));
   if(q.sig < 0 || rem <= q.faltan) return {k:'carga', t:'Remata con tus rápidos', d:'No gastes energía: te sirve contra el siguiente.'};
+  const despues = lu ? ` Después, cambia a ${vals[lu.i].p.n}.` : quieto;
   const m = act.A.c[q.sig], p = danoGolpe(act.A, B, m) / B.hp, ko = p >= r.vida - 0.005, dis = tieneDisfraz(r.id) && !r.roto;
   const porque = dis ? 'Su disfraz se come el primero sin perder vida.' : cb.suEsc ? `Le quita ${pct(p)}${ko ? ' y le deja KO' : ''}, si no gasta uno de sus ${cb.suEsc === 1 ? '(1) escudos' : '2 escudos'}.` : ko ? 'No le quedan escudos y le deja KO.' : `No le quedan escudos: le quita ${pct(p)}.`;
-  return q.faltan ? {k:'carga', t:`Carga ${m.n}`, d:`Te falta${q.faltan === 1 ? '' : 'n'} ${rapidosTxt(q.faltan)}. ${porque}`} : {k:'tira', t:`Tira ${m.n}`, d:porque};
+  return q.faltan ? {k:'carga', t:`Carga ${m.n}`, d:`Te falta${q.faltan === 1 ? '' : 'n'} ${rapidosTxt(q.faltan)}. ${porque}${despues}`} : {k:'tira', t:`Tira ${m.n}`, d:porque + (lu ? despues : '')};
 }
 /* La otra decisión, siempre a la vista antes de que llegue: si te ataca, ¿escudo o no? {k, t, d, l:[cargados]}. */
 function ordenEscudo(D){
@@ -3450,16 +3642,42 @@ function mandoHTML(D){
   const quieto = D.M && !cb.elegir && capSinAtacar() ? [{k:'ojo', t:'No estás atacando', d:'Tu energía no sube desde hace 5 s: toca la pantalla sin parar.'}] : [];
   if(cap.on && cap.ligaMal) quieto.push({k:'ojo', t:`¿Seguro que es ${liga().n}?`, d:`He leído ${cap.ligaMal} PC y el tope es ${liga().cp}: elige la liga buena a la izquierda.`});
   const avisos = quieto.concat(D.avisos, D.formas).sort((x, y) => (x.k === 'info') - (y.k === 'info')).slice(0, 4);
-  return `<div class="mando${al ? ' alerta-atq' : ''}">
-    ${al ? '' : `<div class="accion k-${a.k}" aria-live="polite"><h3>Ahora</h3>
-      <div class="acc-top"><span class="acc-i" aria-hidden="true">${ICO_C[a.k] || ''}</span><div><b>${esc(a.t)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</div></div></div>`}
+  const conA = pe.arbol !== 0, ar = conA ? arbolAhora(D) : null;
+  const ahoraH = `<div class="accion k-${a.k}" aria-live="polite"><h3>Ahora</h3>
+      <div class="acc-top"><span class="acc-i" aria-hidden="true">${ICO_C[a.k] || ''}</span><div><b>${esc(a.t)}</b>${a.d ? `<small>${esc(a.d)}</small>` : ''}</div></div></div>`;
+  return `${conA ? caminoHTML() : ''}${conA && !al ? arbolHTML(D, ahoraH, ar, e) : `<div class="mando${al ? ' alerta-atq' : ''}">
+    ${al ? '' : ahoraH}
     <div class="accion siatq k-${e ? e.k : 'nada'}"${al ? ' role="alert"' : ''}><h3>${al ? '¡Te ataca!' : 'Si te ataca'}</h3>
       ${e ? `<div class="acc-top"><span class="acc-i" aria-hidden="true">${e.k === 'esc' ? '🛡️' : e.k === 'sin' ? '⚠️' : '✋'}</span><div><b>${e.t}</b><small>${esc(e.d)}</small></div></div>
       <div class="atqs">${e.l.map(c => `<span class="${c.ya ? 'ya' : ''}${c.ko ? ' ko' : ''}">${chip(c.t)} <b>${esc(c.n)}</b> −${pct(c.d)}${c.ko ? ' KO' : ''} · <i>${c.ya ? '¡ya!' : c.puede ? '¿ya?' : 'en ' + c.f}</i></span>`).join('')}</div>`
       : '<p class="ley" style="margin:0">Aquí verás si escudar antes de que llegue el ataque.</p>'}
     </div>
-  </div>${tableroHTML(D)}
+  </div>`}${tableroHTML(D)}
   ${m || avisos.length ? `<div class="marcha">${m ? `<span class="tb-v ${m[0]}" title="Si los dos jugáis bien a partir de aquí">${m[1]}</span>` : ''}${avisos.map(o => `<span class="mar-l k-${o.k}"><b>${esc(o.t)}</b> ${esc(o.d)}</span>`).join('')}</div>` : ''}`;
+}
+/* ── Árbol de decisiones (beta) ── Se calcula una vez por situación (cruce, escudos, plan) y se queda quieto hasta que pasa algo. */
+const memoArbol = {k:'', v:null};
+function arbolAhora(D){
+  const {E, M} = D; if(!E || !M || !M.tiro || !M.tiro.length || !memoMotor.firme) return null;
+  const f = memoMotor.firme, k = [cb.hilo.length, f.q, clavePlan(f), M.escudo && M.escudo.usa, E.cambio, E.cambioR, E.yo.map(x => x.F.id + (x.h > 0)), E.riv.map(x => x.F.id + (x.h > 0))].join();
+  if(memoArbol.k !== k){ memoArbol.k = k; memoArbol.v = arbol(E, M, f); }
+  return memoArbol.v;
+}
+function arbolHTML(D, raiz, ar, e){
+  const ramas = (ar || []).map(x => {
+    const act = D.act, c = x.id === 'tiro' && act ? act.A.c[x.sig] : null, en = act ? energiaMia(act.i, act.A) : 0, lista = c && en >= c.e, n = c && !lista ? rapidosPara(act.A.f.g, c.e, en) : 0;
+    const atqs = x.id === 'ataca' && e ? `<span class="ar-atq">${e.l.map(q => `<i class="${q.ya ? 'ya' : ''}">${esc(q.n)} −${pct(q.d)}${q.ko ? ' KO' : ''} · ${q.ya ? 'lo tiene' : q.puede ? 'puede tenerlo' : 'le faltan ' + q.f}</i>`).join('')}</span>` : '';
+    const hijas = (x.ramas || []).map(h => `<li class="k-${h.k}"><span>${esc(h.si)}</span><b>${esc(h.haz)}</b></li>`).join('');
+    return `<li class="ar-r k-${x.k}${lista ? ' viva' : ''}"><div class="ar-n"><span class="ar-si">${esc(x.si)}${n ? ` <em>faltan ${n}</em>` : lista ? ' <em>¡ya!</em>' : ''}</span>${x.haz ? `<b>${esc(x.haz)}</b>` : ''}${atqs || (x.d ? `<small>${esc(x.d)}</small>` : '')}</div>${hijas ? `<ul>${hijas}</ul>` : ''}</li>`;
+  }).join('');
+  return `<div class="arbol">${raiz}${ramas ? `<ul class="ar-l" aria-label="Qué puede pasar y qué hacer">${ramas}</ul>` : ''}</div>`;
+}
+/* El hilo: lo que ha ido pasando, de lo más antiguo a lo último. */
+function hilo(k, t){ cb.hilo.push({k, t, h:Date.now()}); if(cb.hilo.length > 40) cb.hilo.shift(); }
+function hiloFin(k, t){ const u = cb.hilo.slice().reverse().find(x => x.k === k); if(u && !u.f && Date.now() - u.h < 15000){ u.f = 1; u.t += t; return true; } return false; }
+function caminoHTML(){
+  const l = cb.hilo.slice(-4); if(!l.length) return '';
+  return `<ol class="camino" aria-label="Lo que ha pasado">${cb.hilo.length > 4 ? '<li class="mas">…</li>' : ''}${l.map(x => `<li class="h-${x.k}">${esc(x.t)}</li>`).join('')}<li class="aqui">Estás aquí</li></ol>`;
 }
 /* En voz alta, para no tener que apartar la vista del móvil. Solo lo que cambia la jugada. */
 function decir(D){
@@ -3514,13 +3732,13 @@ function tableroHTML(D){
   const sig = M && M.saca && M.saca.length ? vals[M.saca[0].i].i : -1;
   const esc3 = k => `<span class="mini">${[0,1,2].map(i => `<button type="button" data-cb="${k}" data-n="${i}" aria-pressed="${cb[k] === i}" title="Escudos que ${k === 'misEsc' ? 'te' : 'le'} quedan">${i}${k === 'suEsc' ? `<kbd>${'QWE'[i]}</kbd>` : ''}</button>`).join('')}</span>`;
   const mios = vals.map(x => {
-    const enJ = x.i === cb.act && !cb.elegir, cae = !!cb.caido[x.i], vd = x.d ? verDuelo(x.d) : null, en = energiaMiaR(x.i, x.A);
+    const enJ = x.i === cb.act && !cb.elegir, cae = !!cb.caido[x.i], vd = x.d ? verDuelo(x.d) : null, en = energiaMia(x.i, x.A);
     return `<div class="tb-f${enJ ? ' enj' : ''}${cae ? ' ko' : ''}${sig === x.i ? ' sig' : ''}">
       <button type="button" class="tb-n" data-cb="activo" data-i="${x.i}" aria-pressed="${enJ}" title="Pulsa si es el que tienes en juego">
         <span class="tb-nom">${esc(x.p.n)}${badgeDisfraz(x.p.id, cb.roto[x.i])}${badgeForma(x.p.id, cb.fz[x.i], cb.vida[x.i])}${enJ ? ' <em>en juego</em>' : ''}</span>
         ${vd && !cae ? `<span class="tb-v ${vd}" title="Contra el rival en juego, con la vida, la energía y los escudos de ahora. El % es la vida que te quedaría">${TXT_V[vd]}${vd === 'gana' ? ' · ' + pct(x.d.a.h) : ''}</span>` : ''}</button>
       ${barraVida(cb.vida[x.i], vidaLeida('yo', x.i, ahora), cae)}
-      ${cae ? '' : barraEnergia(x.A, (en[0] + en[1]) / 2, ahora - (cb.miELeida[x.i] || 0) < 4000)}
+      ${cae ? '' : barraEnergia(x.A, en, ahora - (cb.miELeida[x.i] || 0) < 4000)}
       <button type="button" class="tb-x" data-cb="caido" data-i="${x.i}" aria-pressed="${cae}" title="${cae ? 'Deshacer: no ha caído' : 'Marcar que ha caído'}">KO</button>
     </div>`;
   }).join('');
@@ -3584,7 +3802,9 @@ function resolverPend(ahora){
 /* ¿Se está jugando? Se ven los dos recuadros de arriba y no hay un aviso de cargado en pantalla. */
 const vidaLeida = (lado, x, ahora) => lado === 'yo' ? ahora - ((cb.vidaT || [])[x] || 0) < 3000 : !!x && ahora - (x.vidaT || 0) < 3000;
 /* En el minijuego y en la animación de un cargado los recuadros siguen, pero no hay barras de vida: ahí no corren los rápidos. */
-const enJuego = ahora => cap.on && ahora - (cap.panelesT || 0) < 1000 && ahora - (cap.barrasT || 0) < 1000 && ahora - (cap.bannerT || 0) > 700;
+const enJuego = ahora => cap.on && ahora - (cap.panelesT || 0) < 600 && ahora - (cap.barrasT || 0) < 1000 && ahora - (cap.bannerT || 0) > 700;
+/* Se está en mitad de un combate con los dos en el campo. */
+const enJuego0 = () => !!rivalAct() && !rivalAct().caido && !cb.caido[cb.act] && cap.partida.fase === 'juego';
 const memoLucha = {k:'', v:null};
 function luchaAct(p, r){
   const k = [st.liga, p.id, p.f, p.c, r.id, r.f, r.c, cb.roto[cb.act], r.roto, JSON.stringify(cb.fz[cb.act]), JSON.stringify(r.fz), cb.vida[cb.act] < 0.5, r.vida < 0.5].join('|');
@@ -3618,7 +3838,7 @@ function jugadaHTML(D){
   const fila = (ex, m, p, det, sel) => `<div class="tuj-m${sel ? ' sel' : ''}"><span>${nMovX(ex, m.id)} ${chip(m.t)}</span><small>${det}</small><b>${pct(p)}</b></div>`;
   const ellos = B.c.map(m => ({m, f:rapidosPara(B.f.g, m.e, en)})).sort((a, b) => a.f - b.f)
     .map(c => fila(e, c.m, danoGolpe(B, A, c.m) / A.hp, `${c.f ? 'le faltan ' + rapidosTxt(c.f) : 'puede tenerlo ya'} · ${c.m.e} E`)).join('');
-  const mio = energiaMiaR(x.i, A)[0];
+  const mio = energiaMia(x.i, A);
   const mios = A.c.map((m, k) => { const f = rapidosPara(A.f.g, m.e, mio); return fila(eA, m, danoGolpe(A, B, m) / B.hp, `${f ? 'te faltan ' + rapidosTxt(f) : 'listo'} · ${m.e} E`, q && q.sig === k); }).join('');
   const corr = (k, t) => `<span>${t}</span>${[1, .75, .5, .25].map(v => `<button type="button" data-cb="${k}" data-v="${v}">${v * 100}</button>`).join('')}`;
   const ener = `<div class="mini">
@@ -3694,12 +3914,12 @@ function accionCb(a, b){
     const i = +b.dataset.i;
     /* Sacar a otro tras caer el tuyo no gasta el cambio; cambiar con el tuyo vivo, sí. */
     if(i !== cb.act && cb.r.some(Boolean) && !cb.caido[cb.act] && !cb.elegir){ cb.cambio = Date.now() + pe.timer * 1000; }
-    if(i !== cb.act){ cap.cambioT = Date.now(); salirCampo('yo', cb.act); }
+    if(i !== cb.act){ hilo('entra', `Sale ${(trio()[i] || {}).n}`); cap.cambioT = Date.now(); salirCampo('yo', cb.act); }
     cb.act = i; cb.elegir = 0; guardarCb(); repintarCombate(); return;
   }
   if(a === 'caido'){
     foto(); const i = +b.dataset.i; cb.caido[i] = cb.caido[i] ? 0 : 1;
-    if(cb.caido[i]){ cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = Date.now(); }
+    if(cb.caido[i]){ hilo('cae', `Cae tu ${(trio()[i] || {}).n}`); cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = Date.now(); }
     else { cb.vida[i] = cb.vMax[i] = 0.5; if(i === cb.act) cb.elegir = 0; }
     guardarCb(); repintarCombate(); return;
   }
@@ -3729,10 +3949,10 @@ function accionCb(a, b){
   else if(a === 'forma') cambiarForma(r, b.dataset.id);
   else if(a === 'rap') r.rap++;
   else if(a === 'en') r.en0 = Math.max(0, Math.min(100, r.en0 + (+b.dataset.d) * ((MVX(r.f) || {}).g || 1)));
-  else if(a === 'lanzo'){ const m = MVX(b.dataset.m), B = luchRiv(r); if(m && B){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:b.dataset.m}, m)); } formaTrasCargado('riv', r, b.dataset.m); r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }
+  else if(a === 'lanzo'){ const m = MVX(b.dataset.m), B = luchRiv(r); if(m && B){ hilo('ataca', `Te tira ${m.n}`); gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:b.dataset.m}, m)); } formaTrasCargado('riv', r, b.dataset.m); r.visto[b.dataset.m] = 1; if(!r.c.includes(b.dataset.m)) r.c = [b.dataset.m].concat(r.c).slice(0, 2); }
   else if(a === 'vida') ponVida('yo', cb.act, +b.dataset.v, 'man');
   else if(a === 'suVida') ponVida('riv', r, +b.dataset.v, 'man');
-  else if(a === 'caeR'){ const o = cb.r[+b.dataset.i]; if(o){ o.caido = o.caido ? 0 : 1; if(o.caido){ o.vida = 0; o.vMax = 0; } else { o.vida = o.vMax = 0.5; } } }
+  else if(a === 'caeR'){ const o = cb.r[+b.dataset.i]; if(o){ o.caido = o.caido ? 0 : 1; if(o.caido){ o.vida = 0; o.vMax = 0; hilo('caeR', `Cae su ${espDe(o.id).n}`); } else { o.vida = o.vMax = 0.5; } } }
   else if(a === 'mov') elegirMov(r, b.dataset.k, b.dataset.m);
   guardarCb(); repintarCombate();
 }
@@ -3832,7 +4052,7 @@ function capHTML(){
   const ajuste = cap.ajustar ? `<div class="cap-aj"><canvas id="capVer" width="240" height="480"></canvas>
     <div class="cap-txt"><small>Dónde se lee (siempre en el mismo sitio): tú en azul, el rival en amarillo y, en verde, el centro, donde sale el nombre del cargado y el anuncio del primer Pokémon.</small></div></div>` : '';
   return `<div class="cap on"><div class="fila"><span class="cap-led" aria-hidden="true"></span><b id="capEst">${esc(cap.est)}</b><small id="capLeido">${esc(capResumen())}</small>
-    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ver recuadros</button><button type="button" data-cap="voz" aria-pressed="${!!pe.voz}" title="Dice en voz alta «Escuda», «No escudes», «Cambia a…» o «Saca a…» para que no tengas que mirar aquí">🔊 Voz</button><button type="button" data-cap="registro" title="Descarga lo leído en este rato (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado">Descargar registro</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
+    <span class="cap-bot"><button type="button" data-cap="ajustar" aria-pressed="${!!cap.ajustar}">Ver recuadros</button><button type="button" data-cap="voz" aria-pressed="${!!pe.voz}" title="Dice en voz alta «Escuda», «No escudes», «Cambia a…» o «Saca a…» para que no tengas que mirar aquí">🔊 Voz</button><button type="button" data-cap="arbol" aria-pressed="${pe.arbol !== 0}" title="Árbol de decisiones: qué puede pasar y qué hacer en cada caso. Púlsalo para volver a la vista de antes">🌳 Árbol (beta)</button><button type="button" data-cap="registro" title="Descarga lo leído en este rato (nombres, Poké Balls, escudos, barras e hitos) para ver qué ha fallado">Descargar registro</button><button type="button" data-cap="off">Dejar de leer</button></span></div>${ajuste}</div>`;
 }
 /* Poké Balls que le quedan a cada uno (las del recuadro del juego si se está leyendo; si no, por los KO marcados). */
 function bolasTb(lado){
@@ -4015,9 +4235,8 @@ function capCargadoSinNombre(ahora){
   const en = energiaRivR(r, B)[1], l = B.c.filter(m => m.e <= en + 5), m = l.find(x => r.visto && r.visto[x.id]) || l[0] || B.c.slice().sort((x, y) => x.e - y.e)[0];
   foto(); gastoRiv(r, B, m); guardarCb(); repintarCombate();
 }
-/* Tu energía sale de los botones de los cargados: lo llenos que están × lo que cuesta cada uno. Tu dedo y sus ondas tapan
-   el botón a ratos, así que una lectura solo vale si es posible: la energía no baja sin tirar un cargado y no sube más de lo
-   que dan los rápidos que caben en ese tiempo. Una lectura imposible que se repite cinco veces seguidas corrige lo que había. */
+/* Tu energía sale de los botones de los cargados (bloque //<LECTURA>). Solo valen las lecturas posibles: la que tenías más
+   un número entero de rápidos. Una lectura imposible que se repite cinco veces seguidas corrige lo que había. */
 function capEnergia(im, ahora){
   const p = trio()[cb.act], i = cb.act; cap.boton = null;
   if(!p || cb.caido[i] || cb.elegir || ahora - (cap.cambioT || 0) < 600) return;
@@ -4026,18 +4245,13 @@ function capEnergia(im, ahora){
   /* Hasta leer los nombres de los botones no se sabe a qué ataque corresponde cada uno. */
   if(!misMovs[p.id]) return;
   const cs = misMovs[p.id].map(id => MVX(id)).filter(Boolean), A = luchMio(p, i); if(!A || !cs.length) return;
-  const l = (cs.length === 1 ? [b.n === 1 ? b.f[0] : b.n === 0 ? b.c : null] : b.n === 1 ? [] : b.f)
-    .map((f, k) => f == null ? null : {v:f * cs[k].e, lleno:f === 1, coste:cs[k].e}).filter(Boolean);
-  if(!l.length) return;
-  /* Con un botón lleno solo se sabe que tienes al menos ese coste; si el otro no lo está, el otro dice cuánto. */
-  const e = l.find(x => !x.lleno) || l.sort((x, y) => y.coste - x.coste)[0], min = Math.max(0, ...l.filter(x => x.lleno).map(x => x.coste));
-  const v = Math.max(e.v, min); cap.boton = Math.round(v);
-  const base = cb.miEn0[i] || 0, t = Math.max(0, (cb.miT[i] || 0) - (cb.miRef[i] || 0)), tope = Math.min(100, base + Math.ceil(t / (Math.max(1, A.f.tu || 1) * 500)) * A.f.g + 4);
-  const pon = x => { if(Math.abs(base - x) > 1.5 || t) segC.sucio = true; if(x > base + 1 || x < base - 4) S.sube = cb.miT[i] || 0; cb.miEn0[i] = Math.round(x); cb.miRef[i] = cb.miT[i] || 0; cb.miELeida[i] = ahora; S.l = []; };
-  if(e.lleno && base >= v - 4){ cb.miELeida[i] = ahora; S.l = []; return; }   /* de ahí para arriba, los rápidos que vayan pasando */
-  if(v >= base - 4 && v <= tope){ pon(Math.max(v, e.lleno ? 0 : base)); return; }
-  S.l.push(v); if(S.l.length > 5) S.l.shift();
-  const o = S.l.slice().sort((x, y) => x - y); if(o.length === 5 && o[4] - o[0] <= 20) pon(o[2]);
+  const q = lecEnergia(cs.length === 1 ? [b.c] : b.l, cs.map(m => m.e)); if(!q) return;
+  cap.boton = Math.round(q.v);
+  const base = cb.miEn0[i] || 0, t = Math.max(0, (cb.miT[i] || 0) - (cb.miRef[i] || 0)), caben = Math.ceil(t / (Math.max(1, A.f.tu || 1) * 500)) + 1;
+  const pon = x => { if(x !== base || !cb.miELeida[i]) segC.sucio = true; if(x > base || x < base - 4) S.sube = cb.miT[i] || 0; cb.miEn0[i] = Math.round(x); cb.miRef[i] = cb.miT[i] || 0; cb.miELeida[i] = ahora; S.l = []; };
+  const e = lecSalto(base, q.v, A.f.g, caben, q.ya, q.no); if(e != null){ pon(e); return; }
+  S.l.push(q.v); if(S.l.length > 5) S.l.shift();
+  const o = S.l.slice().sort((x, y) => x - y); if(o.length === 5 && o[4] - o[0] <= 20) pon(q.v >= q.ya ? Math.max(q.ya, Math.min(q.no - 1, o[2])) : o[2]);
 }
 /* El juego escribe «Meteorobola» a secas, sin el tipo entre paréntesis. */
 const claveMov = n => norm(String(n || '').replace(/ ?\([^)]*\)/, '')).replace(/ /g, '');
@@ -4105,6 +4319,7 @@ async function capTickCentro(){
     const plano = (s.texto || '').replace(/\s+/g, ' '); if(!plano) return;
     const u = plano.match(/^(.*?)\b(ha u\w*do|has used|used)\b(.*)$/i), ataca = !u && /\b(viene|ataque|attack|incoming)/i.test(plano);
     if(u || ataca || /adelante|\bgo\b/i.test(plano)) cap.bannerT = ahora;   /* mientras hay aviso no corren los rápidos */
+    if(/prep[aá]rate|get ready/i.test(plano) && enJuego0()) cap.prepT = ahora;
     if(ataca){ capPonAlerta(ahora); return; }
     if(!u) return;   /* «¡Adelante, X!», «¡BIEN!»…: los nombres mandan en los recuadros de arriba */
     /* «¡Swampert ha usado Hidrocañón!» sale también con tus ataques. Si los dos lleváis el mismo Pokémon, es suyo solo si
@@ -4131,9 +4346,10 @@ function capMiCargado(txt, ahora){
   s.ultMio = mv.id; s.ultMioT = ahora;
   const A = luchMio(p, cb.act), m = MVX(mv.id); if(!A || !m) return;
   foto();
-  const rg = energiaMiaR(cb.act, A), en = Math.round((rg[0] + rg[1]) / 2);
+  /* Si lo has tirado es que lo tenías: la lectura podía ir un rápido por detrás. */
+  let en = energiaMia(cb.act, A); while(en < m.e && A.f.g > 0) en += A.f.g;
   cb.miEn0[cb.act] = Math.max(0, en - m.e); cb.miRef[cb.act] = cb.miT[cb.act] || 0;
-  enVuelo('yo', r, Object.assign({id:mv.id}, m)); formaTrasCargado('yo', cb.act, mv.id);
+  hilo('tiro', `Tiras ${m.n}`); enVuelo('yo', r, Object.assign({id:mv.id}, m)); formaTrasCargado('yo', cb.act, mv.id);
   guardarCb(); repintarCombate(); capTexto(`Has tirado ${m.n}`);
 }
 /* El rival ha tirado un cargado: se marca como visto, se le descuenta la energía y, si es de otra forma, se cambia. */
@@ -4143,7 +4359,7 @@ function capCargado(r, mv){
   if(mv.forma && mv.forma !== r.id) cambiarForma(r, mv.forma);
   const B = luchRiv(r), m = MVX(mv.id);
   if(B && m){ gastoRiv(r, B, m); enVuelo('riv', r, Object.assign({id:mv.id}, m)); }
-  formaTrasCargado('riv', r, mv.id);
+  formaTrasCargado('riv', r, mv.id); hilo('ataca', `Te tira ${m ? m.n : mv.id}`);
   r.visto[mv.id] = 1; if(!r.c.includes(mv.id)) r.c = [mv.id].concat(r.c.filter(x => x !== mv.id)).slice(0, 2);
   guardarCb(); repintarCombate();
   capTexto(`Te ha tirado ${m ? m.n : mv.id}`);
@@ -4258,6 +4474,7 @@ function capHito(e){
     if(cap.rivAntes != null && cap.rivAntes !== i && cb.r[cap.rivAntes] && !cb.r[cap.rivAntes].caido){ cb.cambioR = ahora + pe.timer * 1000; cap.cambioRT = ahora; }
     if(cap.rivAntes != null && cap.rivAntes !== i) salirCampo('riv', cb.r[cap.rivAntes]);
     cap.rivAntes = i;
+    hilo('cambiaR', `Saca a ${espDe(cb.r[i].id).n}`);
     if(i !== cb.slot){ cb.slot = i; cap.cambioT = ahora; det = {k:'p', id:cb.r[i].id}; pintarDer(); }
     guardarCb(); repintarCombate();
     return;
@@ -4270,6 +4487,7 @@ function capHito(e){
     if(i === cb.act){ cb.elegir = 0; guardarCb(); repintarCombate(); return; }
     /* Sacar otro tras caer el tuyo (o el primero de todos) no gasta el cambio; cambiar con el tuyo vivo, sí. */
     const cayo = cb.caido[cb.act] || cb.elegir;
+    hilo('entra', (primero ? 'Empiezas con ' : cayo ? 'Sacas a ' : 'Cambias a ') + (trio()[i] || {}).n);
     if(!primero && !cayo) cb.cambio = ahora + pe.timer * 1000;
     if(i !== cb.act) salirCampo('yo', cb.act);
     cb.act = i; cb.elegir = 0; cap.cambioT = ahora; guardarCb(); repintarCombate(); return;
@@ -4280,11 +4498,11 @@ function capHito(e){
     foto();
     if(e.lado === 'riv'){
       const o = cb.r[rivalDe(e.k)];
-      if(o && !o.caido){ o.caido = 1; o.vida = 0; o.vMax = 0; }
+      if(o && !o.caido){ o.caido = 1; o.vida = 0; o.vMax = 0; hilo('caeR', `Cae su ${espDe(o.id).n}`); }
       if(o && o !== rivalAct() && ahora - (cap.cambioRT || 0) < 6000) cb.cambioR = 0;
     } else {
       const T = trio(), i = T.findIndex(p => claveNombre(p.n) === e.k);
-      if(i > -1 && !cb.caido[i]){ cb.caido[i] = 1; cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = ahora; }
+      if(i > -1 && !cb.caido[i]){ hilo('cae', `Cae tu ${T[i].n}`); cb.caido[i] = 1; cb.vida[i] = 0; cb.vMax[i] = 0; if(i === cb.act && cb.caido.some(c => !c)) cb.elegir = ahora; }
       /* Si el nuevo ya se había leído antes de confirmar la caída, ese cambio no gastó el temporizador. */
       if(i > -1 && i !== cb.act && ahora - (cap.cambioT || 0) < 6000) cb.cambio = 0;
       capTexto('Te han debilitado a ' + ((T[i] || {}).n || 'tu Pokémon'));
@@ -4298,7 +4516,7 @@ function capHito(e){
   }
   if(e.e === 'esc'){
     const k = e.lado === 'yo' ? 'misEsc' : 'suEsc';
-    if(cb[k] !== e.n){ foto(); cb[k] = e.n; guardarCb(); repintarCombate(); }
+    if(cb[k] !== e.n){ foto(); if(e.n < cb[k]){ if(e.lado === 'yo') hiloFin('ataca', ' · escudas') || hilo('ataca', 'Gastas un escudo'); else hiloFin('tiro', ' · gasta escudo') || hilo('tiro', 'Gasta un escudo'); } cb[k] = e.n; guardarCb(); repintarCombate(); }
     return;
   }
   if(e.e === 'vida'){
@@ -4718,7 +4936,7 @@ document.addEventListener('click', ev => {
   const t = ev.target;
   const e = t.closest('[data-e]'); if(e){ accionE(e.dataset.e, e); return; }
   const c = t.closest('[data-cb]'); if(c){ accionCb(c.dataset.cb, c); return; }
-  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'registro') capDescargar(); else if(a === 'voz'){ pe.voz = pe.voz ? 0 : 1; guardarPe(); pintarCap(); cap.dicho = ''; if(!pe.voz && window.speechSynthesis) speechSynthesis.cancel(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
+  const cp = t.closest('[data-cap]'); if(cp){ const a = cp.dataset.cap; if(a === 'on') capIniciar(); else if(a === 'registro') capDescargar(); else if(a === 'voz'){ pe.voz = pe.voz ? 0 : 1; guardarPe(); pintarCap(); cap.dicho = ''; if(!pe.voz && window.speechSynthesis) speechSynthesis.cancel(); } else if(a === 'arbol'){ pe.arbol = pe.arbol === 0 ? 1 : 0; guardarPe(); pintarCap(); repintarCombate(); } else if(a === 'ajustar'){ cap.ajustar = !cap.ajustar; pintarCap(); if(cap.vid) capMiniatura(capPantalla()); } else capParar(); return; }
   const s = t.closest('[data-sug]'); if(s){ ponerRival(s.dataset.sug); return; }
   const g = t.closest('[data-gb]'); if(g){ elegirGlobal(g); return; }
   const f = t.closest('[data-ficha]');

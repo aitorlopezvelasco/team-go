@@ -13,6 +13,9 @@ function pantalla(fondo){
   im.barra = (x, y, v, c, naranja) => { im.caja(x - 3, y - 3, x + LEC.BARRA + 3, y + 11, [235, 235, 235]); im.caja(x, y, x + LEC.BARRA, y + 8, [20, 25, 30]);
     im.caja(x, y, x + LEC.BARRA * v, y + 8, c); if(naranja) im.caja(x + LEC.BARRA * v, y, x + LEC.BARRA * (v + naranja), y + 8, [240, 150, 40]); return im; };
   im.boton = (x, v) => im.disco(x, LEC.BOTON_Y, LEC.BOTON_R, y => y > LEC.BOTON_Y + LEC.BOTON_R - 2 * LEC.BOTON_R * v ? [130, 205, 230] : [38, 48, 58]);
+  /* Listo: opaco, más grande, con el borde blanco y lo que sobra para el segundo en un tono más oscuro. Dedo: aros blancos finos. */
+  im.listo = (x, mas) => im.disco(x, LEC.BOTON_Y, LEC.BOTON_RL + 5, () => [255, 255, 255]).disco(x, LEC.BOTON_Y, LEC.BOTON_RL, y => y > LEC.BOTON_Y + LEC.BOTON_RL - 2 * LEC.BOTON_RL * mas ? [0, 115, 120] : [125, 165, 180]);
+  im.aro = (cx, cy, r) => { for(let a = 0; a < 720; a++){ const x = cx + r * Math.cos(a * Math.PI / 360), y = cy + r * Math.sin(a * Math.PI / 360); im.caja(x - 1, y - 1, x + 2, y + 2, [255, 255, 255]); } return im; };
   return im.caja(0, 0, W, H, fondo);
 }
 const VERDE = [28, 255, 189], AMARILLO = [255, 252, 115], SALMON = [240, 100, 100], cerca = (a, b, t = 0.03) => a != null && Math.abs(a - b) <= t;
@@ -31,8 +34,13 @@ casos.push(
   ['El color tiene que cuadrar con lo llena que está: un efecto amarillo no es una barra llena', () => S.lecBarras(pantalla(NOCHE).barra(340, 430, 1, AMARILLO)).riv === null],
   ['Una Poké Ball oscura detrás de una roja es una animación por encima: esa lectura no vale', () => { const im = pantalla(NOCHE).panel('riv', 143, 3, 2); im.disco(LEC.BOLAS.riv[2], 143, 10, () => CAIDA); return S.lecPanel(im, 'riv') === null; }],
   ['Un botón: la energía según lo lleno que está', () => [0.25, 0.5, 0.75].every(v => { const b = S.lecBotones(pantalla(NOCHE).boton(270, v)); return b.n === 1 && cerca(b.f[0], v, 0.05); })],
-  ['Un botón lleno', () => { const b = S.lecBotones(pantalla(NOCHE).boton(270, 1)); return b.n === 1 ? b.f[0] === 1 : b.c === 1 || b.c == null; }],
-  ['Un botón vacío no es energía', () => { const b = S.lecBotones(pantalla([12, 25, 28]).boton(270, 0)); return b.n === 0 && !b.c; }],
+  ['Un botón listo da 1, y con energía de sobra, 1 y lo que lleve del segundo', () => [0, 0.3, 0.55].every(v => { const b = S.lecBotones(pantalla(NOCHE).listo(270, v)); return b.n === 1 && (v ? cerca(b.f[0], 1 + v, 0.05) : b.f[0] === 1); })],
+  ['Casi lleno no es lleno', () => [0.85, 0.92].every(v => { const f = S.lecBotones(pantalla(NOCHE).boton(270, v)).f[0]; return f < 1 && f > 0.75; })],
+  ['Los aros que deja tu dedo no llenan el botón (partida real, 1-1-2027: vacío leído como lleno)', () => [[262, 1090, 30], [270, 1086, 20], [280, 1070, 34], [270, 1086, 52]].every(([x, y, r]) => [0.1, 0.5].every(v => { const f = S.lecBotones(pantalla([12, 25, 28]).boton(270, v).aro(x, y, r)).c; return f == null || f < v + 0.15; }))],
+  ['Energía: con los dos botones listos y de sobra se sabe cuánta (partida real: 90 de Martillo Colosal y Terratemblor)', () => { const q = S.lecEnergia([1.5, 1.68], [60, 55]); return cerca(q.v, 91, 2) && q.ya === 60; }],
+  ['Energía: un botón apagado nunca llega a su coste, y si los dos se contradicen no vale', () => S.lecEnergia([0.99], [45]).v < 45 && S.lecEnergia([0.99], [45]).no === 45 && S.lecEnergia([0.2, 0.9], [60, 55]) === null],
+  ['Energía: solo valen saltos de rápidos enteros que quepan en el tiempo', () => S.lecSalto(27, 37, 9, 2, 0, 45) === 36 && S.lecSalto(18, 45, 9, 1, 45) === null && S.lecSalto(18, 23, 9, 3) === null && S.lecSalto(36, 28, 9, 3) === null && S.lecSalto(36, 44, 9, 2, 0, 45) === null],
+  ['Un botón vacío no es energía', () => { const b = S.lecBotones(pantalla([12, 25, 28]).boton(270, 0)); return !b.c && !b.f.some(x => x > 0); }],
   ['Dos botones, cada uno con lo suyo', () => { const b = S.lecBotones(pantalla(NOCHE).boton(167, 0.55).boton(373, 0.7)); return b.n === 2 && cerca(b.f[0], 0.55, 0.05) && cerca(b.f[1], 0.7, 0.05); }],
   ['La pregunta del escudo se reconoce, y la pantalla normal no', () => { const p = pantalla(NOCHE).caja(0, 700, W, H, [15, 22, 30]).caja(212, 958, 330, 1092, [215, 150, 225]); return S.lecPregunta(p) && !S.lecPregunta(pantalla(NOCHE)) && !S.lecPregunta(pantalla(DIA)); }]
 );

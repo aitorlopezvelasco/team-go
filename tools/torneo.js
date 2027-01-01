@@ -45,7 +45,8 @@ const nuevo = {
     if(!(Y.m && Y.m.clave === clave && t - Y.m.t < 8 && !(a.e >= barato && Y.m.e < barato))) { const p = estado(Y, R, t, null, r); Y.m = {clave, t, e:a.e, d:S.motor(p)}; }
     const d = Y.m.d; if(d.tiro) Y.firme = S.motorFirme(Y.firme, d, t >= Y.reloj, clave);
     if(d.tiro && Y.firme.cambia != null){ Y.m = null; return {cambia:Y.firme.cambia}; }
-    const q = d.tiro && d.tiro[0]; if(!q || q.sig < 0) return null;
+    const lu = d.tiro && Y.firme.luego; if(lu && lu.tipo === 'carga') return null;
+    const q = lu || (d.tiro && d.tiro[0]); if(!q || q.sig < 0) return null;
     const m = a.F.c[q.sig]; if(a.e >= m.e){ Y.m = null; return {tira:m}; }
     return null;
   },

@@ -13,6 +13,7 @@ Es **una sola app con una sola URL y dos diseños**: en el móvil se ve como sie
 | `tools/test-sim.js` | Prueba el mini-simulador de combate contra los resultados de PvPoke. | No |
 | `tools/test-consejo.js` | Prueba los avisos del modo combate (formas, disfraz, cierre) y las reglas de la vida. | No |
 | `tools/test-motor.js` | Prueba la estrategia (escudo, cargado, cambio, a quién sacar) en situaciones con una jugada clara. | No |
+| `tools/test-arbol.js` | Prueba el árbol de decisiones del combate (qué ramas salen y qué dice cada una). | No |
 | `tools/test-lectura.js` | Prueba la lectura por color (Poké Balls, escudos, vida, botones, pregunta del escudo) con pantallas dibujadas. | No |
 | `tools/torneo.js` | Juega combates 3 contra 3 simulados para medir si la estrategia mejora o empeora. | No |
 | `tools/cargar.js`, `tools/reglas-antiguas.js` | Cargador común de las pruebas y las reglas antiguas, que quedan solo como referencia del torneo. | No |
@@ -113,6 +114,7 @@ La pantalla está ordenada de arriba abajo por importancia (en el ordenador el c
 
 1. **Ahora**, en grande: una sola orden («Tira X», «Carga X» con los rápidos que faltan, «Remata con tus rápidos», «Cambia a X», «Saca a X») y una frase con el porqué.
 2. **Si te ataca**, al lado y siempre a la vista: «Escuda», «No escudes» o «Sin escudos», con lo que te quita cada cargado suyo y cuándo puede tenerlo. En el juego hay pocos segundos para escudar y no se ve qué ataque es hasta después, así que la respuesta está lista antes. Cuando sale «¡Viene un ataque!» en el móvil, esta respuesta ocupa todo el ancho. Con **🔊 Voz** también la dice en voz alta (y «Tira…», «Cambia a…», «Saca a…»).
+   **Árbol (beta)**: con el botón «🌳 Árbol» (viene activado) esas dos decisiones salen en un árbol. A la izquierda, **Ahora**; a la derecha, lo que puede pasar y qué hacer en cada caso: cuando se encienda tu cargado (y si gasta escudo o no), si te ataca, si cambia él y si cae el tuyo. La rama que ya se cumple se ilumina. Encima, el **hilo** con lo que ha ido pasando. El plan se queda quieto hasta que pasa algo (o hasta que otro plan es claramente mejor durante más de un segundo). Un cambio siempre dice cuándo y para qué: «Cambia ya» (comerse un cargado o salir de un duelo perdido), «Carga X y cambia sin tirarlo», «Tira X y después cambia», o esperar a que caiga, que no gasta el cambio.
 3. **Tablero**: tus tres y sus tres con su vida, su energía (con una marca en el coste de cada cargado), quién está en juego, si ganas o pierdes contra el rival en juego *desde ahora* (vida, energía y escudos de este momento), los escudos, tu reloj de cambio y el del rival.
 4. **Cómo va el combate** y avisos: cuántos le quedan, si tu cierre cae de un golpe, formas y disfraz, si tu energía lleva 5 s sin subir («No estás atacando») o si los PC leídos no caben en la liga elegida.
 5. Debajo: buscador del rival, el detalle de los cargados de los dos, las correcciones a mano y el resto de datos.
@@ -154,6 +156,7 @@ Cada 0,3 s la pantalla se lleva a 540 × 1212 y se lee por color y posición (bl
 
 - «¡Viene un ataque!» (o la pregunta del escudo abajo) enciende el aviso grande.
 - «¡X ha usado Y!» sale con los ataques de los dos. Si es del rival, el ataque se marca como visto, se le descuenta la energía y, si es de otra forma regional, se cambia a esa forma. Si es tuyo, se descuenta de la tuya. Si los dos lleváis el mismo Pokémon, es suyo solo si antes salió «¡Viene un ataque!».
+- **Tu energía** se lee de los botones de los cargados (bloque `//<LECTURA>`): apagado y a medio llenar, o encendido con el borde blanco (listo, y lo que sobra para el segundo). Solo valen las lecturas que son la energía que tenías más un número entero de rápidos; entre lectura y lectura no se suma nada por el tiempo, así que «Tira» solo sale con el botón encendido.
 - Si te ataca y el nombre no se puede leer, se descuenta el cargado más probable.
 - El «¡Adelante, X!» del centro no pone rivales: el nombre se toma del recuadro de arriba.
 
